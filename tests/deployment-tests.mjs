@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const readJson = (path) => JSON.parse(read(path));
+
+test('deployment preserves dictionary counts and separate data assets', () => {
+  const assets = readJson('../src/asset-manifest.json');
+  function readAsset(asset) {
+    return JSON.parse(gunzipSync(readFileSync(new URL('../docs/' + asset.path, import.meta.url))));
+  }
+  const index = readAsset(assets.index);
+  const articles = readAsset(assets.dictionary);
+  assert.equal(articles.length, 34119);
+  assert.equal(index.keys.length, 34119);
+  assert.doesNotMatch(read('../docs/index.html'), /"articles":\[/);
+});
+
+test('deployment includes legal notices, manifest and original licence', () => {
+  const html = read('../docs/index.html');
+  assert.match(html, /Copyright \(c\) 2026 ZodynasApp contributors \(now Kuzavinis contributors\)/);
+  assert.match(html, /<title>Kuzavinis ·/);
+  assert.doesNotMatch(html, /__MIT_LICENSE__|__APP_VERSION__/);
+  const manifest = readJson('../docs/manifest.webmanifest');
+  assert.equal(manifest.short_name, 'Kuzavinis');
+  assert.match(manifest.name, /^Kuzavinis/);
+  assert.equal(manifest.id, './');
+  assert.equal(read('../docs/LICENSE'), read('../LICENSE'));
+});

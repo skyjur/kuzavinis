@@ -20,16 +20,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check search code formatting
+      - name: Check code formatting
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run format:check
-      - name: Run unit tests
-        run: node --test tests/*.mjs
       - name: Rebuild and validate deployment
         run: |
           python src/build_web.py
           git diff --exit-code -- docs
           node --check docs/sw.js
           node --check docs/app.js
-          node --test tests/sw-tests.cjs
+      - name: Run unit and deployment tests
+        run: npm run test:unit
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression tests
+        run: npm run test:browser
+      - name: Preserve browser screenshots and failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-regression-results
+          path: test-results/
+          if-no-files-found: ignore
