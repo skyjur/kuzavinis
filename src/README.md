@@ -6,7 +6,7 @@ PR builds produce the same canonical files as main. The trusted Pages publisher 
 
 v1c4 adds the VU brand palette and linked FLF credit to the welcome screen while preserving the original layout, morphology colors, and responsive controls. The original Lithuanian RGB FLF logo is stored as src/assets/flf-logo.svg (converted from the faculty style guide PDF via pdftocairo -svg); the build copies it to docs/assets. It is displayed on white in both themes and cached by the service worker. This is an independent student project. The existing v1c3 data assets keep the same names/hashes to preserve caches.
 
-The generated HTML contains the initial UI and attribution, but no embedded application JavaScript or stylesheet. Edit `template.html` for markup and `styles.css` for CSS; the build generates `docs/index.html`, `docs/app.css` and `docs/app.js` with stable filenames and content-versioned resource URLs. JavaScript is still bundled in the existing order to preserve current integrations. None of these files contains dictionary or morphology data. The versioned gzip search index (`keys`, `forms`, `features`, `refs`, `aliases`, `previews`, `scopedPreviews`, statistics) is requested first; the independent ordered article array is requested only after the index has been verified, parsed and installed in the search engine. The same 34,119 source articles and all previous search data are preserved.
+The generated HTML contains the initial UI and attribution, but no embedded application JavaScript or stylesheet. Edit `template.html` for markup and `styles.css` for CSS; the build generates `docs/index.html`, `docs/app.css` and `docs/app.js` with stable filenames and content-versioned resource URLs. Vite compiles the loaded homepage from `src/ui/Welcome.jsx` into a production IIFE, which the Python builder prepends to the legacy JavaScript. The temporary mount adapter hands ownership of the article container to React and unmounts it before legacy rendering resumes. The initial HTML loading screen remains unchanged. This keeps the current single script URL, content hash, preview transformation and offline shell intact. The bundle includes React, React DOM and scheduler; Vite emits their notices into `docs/THIRD_PARTY_LICENSES.md`. None of these files contains dictionary or morphology data. The versioned gzip search index (`keys`, `forms`, `features`, `refs`, `aliases`, `previews`, `scopedPreviews`, statistics) is requested first; the independent ordered article array is requested only after the index has been verified, parsed and installed in the search engine. The same 34,119 source articles and all previous search data are preserved.
 
 The initial form is interactive before the index is available. Search text and early Enter submissions survive initial loading. When the index is ready, complete result previews and grammar appear; only opening full articles can wait on the second file. A compact spinner and retry controls communicate both phases independently.
 
@@ -14,15 +14,15 @@ The assets use content-addressed paths, SHA-256 integrity verification, and Cach
 
 ## Build and tests
 
-From the repository root, run `python src/build_web.py` to generate the deployable site in `docs/`. The canonical, independently validated gzip assets and manifest are under `src/data/` and `src/asset-manifest.json`. The build verifies SHA-256 integrity and copies the assets into `docs/data/`, so the deployment can be rebuilt even if the `docs` directory is missing. To introduce a new full runtime JSON input, use `python src/build_web.py --runtime /path/to/runtime-data.json`.
+From the repository root, install pinned dependencies with `npm ci` (Node.js 22.12+ or 24 recommended), then run `python src/build_web.py` to generate the deployable site in `docs/`. The canonical, independently validated gzip assets and manifest are under `src/data/` and `src/asset-manifest.json`. The build verifies SHA-256 integrity and copies the assets into `docs/data/`, so the deployment can be rebuilt even if the `docs` directory is missing. To introduce a new full runtime JSON input, use `python src/build_web.py --runtime /path/to/runtime-data.json`.
 
-- `npm ci` — install pinned development tooling.
+- `npm ci` — install pinned runtime dependencies and development tooling.
 - `npm run format:check` — check the configured source and test files.
 - `npm run test:unit` — search, grammar, navigation, deployment integrity, service worker and install helper tests.
 - `npx playwright install chromium` — install the browser once (`--with-deps` on Linux CI).
-- `npm run test:browser` — exercise the built app in Chromium at desktop and mobile viewport sizes. Playwright starts and stops a local HTTP server; use fresh browser contexts for each case.
+- `npm run test:browser` — exercise the built app in Chromium at desktop and mobile viewport sizes. Playwright starts and stops a local HTTP server that stages the production build and a transformed PR preview in a temporary directory; each case uses a fresh browser context.
 
-The browser suite covers loading and retry, search, article navigation, indexes, saved words, cached-data recovery, offline reload and screenshots in both color schemes. Screenshots and failure traces are recorded under `test-results/` and uploaded by PR validation. These are representative viewport checks, not physical-device installation or cross-browser coverage. The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
+The browser suite covers loading and retry, search, article navigation, indexes, saved words, cached-data recovery, offline reload, preview version/cache isolation and screenshots in both color schemes. Screenshots and failure traces are recorded under `test-results/` and uploaded by PR validation. These are representative viewport checks, not physical-device installation or cross-browser coverage. The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
 
 ## Reusable PWA installation help
 
@@ -68,3 +68,9 @@ Build `0e9038ffe385860e` (release `v0.1.0`), excluding dictionary data and stati
 | Service worker | 3,043 | 1,204 |
 
 Gzip figures use Python's `gzip.compress(..., mtime=0)` defaults; actual network transfer depends on server compression.
+
+The first React homepage build (`813859faffc90591`) has 308,701 raw JavaScript bytes
+(95,165 gzip bytes), up from 90,013 (28,001 gzip). React adds approximately
+67 KB compressed during the transition; the original dictionary files and CSS are
+unchanged. All eight desktop/mobile light/dark screenshots matched the pre-React
+baseline pixel-for-pixel in the local Chromium environment.
