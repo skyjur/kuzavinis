@@ -1,6 +1,6 @@
 // The two versioned data resources are stored by the application after validation.
 // This worker only handles the small HTML shell, faculty logo and install assets so offline reload is possible.
-const SHELL_CACHE='kuzavinis-shell-v1c21';
+const SHELL_CACHE='kuzavinis-shell-v1c22';
 const SHELL_URL=new URL('./index.html',self.location.href).href;
 const STATIC_URLS=['./assets/flf-logo.svg','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png'].map(path=>new URL(path,self.location.href).href);
 const ROOT_URL=new URL('./',self.location.href).href;
