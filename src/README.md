@@ -1,4 +1,4 @@
-# Kuzavinis v1c11 — dictionary-focused homepage
+# Kuzavinis v1c12 — dictionary-focused homepage
 
 The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the homepage footer and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
 
@@ -49,3 +49,5 @@ Run `node --test tests/pwa-install-tests.cjs` to check detection and installatio
 ## Original grammatical labels
 
 `source-grammar.mjs` scans the original dictionary article HTML for existing Latin grammar abbreviation titles. It excludes general abbreviations et ceteri and scilicet, deduplicates by article, and keeps source terms verbatim. Counts describe articles containing the label (including in usage examples), not inferred headword morphology. No UniMorph forms or features are used here. Large groups reuse the alphabet index. Run `node --test tests/source-grammar-tests.mjs`.
+
+The index reading view renders the original article HTML through the existing safe article renderer. It uses a full-width reading column and batches of 20 articles; internal links open individual articles and Back restores the index level, page size and scroll.
