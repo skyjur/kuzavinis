@@ -331,7 +331,8 @@ function renderArticle(s){
  if(s.query.trim()){
   const crumb=el('nav','alphabet-crumb search-crumb');crumb.setAttribute('aria-label','Paieškos kelias');
   const current=el('span','alphabet-current',k);current.setAttribute('aria-current','page');
-  crumb.append(button('Paieška','alphabet-link',()=>{capture();clearTimeout(searchTimer);push(mkState());renderState();}),el('span','alphabet-sep','›'),button('„'+s.query+'“','alphabet-link',()=>showResults()),el('span','alphabet-sep','›'),current);
+  const queryLink=button('','alphabet-link search-query-link',()=>showResults());queryLink.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>';queryLink.append(document.createTextNode('„'+s.query+'“'));queryLink.setAttribute('aria-label','Paieškos rezultatai: '+s.query);
+  crumb.append(button('Pradžia','alphabet-link',()=>{capture();clearTimeout(searchTimer);push(mkState());renderState();}),el('span','alphabet-sep','›'),queryLink,el('span','alphabet-sep','›'),current);
   reading.append(crumb);
  }
 
