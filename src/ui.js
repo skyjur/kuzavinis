@@ -216,27 +216,11 @@ function renderArticle(s){
   source.append(vu,document.createTextNode(' · '),vle);const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(source,install,button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
   wrap.append(inner);$article.append(wrap);return;
  }
- const id=s.entryId,k=keys[id], reading=el('div','reading'),bar=el('div','entry-top');
+ const id=s.entryId,k=keys[id], reading=el('div','reading');
 
- let tools=el('div','entry-tools');const copy=button('','smallbtn copy-word',async()=>{try{await navigator.clipboard.writeText(k);notify('Žodis nukopijuotas');}catch{let t=document.createElement('textarea');t.value=k;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();notify(ok?'Žodis nukopijuotas':'Nepavyko nukopijuoti');}});copy.title='Kopijuoti žodį';copy.setAttribute('aria-label','Kopijuoti žodį');copy.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';tools.append(copy);bar.append(tools);
- const h=el('h1','entry-title',k);h.tabIndex=-1;h.id='entryHeading';bar.replaceChildren(h,tools);reading.append(bar);
- const r=result?.results.find(x=>x.id===id)||((result?.truncated&&s.query)?getSearch(s.query,result.total).results.find(x=>x.id===id):null)||null;
- if(s.sense||r&&(r.kind!=='exact'||r.features.length||r.alias)){
-  let block=el('div','analysis-info');
-  block.append(el('div','analysis-title',s.sense?'Nuoroda į '+s.sense+'-ąją reikšmę':GROUPS[r.kind]));
-  if(r){
-   let texts=[];if(r.kind==='fuzzy')texts.push('Galima forma: '+r.reasons.find(x=>x.type==='fuzzy')?.matched);
-   else if(r.kind!=='exact')texts.push('Paieška: '+s.query+' → '+k);
-   if(r.flags)texts.push('Šaltinis: '+sources(r)+(r.flags===1?' (antraščių ir nuorodų indeksas)':''));
-   for(let v of r.reasons){
-    if(v.type==='reference')texts.push('Žodyno nuoroda: '+keys[v.from]+' → '+k+(v.tags.length?' ('+gt(v.tags)+')':''));
-    if(v.type==='chain')texts.push('Per '+keys[v.via]+' → '+k+(v.tags.length?' ('+gt(v.tags)+')':''));
-   }
-   if(texts.length)for(let text of [...new Set(texts)])block.append(el('div','analysis-text',text));
-   if(r.features.length){let f=el('div','analysis-features');for(let v of r.features){let t=el('span','tag',ft(v));t.title=ft(v);f.append(t);}block.append(f);}
-  }
-  reading.append(block);
- }
+ let tools=el('div','entry-tools');const copy=button('','smallbtn copy-word',async()=>{try{await navigator.clipboard.writeText(k);notify('Žodis nukopijuotas');}catch{let t=document.createElement('textarea');t.value=k;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();notify(ok?'Žodis nukopijuotas':'Nepavyko nukopijuoti');}});copy.title='Kopijuoti žodį';copy.setAttribute('aria-label','Kopijuoti žodį');copy.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';tools.append(copy);
+ // Keep a visually hidden heading for accessible focus and article navigation.
+ const h=el('h1','sr-only',k);h.tabIndex=-1;h.id='entryHeading';reading.append(h,tools);
  if(dictionaryState==='ready'){
   const body=el('div','article-body');body.append(safeArticle(id));reading.append(body);
  }else{
