@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build the v1c4 hosted app. Existing v1c3 data assets are intentionally unchanged. Source inputs live in src; deployment is docs."""
+"""Build the hosted app. Existing v1c3 data assets are intentionally unchanged. Source inputs live in src; deployment is docs."""
 import argparse, gzip, hashlib, html, json, pathlib, re, shutil
+APP_VERSION='v1c5'
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'; (OUT/'data').mkdir(parents=True,exist_ok=True); SOURCE.mkdir(parents=True,exist_ok=True)
 def read(n):return (P/n).read_text(encoding='utf-8')
@@ -26,13 +27,13 @@ else:
 for info in (assets['index'],assets['dictionary']):shutil.copyfile(P/info['path'],OUT/info['path'])
 code='\n'.join(re.sub(r'^export\s+','',read(n),flags=re.M) for n in ('search.mjs','navigation.mjs','grammar.mjs'))+'\n'+read('pwa-install.js')+'\n'+read('ui.js').replace('__RESULT_PREVIEW__',read('result-preview.js'))+'\n'+read('loader.js').replace('__ASSETS__',json.dumps(assets,separators=(',',':')))
 assert '</script' not in code.lower()
-(OUT/'index.html').write_text(read('template.html').replace('__MIT_LICENSE__',html.escape((R/'LICENSE').read_text(encoding='utf-8'))).replace('__CODE__',code),encoding='utf-8')
+(OUT/'index.html').write_text(read('template.html').replace('__APP_VERSION__',APP_VERSION).replace('__MIT_LICENSE__',html.escape((R/'LICENSE').read_text(encoding='utf-8'))).replace('__CODE__',code),encoding='utf-8')
 shutil.copyfile(R/'LICENSE',OUT/'LICENSE')
 (OUT/'assets').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(P/'manifest.webmanifest',OUT/'manifest.webmanifest')
 for name in ('flf-logo.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'):
  shutil.copyfile(P/'assets'/name,OUT/'assets'/name)
-(OUT/'sw.js').write_text(read('sw.js'),encoding='utf-8');(OUT/'.nojekyll').touch()
+(OUT/'sw.js').write_text(read('sw.js').replace('__APP_VERSION__',APP_VERSION),encoding='utf-8');(OUT/'.nojekyll').touch()
 # Remove only stale files matching this builder's generated naming convention.
 active={info['path'] for info in (assets['index'],assets['dictionary'])}
 for pattern in ('search-index-v1c3-*.json.gz','dictionary-v1c3-*.json.gz'):
