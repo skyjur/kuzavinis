@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c9 — candidate, not an approved v1 release
+## v1c10 — candidate, not an approved v1 release
+
+Browse original headwords using the hierarchical alphabetical index; groups over 100 entries subdivide by the next letter. Breadcrumbs and the Up button return to higher levels, and navigation history restores the selected group and scroll position.
 
 Renamed the application and project to Kuzavinis. The existing GitHub repository, public URL, and PWA storage identifiers are retained for continuity.
 

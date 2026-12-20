@@ -1,4 +1,4 @@
-# Kuzavinis v1c9 — dictionary-focused homepage
+# Kuzavinis v1c10 — dictionary-focused homepage
 
 The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the homepage footer and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
 
@@ -41,3 +41,7 @@ Run `node --test tests/pwa-install-tests.cjs` to check detection and installatio
 ## Latin grammatical terminology
 
 `grammar.mjs` formats UniMorph features, dictionary reference tags and precomputed preview labels in Latin. Compound tense codes are rendered as imperfectum, perfectum, plusquamperfectum and futurum exactum. Original dictionary article text, source abbreviations and the canonical search/index assets are unchanged. Run `node --test tests/grammar-tests.mjs` to validate all indexed grammatical labels and features.
+
+## Alphabetical index
+
+`alphabet.mjs` groups all original headwords by accent-insensitive letter prefixes without folding J into I or using generated morphological forms. More than 100 entries are divided into non-empty next-letter groups, with exact-prefix headwords shown separately. Breadcrumbs and the Up control navigate hierarchy; history preserves the chosen prefix and scrolling. Tested by `node --test tests/alphabet-tests.mjs`.

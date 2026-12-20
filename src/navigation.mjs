@@ -8,7 +8,7 @@ export class Navigation {
  update(patch){this.states[this.index]={...this.states[this.index],...patch};return this.current;}
  push(state){
   const cur=this.current;
-  if(['query','entryId','sense','panel'].every(k=>cur[k]===state[k]))return false;
+  if(['query','entryId','sense','panel','indexPrefix'].every(k=>cur[k]===state[k]))return false;
   this.states.splice(this.index+1);this.states.push(copy(state));this.index++;return true;
  }
  goTo(i){if(!Number.isInteger(i)||i<0||i>=this.states.length)return null;this.index=i;return this.current;}
