@@ -1,0 +1,83 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { AppShell } from './AppShell.jsx';
+import { Welcome } from './Welcome.jsx';
+import { SearchResults } from './ResultPreview.jsx';
+import { DictionaryArticle } from './Article.jsx';
+import { IndexToolbar, IndexEntries, GrammarCategories, WaitingForArticles } from './Indexes.jsx';
+import { SavedList } from './WordLists.jsx';
+import { copy, css, detectEnvironment, guideFor } from '../pwa-guide.mjs';
+
+/** Controller-to-React boundary; render synchronously for navigation focus and scroll restoration. */
+export function mountApp(container, { version, license }) {
+  const installModel = { environment: detectEnvironment(), copy, css, guideFor };
+  const root = createRoot(container);
+  let model = {
+    version,
+    license,
+    installModel,
+    boot: true,
+    stage: 'index',
+    home: true,
+    small: matchMedia('(max-width:820px)').matches,
+    recent: [],
+    count: '',
+    results: null,
+    article: null,
+  };
+  function update(patch) {
+    model = { ...model, ...patch };
+    flushSync(() => root.render(<AppShell model={model} />));
+  }
+  update({});
+  return {
+    update,
+    bootResults({ query, error, onRetry }) {
+      update({
+        query,
+        home: !query.trim(),
+        results: query.trim() ? (
+          <>
+            <div className="empty-copy">
+              {error ? 'Nepavyko įkelti paieškos indekso.' : 'Įkeliamas paieškos indeksas…'}
+            </div>
+            {error && (
+              <button type="button" className="more" onClick={onRetry}>
+                Bandyti dar kartą
+              </button>
+            )}
+          </>
+        ) : null,
+      });
+    },
+    search(props, count) {
+      update({ results: <SearchResults {...props} />, count });
+    },
+    index({ toolbar, entries, categories, waiting, count }) {
+      update({
+        results: (
+          <>
+            <IndexToolbar {...toolbar} />
+            {entries && <IndexEntries {...entries} />}
+            {categories && <GrammarCategories {...categories} />}
+            {waiting && <WaitingForArticles {...waiting} />}
+          </>
+        ),
+        count,
+      });
+    },
+    saved(props, count) {
+      update({ results: <SavedList {...props} />, count });
+    },
+    welcome(props) {
+      update({ article: <Welcome {...props} /> });
+    },
+    article(props) {
+      update({ article: <DictionaryArticle {...props} /> });
+    },
+    emptyArticle() {
+      update({ article: <div className="empty-article">Pasirinkite žodį</div> });
+    },
+  };
+}

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const script=fs.readFileSync(require('node:path').join(__dirname,'../src/pwa-install.js'),'utf8');
+const script=fs.readFileSync(require('node:path').join(__dirname,'../docs/pwa-install.js'),'utf8');
 class Node {
  constructor(tag){this.tagName=tag;this.children=[];this.handlers={};this.className='';this.value='';this.attrs={};this.classList={add:c=>this.className+=' '+c};}
  append(...nodes){this.children.push(...nodes);}

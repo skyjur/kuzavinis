@@ -22,8 +22,8 @@ def build_identity(assets):
         R/'vite.config.mjs', P/'build_web.py', P/'template.html',
         *sorted(file for file in (P/'ui').rglob('*') if file.suffix in ('.js', '.jsx', '.mjs')),
         P/'styles.css', P/'asset-manifest.json', P/'sw.js',
-        P/'manifest.webmanifest', P/'pwa-install.js', P/'ui.js',
-        P/'result-preview.js', P/'loader.js',
+        P/'manifest.webmanifest', P/'pwa-install.js', P/'pwa-guide.mjs', P/'app-controller.js',
+        P/'loader.js',
         *(P/name for name in BUNDLED_MODULES),
     ]
     fingerprints = {
@@ -52,6 +52,17 @@ def build_react_ui():
         licenses = (output/'THIRD_PARTY_LICENSES.md').read_bytes()
     (OUT/'THIRD_PARTY_LICENSES.md').write_bytes(licenses)
     return '/* Bundled React dependencies: see THIRD_PARTY_LICENSES.md. */\n' + bundle
+
+def build_boot_markup():
+    # Build and execute only canonical source during the unprivileged build.
+    with tempfile.TemporaryDirectory(prefix='.react-build-', dir=R) as directory:
+        subprocess.run(
+            ['npm', 'run', 'build:boot', '--', '--outDir', directory],
+            cwd=R, check=True,
+        )
+        return subprocess.check_output(
+            ['node', str(pathlib.Path(directory)/'boot.mjs')], cwd=R, text=True,
+        )
 
 def encoded(x):return json.dumps(x,ensure_ascii=False,separators=(',',':')).encode('utf-8')
 def new_asset(name,value):
@@ -83,18 +94,20 @@ code = '\n'.join([
     version_declaration,
     build_react_ui(),
     *(re.sub(r'^export\s+', '', read(name), flags=re.M) for name in BUNDLED_MODULES),
-    read('pwa-install.js'),
-    read('ui.js').replace('__RESULT_PREVIEW__', read('result-preview.js')),
+    read('app-controller.js'),
     read('loader.js').replace('__ASSETS__', json.dumps(assets, separators=(',', ':'))),
 ])
 # Keep HTML, CSS and JavaScript separate. Versioned resource URLs let an older
 # installed service worker serve its own complete offline shell during updates.
+standalone = read('pwa-install.js').replace('__PWA_GUIDE__;', re.sub(r'^export\s+', '', read('pwa-guide.mjs'), flags=re.M))
+(OUT/'pwa-install.js').write_bytes(standalone.encode('utf-8'))
 styles = read('styles.css')
 script_hash = hashlib.sha256(code.encode('utf-8')).hexdigest()[:16]
 style_hash = hashlib.sha256(styles.encode('utf-8')).hexdigest()[:16]
 (OUT/'app.js').write_bytes(code.encode('utf-8'))
 (OUT/'app.css').write_bytes(styles.encode('utf-8'))
 page = (read('template.html')
+    .replace('__BOOT_MARKUP__', build_boot_markup())
     .replace('__APP_VERSION__', display_version)
     .replace('__SCRIPT_HASH__', script_hash)
     .replace('__STYLE_HASH__', style_hash)

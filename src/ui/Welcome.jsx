@@ -8,6 +8,8 @@ export function Welcome({
   onOpenGrammar,
   onOpenList,
   onAbout,
+  boot = false,
+  bootError = false,
 }) {
   return (
     <div className="welcome">
@@ -30,37 +32,49 @@ export function Welcome({
         <h1>Lotynų–lietuvių kalbų žodynas</h1>
         <div className="welcome-author">Kazimieras Kuzavinis</div>
         <div className="welcome-edition">2-asis leidimas · 2007 m.</div>
-        <button type="button" className="welcome-alphabet" onClick={onOpenAlphabet}>
+        <button type="button" className="welcome-alphabet" onClick={onOpenAlphabet} disabled={boot}>
           Abėcėlinis indeksas
         </button>
-        <button type="button" className="welcome-alphabet" onClick={onOpenGrammar}>
+        <button type="button" className="welcome-alphabet" onClick={onOpenGrammar} disabled={boot}>
           Gramatinis indeksas
         </button>
-        <section className="word-lists" hidden={wordLists.length === 0}>
-          {wordLists.length > 0 && (
-            <div className="word-list-home-links">
-              {/* Legacy lists have no IDs. This snapshot is mounted afresh on each navigation. */}
-              {wordLists.map((list, index) => (
-                <a
-                  key={index}
-                  className="word-list-home-link"
-                  href="#"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onOpenList(list);
-                  }}
-                >
-                  {list.name}
-                </a>
-              ))}
-            </div>
-          )}
-        </section>
+        {!boot && (
+          <section className="word-lists" hidden={wordLists.length === 0}>
+            {wordLists.length > 0 && (
+              <div className="word-list-home-links">
+                {/* Legacy lists have no IDs. This snapshot is mounted afresh on each navigation. */}
+                {wordLists.map((list, index) => (
+                  <a
+                    key={index}
+                    className="word-list-home-link"
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      onOpenList(list);
+                    }}
+                  >
+                    {list.name}
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         <p>
           Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos
           išsaugo.
         </p>
-        <button type="button" className="welcome-install" aria-haspopup="dialog">
+        {boot && (
+          <div className="boot-note" id="bootNote" role="status">
+            {bootError ? 'Nepavyko įkelti paieškos indekso.' : 'Įkeliamas paieškos indeksas…'}
+          </div>
+        )}
+        <button
+          type="button"
+          className="welcome-install"
+          id={boot ? 'bootInstall' : undefined}
+          aria-haspopup="dialog"
+        >
           Įdiegti programėlę
         </button>
         <div className="welcome-source">
@@ -70,7 +84,13 @@ export function Welcome({
             {' · '}
             <span className="welcome-version">{version}</span>
           </div>
-          <button type="button" className="welcome-about" aria-haspopup="dialog" onClick={onAbout}>
+          <button
+            type="button"
+            className="welcome-about"
+            id={boot ? 'bootAbout' : undefined}
+            aria-haspopup="dialog"
+            onClick={onAbout}
+          >
             © Autorių teisės ir licencijos
           </button>
         </div>

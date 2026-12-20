@@ -281,3 +281,83 @@ test('React homepage works in a versioned preview, including offline navigation'
   await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
   expect(pageErrors).toEqual([]);
 });
+
+test('React installation dialog consumes a native prompt and responds to installation', async ({
+  page,
+}) => {
+  await openReady(page);
+  const prevented = await page.evaluate(() => {
+    window.testInstallPrompts = 0;
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    event.prompt = async () => {
+      window.testInstallPrompts++;
+    };
+    event.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
+  await page.getByRole('button', { name: 'Įdiegti programėlę' }).click();
+  const native = page.locator('.pwa-native');
+  await expect(native).toBeVisible();
+  const os = page.locator('#pwa-help-os');
+  const browser = page.locator('#pwa-help-browser');
+  const originalOS = await os.inputValue();
+  const originalBrowser = await browser.inputValue();
+  await os.selectOption(originalOS === 'ios' ? 'android' : 'ios');
+  await expect(native).not.toBeVisible();
+  await os.selectOption(originalOS);
+  await browser.selectOption(originalBrowser);
+  await expect(native).toBeVisible();
+  await native.click();
+  await expect(native).not.toBeVisible();
+  expect(await page.evaluate(() => window.testInstallPrompts)).toBe(1);
+  await expect(page.locator('.pwa-help')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(page.locator('.pwa-help')).not.toBeVisible();
+  await expect(page.locator('.welcome-install')).not.toBeVisible();
+});
+
+test('React saved-list dialog prints, renames and deletes lists', async ({ page }) => {
+  await openReady(page, './#entry=amo');
+  await page.locator('#article').getByRole('button', { name: 'Išsaugoti žodį' }).first().click();
+  page.once('dialog', (dialog) => dialog.accept('<Study words>'));
+  await page.getByRole('button', { name: '+ Naujas sąrašas' }).click();
+  await expect(page.getByLabel('<Study words>')).toBeChecked();
+  await page.locator('.word-list-dialog').getByRole('button', { name: '×' }).click();
+  await page.goto('./');
+  await page.reload();
+  await expectStage(page, 'ready');
+  await page.getByRole('link', { name: '<Study words>', exact: true }).click();
+  await page.evaluate(() => {
+    window.print = () => {
+      window.printedText = document.getElementById('wordListPrint').textContent;
+    };
+  });
+  await page.getByRole('button', { name: 'Spausdinti' }).click();
+  expect(await page.evaluate(() => window.printedText)).toContain('<Study words>');
+  expect(await page.evaluate(() => window.printedText)).toContain('myl');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(page.locator('#wordListPrint')).toHaveCount(0);
+  page.once('dialog', (dialog) => dialog.accept('Renamed'));
+  await page.getByRole('button', { name: 'Pervadinti' }).click();
+  await expect(page.locator('.saved-list-heading h2')).toHaveText('Renamed');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Ištrinti' }).click();
+  await expect(page.locator('.welcome-version')).toHaveText(buildInfo.displayVersion);
+  await expect(page.getByRole('link', { name: 'Renamed' })).toHaveCount(0);
+});
+
+test('React article abbreviation tooltip supports keyboard and Escape', async ({ page }) => {
+  await openReady(page, './#entry=amo');
+  const abbreviation = page.locator('#article a[data-abbr]').first();
+  const title = await abbreviation.getAttribute('data-abbr');
+  await abbreviation.focus();
+  await abbreviation.press('Enter');
+  await expect(page.locator('#abbrPop')).toBeVisible();
+  await expect(page.locator('#abbrPop')).toHaveText(title);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#abbrPop')).not.toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#query')).toBeFocused();
+});

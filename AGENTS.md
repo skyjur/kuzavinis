@@ -4,7 +4,7 @@ These rules apply to contributors and AI coding agents throughout this repositor
 
 ## Architecture
 
-- Use React with Vite as the target presentation stack, with modern JavaScript, JSX and native browser APIs. React and React DOM are approved runtime dependencies for the UI; keep the dictionary core dependency-free. The current vanilla presentation and build remain supported until migrated deliberately. Do not introduce additional frameworks or runtime libraries without a concrete reason and maintainer agreement.
+- Use React with Vite as the presentation stack, with modern JavaScript, JSX and native browser APIs. React and React DOM are approved runtime dependencies for the UI; keep the dictionary core dependency-free. The application presentation is React; the classic standalone PWA compatibility helper remains separately supported. Do not introduce additional frameworks or runtime libraries without a concrete reason and maintainer agreement.
 - Use ES modules for new application logic, with named exports and explicit imports. Follow the existing build and module conventions; keep classic scripts where required by their documented integration contract.
 - Organize modules by responsibility and domain, not by arbitrary file size. Keep public interfaces small and avoid circular imports.
 - Prefer a functional core and an imperative shell: keep search, normalization, ranking, grammar and data transformations independent of DOM, network, storage and browser events.
@@ -14,7 +14,7 @@ These rules apply to contributors and AI coding agents throughout this repositor
 
 ## React UI and design system
 
-- Write new UI as declarative JSX in functional components. Use PascalCase component names and explicit props. Do not construct application UI with `document.createElement`, `innerHTML`, HTML string concatenation or manual DOM mutation. Existing imperative code may remain temporarily during migration.
+- Write new UI as declarative JSX in functional components. Use PascalCase component names and explicit props. Do not construct application UI with `document.createElement`, `innerHTML`, HTML string concatenation or manual DOM mutation. The independently reusable classic PWA compatibility adapter may use native DOM APIs, but is not part of the application bundle.
 - Keep dictionary search, grammar, reference resolution and data validation as ordinary JavaScript modules; never import React from the core. UI components consume the core through small, explicit interfaces.
 - Keep state close to its owner. Derive search results and other computed UI values from state rather than keeping redundant copies synchronized. Use effects only for external synchronization, subscriptions, storage or browser APIs; clean up subscriptions and timers.
 - Prefer local state and explicit props. Do not add a global state library, class components, Next.js or a router dependency without an approved need. Use stable domain IDs as keys for dynamic lists.
