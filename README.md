@@ -2,7 +2,7 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c5 — candidate, not an approved v1 release
+## v1c6 — candidate, not an approved v1 release
 
 Homepage focused on the dictionary, illustrated PWA installation help, Latin grammar labels, direct reference articles, and simplified search results.
 
