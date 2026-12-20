@@ -335,7 +335,7 @@ function renderArticle(s){
   reading.append(crumb);
  }
 
- let tools=el('div','entry-tools');const copy=button('','smallbtn copy-word',async()=>{try{await navigator.clipboard.writeText(k);notify('Žodis nukopijuotas');}catch{let t=document.createElement('textarea');t.value=k;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();notify(ok?'Žodis nukopijuotas':'Nepavyko nukopijuoti');}});copy.title='Kopijuoti žodį';copy.setAttribute('aria-label','Kopijuoti žodį');copy.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';tools.append(copy);tools.append(makeBookmark(k));
+ const tools=el('div','entry-tools');tools.append(makeBookmark(k));
  // Keep a visually hidden heading for accessible focus and article navigation.
  const h=el('h1','sr-only',k);h.tabIndex=-1;h.id='entryHeading';reading.append(h,tools);
  const links=engine.links(id),inlineTargets=new Set();
