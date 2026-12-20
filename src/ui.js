@@ -221,23 +221,47 @@ function renderArticle(s){
  let tools=el('div','entry-tools');const copy=button('','smallbtn copy-word',async()=>{try{await navigator.clipboard.writeText(k);notify('Žodis nukopijuotas');}catch{let t=document.createElement('textarea');t.value=k;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();notify(ok?'Žodis nukopijuotas':'Nepavyko nukopijuoti');}});copy.title='Kopijuoti žodį';copy.setAttribute('aria-label','Kopijuoti žodį');copy.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';tools.append(copy);
  // Keep a visually hidden heading for accessible focus and article navigation.
  const h=el('h1','sr-only',k);h.tabIndex=-1;h.id='entryHeading';reading.append(h,tools);
+ const links=engine.links(id),inlineTargets=new Set();
  if(dictionaryState==='ready'){
-  const body=el('div','article-body');body.append(safeArticle(id));reading.append(body);
+  const body=el('div','article-body primary-article');body.append(safeArticle(id));reading.append(body);
+  // Only short reference entries expand their direct, documented targets.
+  // Keep the original article and each target intact; never recurse or duplicate.
+  if(engine.isAlias(id)){
+   const targets=new Map();
+   for(const link of links){
+    const target=link[0];
+    if(target===id||typeof data.articles[target]!=='string')continue;
+    if(!targets.has(target))targets.set(target,new Set());
+    if(link[4])targets.get(target).add(link[4]);
+   }
+   for(const [target,senses] of targets){
+    const section=el('section','article-body inline-reference');
+    section.dataset.referenceTarget=String(target);
+    section.setAttribute('aria-label','Žodyno nuoroda: '+keys[target]);
+    section.append(safeArticle(target));
+    // When the source specifies a numbered homograph, mark its original heading.
+    for(const b of section.querySelectorAll('b')){
+     const match=/^\s*(\d+)\.\s*\p{L}/u.exec(b.textContent);
+     if(match&&senses.has(Number(match[1])))b.classList.add('referenced-sense');
+    }
+    reading.append(section);inlineTargets.add(target);
+   }
+  }
  }else{
   const waiting=el('div','article-wait');waiting.setAttribute('role','status');
   if(dictionaryState==='loading'){waiting.append(el('span','data-spinner'),el('span','','Įkeliamas žodyno straipsnis…'));}
   else{waiting.append(el('span','','Žodyno straipsnių įkelti nepavyko.'),button('Bandyti dar kartą','smallbtn',loadDictionary));}
   reading.append(waiting);
  }
- let links=engine.links(id);if(links.length){
+ const remainingLinks=links.filter(l=>!inlineTargets.has(l[0]));if(remainingLinks.length){
   const footer=el('section','ref-footer');footer.append(el('h3','','Susijusios žodyno nuorodos'));
-  const seen=new Set();for(let l of links){let sig=l[0]+':'+l[4];if(seen.has(sig))continue;seen.add(sig);const b=button(l[3]||keys[l[0]],'',()=>openEntry(l[0],{sense:l[4]}));b.title=l[2].length?gt(l[2]):'Žodyno nuoroda';footer.append(b);}reading.append(footer);
+  const seen=new Set();for(let l of remainingLinks){let sig=l[0]+':'+l[4];if(seen.has(sig))continue;seen.add(sig);const b=button(l[3]||keys[l[0]],'',()=>openEntry(l[0],{sense:l[4]}));b.title=l[2].length?gt(l[2]):'Žodyno nuoroda';footer.append(b);}reading.append(footer);
  }
  $article.append(reading);
 }
 function scrollToSense(s){
  if(!s.sense)return;
- const target=[...$article.querySelectorAll('.article-body b')].find(x=>new RegExp('^\\s*'+s.sense+'\\.\\s*\\p{L}','u').test(x.textContent));
+ const target=[...$article.querySelectorAll('.primary-article b')].find(x=>new RegExp('^\\s*'+s.sense+'\\.\\s*\\p{L}','u').test(x.textContent));
  if(target)$pane.scrollTop=target.getBoundingClientRect().top-$pane.getBoundingClientRect().top+$pane.scrollTop-20;
 }
 function renderState({focusEntry=false,scrollSense=false}={}){
