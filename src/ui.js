@@ -216,7 +216,7 @@ function renderArticle(s){
   const source=el('div','bio-source','Biografija: ');
   const vu=el('a','','VU');vu.href='https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007';vu.target='_blank';vu.rel='noopener noreferrer';
   const vle=el('a','','VLE');vle.href='https://www.vle.lt/straipsnis/kazimieras-kuzavinis/';vle.target='_blank';vle.rel='noopener noreferrer';
-  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('Apie žodyną ir šaltinius','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
+  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading'),bar=el('div','entry-top');
@@ -313,8 +313,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-abbr]')&&!e.ta
 const dialog=$('historyDialog');function renderHistory(){let list=$('historyList');list.replaceChildren();if(!recent.length)list.append(el('p','','Istorija tuščia.'));for(let v of recent){let b=button(v.key,'history-row',()=>{dialog.close();draft=v.key;openEntry(idMap.get(v.key),{fromSearch:true,query:v.key});});b.append(el('span','',new Date(v.time).toLocaleDateString('lt-LT')));list.append(b);}$('clearHistory').disabled=!recent.length;}
 $('historyBtn').addEventListener('click',()=>{renderHistory();dialog.showModal();});
 $('historyClose').addEventListener('click',()=>dialog.close());$('clearHistory').addEventListener('click',()=>{recent=[];persist();renderHistory();if(!draft)renderResults();});
-$('aboutClose').addEventListener('click',()=>$('aboutDialog').close());
-for(let d of [dialog,$('aboutDialog')])d.addEventListener('click',e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+for(let d of [dialog])d.addEventListener('click',e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$input.focus();$input.select();}else if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();backAction();}else if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();direction(1);}else if(e.key==='Escape')hideAbbr();});
 for(let sc of [$pane,$results])sc.addEventListener('scroll',()=>{hideAbbr();if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(!pendingNav)capture();});},{passive:true});
 function refreshArticle(){

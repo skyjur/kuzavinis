@@ -1,6 +1,6 @@
 // The two versioned data resources are stored by the application after validation.
 // This worker only handles the small HTML shell and faculty logo so offline reload is possible.
-const SHELL_CACHE='kuzavinis-shell-v1c4';
+const SHELL_CACHE='kuzavinis-shell-v1c4-mit';
 const SHELL_URL=new URL('./index.html',self.location.href).href;
 const LOGO_URL=new URL('./assets/flf-logo.svg',self.location.href).href;
 const ROOT_URL=new URL('./',self.location.href).href;

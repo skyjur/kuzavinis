@@ -31,6 +31,10 @@ async function readAsset(asset,validate){
 }
 function bootstrap(){
  const $=id=>document.getElementById(id),input=$('query'),form=$('searchForm'),clear=$('clear'),indicator=$('dataStatus'),announcement=$('loadAnnouncement'),workspace=$('workspace'),results=$('results');
+ const about=$('aboutDialog');
+ $('bootAbout').addEventListener('click',()=>about.showModal());
+ $('aboutClose').addEventListener('click',()=>about.close());
+ about.addEventListener('click',e=>{if(e.target===about){const r=about.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)about.close();}});
  const boot={changed:false,query:'',submit:false};let booting=false,retry=null;
  const messages={index:'Įkeliamas paieškos indeksas',dictionary:'Atsiunčiami žodyno straipsniai',ready:'Žodynas paruoštas','index-error':'Nepavyko įkelti paieškos indekso. Bandyti dar kartą.','dictionary-error':'Nepavyko atsisiųsti straipsnių. Bandyti dar kartą.'};
  function status(state,tryAgain){
