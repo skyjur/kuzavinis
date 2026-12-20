@@ -206,12 +206,14 @@ function renderArticle(s){
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
-  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Žodyno skaitmeninio leidimo šaltinis';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);inner.append(faculty);
-  inner.append(el('h1','','Kazimieras Kuzavinis'),el('div','welcome-dates','1927–2006'),el('div','welcome-subtitle','Lotynų–lietuvių kalbų žodynas'),el('p','','Lietuvių kalbininkas, klasikinę filologiją baigęs Vilniaus universitete 1952 m. Dėstė Vilniaus pedagoginiame universitete. Jo lotynų–lietuvių kalbų žodynas pirmą kartą išleistas 1996 m., antrą – 2007 m.'));
-  const source=el('div','bio-source','Biografija: ');
-  const vu=el('a','','VU');vu.href='https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007';vu.target='_blank';vu.rel='noopener noreferrer';
-  const vle=el('a','','VLE');vle.href='https://www.vle.lt/straipsnis/kazimieras-kuzavinis/';vle.target='_blank';vle.rel='noopener noreferrer';
-  source.append(vu,document.createTextNode(' · '),vle);const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(source,install,button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
+  inner.append(el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
+  const searchIntro=el('p');searchIntro.append('Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., ',el('i','','sum'),' arba ',el('i','','fui'),'.');
+  inner.append(searchIntro,el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
+  const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
+  const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
+  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
+  const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
+  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');

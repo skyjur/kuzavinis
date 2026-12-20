@@ -49,18 +49,19 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .workspace.home .article-pane{display:block;height:100%}
 .workspace.home #article{min-height:100%;height:100%}
 .welcome{min-height:100%;height:auto;padding:28px 24px;display:grid;place-items:center}
-.welcome-inner{max-width:440px;margin:auto}
-.welcome h1{font-size:clamp(34px,6vw,48px);line-height:1.04;letter-spacing:-.9px;margin:0 0 10px}
-.welcome-dates{color:var(--muted);font-size:15px;margin-bottom:26px;font-variant-numeric:tabular-nums}
-.welcome-subtitle{font:600 19px/1.35 var(--serif);margin-bottom:13px}
-.welcome p{font-size:15px;line-height:1.65;margin:0}
-.welcome .bio-source{font-size:11px;color:var(--muted);margin-top:19px}
-.welcome .bio-source a{color:var(--muted)}
-.welcome-install{display:block;max-width:100%;margin:16px 0 0;padding:10px 18px;min-height:44px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--surface);font-size:14px;font-weight:650}
+.welcome-inner{width:min(100%,520px);margin:auto;text-align:center}
+.welcome h1{font-size:clamp(32px,5vw,46px);line-height:1.12;letter-spacing:-.8px;margin:0 0 12px;text-wrap:balance}
+.welcome-author{font:600 17px/1.4 var(--serif)}
+.welcome-edition{color:var(--muted);font-size:13px;margin:4px 0 20px}
+.welcome p{font-size:15px;line-height:1.6;margin:0 auto;max-width:420px}
+.welcome p+p{margin-top:10px}
+.welcome-source{margin:26px auto 0;padding-top:16px;border-top:1px solid var(--line);max-width:320px}
+.welcome-source-label{color:var(--muted);font-size:12px;margin-bottom:8px}
+.welcome-install{display:block;max-width:100%;margin:18px auto 0;padding:10px 18px;min-height:44px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--surface);font-size:14px;font-weight:650}
 .welcome-install:hover:not(:disabled){background:var(--accent-strong);border-color:var(--accent-strong)}
 .pwa-installed .welcome-install{display:none}
 @media(display-mode:standalone){.welcome-install{display:none}}
-.welcome-about{margin:11px 0 0;padding:8px 10px;border:0;background:transparent;color:var(--accent);font-size:12px;min-height:44px}
+.welcome-about{display:block;margin:4px auto 0;padding:8px 10px;border:0;background:transparent;color:var(--accent);font-size:12px;min-height:44px}
 .welcome-about:hover{text-decoration:underline}
 .license-text{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--sans);color:var(--ink)}
 .dialog-body details{margin:12px 0}.dialog-body summary{cursor:pointer;color:var(--accent);font-weight:600}.dialog-body a{color:var(--accent)}
@@ -86,7 +87,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .bottom-dock .dock-nav #forward:disabled{display:none}
 .bottom-dock .dock-nav #back:disabled{display:none}
 .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
-@media(min-width:821px){.bottom-dock .searchbar{max-width:520px}.workspace.home .welcome-inner{transform:translateY(-8px)}}
+@media(min-width:821px){.bottom-dock .searchbar{max-width:520px}}
 @media(max-width:820px){
  .workspace{grid-template-columns:minmax(0,1fr)}
  .workspace.home .article-pane{display:block}
@@ -100,16 +101,15 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
  .bottom-dock .dock-nav{gap:1px}
  .bottom-dock #keyHint{display:none}
  .welcome{padding:22px 23px}
- .welcome h1{font-size:clamp(32px,9vw,42px)}
- .welcome-dates{margin-bottom:18px}
+ .welcome h1{font-size:clamp(30px,7vw,40px)}
  .welcome p{font-size:14px}
- .welcome-subtitle{font-size:18px}
+ .welcome-source{margin-top:20px;padding-top:12px}
 }
 @media(max-height:460px){
  .welcome{padding:12px 18px}
  .welcome h1{font-size:28px}
- .welcome-dates{margin-bottom:10px}
- .welcome .bio-source{margin-top:9px}
+ .welcome-edition{margin-bottom:12px}
+ .welcome-source{margin-top:16px;padding-top:10px}
 }
 
 
@@ -152,11 +152,10 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .boot-note{color:var(--muted);font-size:13px;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
 /* Original RGB FLF logo, kept on a white field in both themes. */
 .welcome h1{color:var(--accent)}
-.faculty-credit{display:inline-block;max-width:100%;margin:0 0 16px;line-height:0;background:#fff;border-radius:8px}
-.faculty-logo{display:block;width:300px;max-width:100%;height:auto;aspect-ratio:9/4}
+.faculty-credit{display:inline-block;max-width:100%;margin:0;line-height:0;background:#fff;border-radius:8px}
+.faculty-logo{display:block;width:210px;max-width:100%;height:auto;aspect-ratio:9/4}
 .student-credit{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 0 0}
-@media(max-width:820px){.faculty-credit{margin-bottom:14px}.faculty-logo{width:280px}}
-@media(max-height:460px){.faculty-credit{margin-bottom:8px}.faculty-logo{width:220px}.student-credit{margin-top:3px}}
+@media(max-height:460px){.faculty-logo{width:160px}.student-credit{margin-top:3px}}
 </style>
 </head>
 <body>
@@ -173,12 +172,12 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/" target="_blank" rel="noopener noreferrer" title="Žodyno skaitmeninio leidimo šaltinis"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Kazimieras Kuzavinis</h1><div class="welcome-dates">1927–2006</div><div class="welcome-subtitle">Lotynų–lietuvių kalbų žodynas</div><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="student-credit">Neoficiali VU studento programėlė</div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m. · 34 119 originalių straipsnių</div><p>Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., <i>sum</i> arba <i>fui</i>.</p><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
 </div>
 
 </div>
 <dialog id="historyDialog" aria-labelledby="historyTitle"><div class="dialog-head"><h2 id="historyTitle">Žiūrėti žodžiai</h2><button class="iconbtn" id="historyClose" aria-label="Uždaryti">×</button></div><div class="dialog-body" id="historyList"></div><div class="dialog-foot"><button id="clearHistory" class="smallbtn">Išvalyti istoriją</button></div></dialog>
-<dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">Autorių teisės ir licencijos</h2><button class="iconbtn" id="aboutClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p><strong>Žodynas</strong><br>Kazimieras Kuzavinis, <i>Lotynų–lietuvių kalbų žodynas</i>, 2-asis leidimas, 2007. Skaitmeninis leidimas © Vilniaus universitetas, 2009–2011. <a href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer">Originalus žodynas</a>. Išsaugoti visi 34 119 originalių straipsnių.</p><p><strong>Programėlės kodas</strong><br>© 2026 ZodynasApp contributors · MIT licencija. Kodas kurtas pasitelkiant dirbtinį intelektą; licencija suteikiama tiek, kiek projekto dalyviai turi atitinkamas teises. Originalų programėlės kodą galima naudoti, keisti ir platinti išlaikant licencijos ir autorių teisių pranešimą. <a href="https://github.com/skyjur/kuzavinis" target="_blank" rel="noopener noreferrer">Atvirasis kodas</a>.</p><details><summary>Visas MIT licencijos tekstas (anglų k.)</summary><pre class="license-text">__MIT_LICENSE__</pre></details><p><strong>Morfologiniai duomenys</strong><br>UniMorph Latin (English Wiktionary) ir išvestiniai UniMorph duomenys – <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>. <a href="https://github.com/unimorph/lat" target="_blank" rel="noopener noreferrer">Šaltinis</a>.</p><p><strong>Vizualinis identitetas</strong><br>VU Filologijos fakulteto logotipas – <a href="https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga" target="_blank" rel="noopener noreferrer">VU FLF stiliaus knyga</a>. MIT licencija netaikoma žodyno turiniui, UniMorph duomenims, VU logotipui ar kitų šalių kūriniams.</p><p>Formos iš Kuzavinio antraščių ir žodyno nuorodų bei susieti UniMorph duomenys. Automatiškai išplėstos formos gali turėti netikslumų. Kai keli žodžiai rašomi vienodai, rodomi keli galimi atitikmenys.</p><p>Versija 1 · 4 kandidatas (v1c4) · Paieškos indeksas ir straipsniai atsiunčiami atskirai ir laikomi naršyklės podėlyje. Po pirmo sėkmingo įkėlimo žodyną galima naudoti be interneto, jei naršyklė išsaugojo duomenis. Tai neoficiali VU studento programėlė. Istorija saugoma naršyklėje.</p><p>Biografijos šaltiniai: <a href="https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007" target="_blank" rel="noopener noreferrer">Vilniaus universitetas</a> ir <a href="https://www.vle.lt/straipsnis/kazimieras-kuzavinis/" target="_blank" rel="noopener noreferrer">Visuotinė lietuvių enciklopedija</a>. Nuorodoms atverti reikalingas internetas.</p></div></dialog>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">Autorių teisės ir licencijos</h2><button class="iconbtn" id="aboutClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p><strong>Žodynas</strong><br>Kazimieras Kuzavinis, <i>Lotynų–lietuvių kalbų žodynas</i>, 2-asis leidimas, 2007. Skaitmeninis leidimas © Vilniaus universitetas, 2009–2011. <a href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer">Originalus žodynas</a>. Išsaugoti visi 34 119 originalių straipsnių.</p><p><strong>Programėlės kodas</strong><br>© 2026 ZodynasApp contributors · MIT licencija. Kodas kurtas pasitelkiant dirbtinį intelektą; licencija suteikiama tiek, kiek projekto dalyviai turi atitinkamas teises. Originalų programėlės kodą galima naudoti, keisti ir platinti išlaikant licencijos ir autorių teisių pranešimą. <a href="https://github.com/skyjur/kuzavinis" target="_blank" rel="noopener noreferrer">Atvirasis kodas</a>.</p><details><summary>Visas MIT licencijos tekstas (anglų k.)</summary><pre class="license-text">__MIT_LICENSE__</pre></details><p><strong>Morfologiniai duomenys</strong><br>UniMorph Latin (English Wiktionary) ir išvestiniai UniMorph duomenys – <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>. <a href="https://github.com/unimorph/lat" target="_blank" rel="noopener noreferrer">Šaltinis</a>.</p><p><strong>Vizualinis identitetas</strong><br>VU Filologijos fakulteto logotipas – <a href="https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga" target="_blank" rel="noopener noreferrer">VU FLF stiliaus knyga</a>. MIT licencija netaikoma žodyno turiniui, UniMorph duomenims, VU logotipui ar kitų šalių kūriniams.</p><p>Formos iš Kuzavinio antraščių ir žodyno nuorodų bei susieti UniMorph duomenys. Automatiškai išplėstos formos gali turėti netikslumų. Kai keli žodžiai rašomi vienodai, rodomi keli galimi atitikmenys.</p><p>Programėlės versija: __APP_VERSION__ · Paieškos indeksas ir straipsniai atsiunčiami atskirai ir laikomi naršyklės podėlyje. Po pirmo sėkmingo įkėlimo žodyną galima naudoti be interneto, jei naršyklė išsaugojo duomenis. Tai neoficiali VU studento programėlė. Istorija saugoma naršyklėje.</p></div></dialog>
 <div id="abbrPop" class="abbr-pop" role="status"></div>
 <div id="toast" class="toast" hidden role="status"></div>
 <noscript>Norint naudotis žodynu, reikia įjungti JavaScript.</noscript>
