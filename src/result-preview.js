@@ -13,10 +13,10 @@ function featureLabel(features){
  return grammarLabel(text,first.split(';')[0],features.map(ft).join('\n'));
 }
 function scopedPreview(r){
- const reasons=r.reasons.filter(x=>x.type==='reference'||x.type==='chain');
+ const reasons=r.reasons.filter(x=>x.type==='reference'||x.type==='chain'||x.type==='partialReference');
  // Only narrow to a numbered homograph if every incoming reference agrees.
  const nums=[...new Set(reasons.map(x=>x.sense||0))];
- const n=(r.kind==='reference'||r.kind==='chain')&&nums.length===1?nums[0]:0;
+ const n=(r.kind==='reference'||r.kind==='chain'||r.kind==='partialReference')&&nums.length===1?nums[0]:0;
  return {row:(n&&data.scopedPreviews?.[r.id]?.[n])||data.previews?.[r.id],number:n};
 }
 function previewLine(parent,meaning,label=''){
@@ -67,6 +67,22 @@ function renderResultPreview(parent,r){
  if(!row)return false;
  const prefix=displayPrefix(r);
  const node={key:r.key,label:number?number+'. '+r.key:r.key,grammar:row.grammar};
+ // One target may be reached from multiple partially matched headwords.
+ // Show each documented source path, without claiming an exact match for the query.
+ if(r.kind==='partialReference'){
+  for(const reason of r.reasons.filter(x=>x.type==='partialReference')){
+   const target={...node,label:reason.sense?reason.sense+'. '+r.key:r.key,grammar:[]};
+   renderPath(parent,[target],[],{word:keys[reason.from],tags:reason.tags});
+  }
+  previewLine(parent,row.own);
+  for(const branch of row.branches){
+   renderPath(parent,branch.path,branch.steps);
+   previewLine(parent,branch.meaning);
+   for(const x of branch.intermediate)previewLine(parent,x.meaning,x.label);
+   if(branch.status!=='resolved')parent.append(el('div','result-status',STATUS[branch.status]||'Trumpas vertimas nerastas'));
+  }
+  return true;
+ }
  if(row.own){
   if(prefix&&!row.branches.length)renderPath(parent,[node],[],prefix);
   else if(row.grammar.length||r.features.length){const g=el('div','result-grammar');if(r.features.length&&!row.branches.length)g.append(featureLabel(r.features));appendGrammar(g,row.grammar);parent.append(g);}

@@ -23,6 +23,35 @@ test('all 34,119 articles preserved',()=>{
 test('exact word and accent/case match',()=>{for(const q of ['amo','AMŌ','amo,','“amō”','  amo  ']){assert.equal(top(q).key,'amo');assert.equal(top(q).kind,'exact');}});
 test('homograph amare: independent adverb, amare→amo, amare→amarus',()=>{assert.equal(top('amare').key,'amare');assert.equal(get('amare','amo').kind,'morphology');assert.equal(get('amare','amarus').kind,'morphology');});
 test('fui reference to sum follows exact alias',()=>{assert.equal(top('fui').key,'fui');assert.equal(top('fui').alias,true);assert.equal(get('fui','sum').kind,'reference');assert.ok(get('fui','sum').reasons.some(r=>r.tags?.includes('perfectum')));});
+test('fui partial grammatical references follow documented links at lower rank',()=>{
+ const r=results('fui');
+ assert.deepEqual(r.slice(0,2).map(x=>[x.key,x.kind]),[['fui','exact'],['sum','reference']]);
+ for(const [source,target] of [['affui','assum'],['defui','desum'],['interfui','intersum'],['profui','prosum']]){
+  assert.equal(get('fui',source).kind,'fragment');
+  const goal=get('fui',target);
+  assert.equal(goal.kind,'partialReference');
+  assert.ok(goal.reasons.some(x=>x.type==='partialReference'&&data.keys[x.from]===source&&x.tags.includes('perfectum')));
+  assert.ok(r.indexOf(r.find(x=>x.key===source))<r.indexOf(r.find(x=>x.key===target)));
+ }
+ assert.ok(get('fui','prosum').reasons.some(x=>x.sense===1));
+ assert.equal(get('fui','assum').reasons[0].sense,0);
+ const obsum=get('fui','obsum');
+ assert.deepEqual(new Set(obsum.reasons.map(x=>data.keys[x.from])),new Set(['obfui','offui']));
+ assert.equal(new Set(r.map(x=>x.id)).size,r.length);
+ assert.equal(get('affui','assum').kind,'reference');
+ assert.equal(get('affu','assum').kind,'partialReference');
+ assert.ok(!results('fu').some(x=>x.kind==='partialReference'));
+});
+test('partial references expand one grammatical edge only, retaining explicit senses',()=>{
+ const e=createSearch({keys:['xabc','abcother','direct','unrelated','further'],forms:{},features:[],aliases:[0,1],refs:{
+  0:[[2,1,['perfectum'],'direct',2,'original'],[3,0,[],'unrelated',0,'lexical']],
+  1:[[2,1,['participium'],'direct',1,'other source']],
+  2:[[4,1,['perfectum'],'further',0,'second hop'],[0,1,['perfectum'],'xabc',0,'cycle']]
+ },articles:[]});
+ const r=e.search('abc').results;
+ assert.deepEqual(r.map(x=>x.key),['abcother','xabc','direct']);
+ assert.deepEqual(new Set(r[2].reasons.map(x=>x.sense)),new Set([1,2]));
+});
 test('esse resolves both documented homographs',()=>{assert.equal(top('esse').key,'esse');assert.equal(get('esse','sum').kind,'reference');assert.equal(get('esse','edo').kind,'reference');assert.ok(get('esse','edo').reasons.some(r=>r.sense===2));});
 test('original missed link memento → memini',()=>{assert.equal(top('memento').key,'memento');assert.equal(get('memento','memini').kind,'reference');});
 test('original missed link abditus → abdo',()=>{assert.equal(top('abditus').key,'abditus');assert.equal(get('abditus','abdo').kind,'reference');});
