@@ -353,7 +353,7 @@ function renderArticle(s){
     const section=el('section','article-body inline-reference');
     section.dataset.referenceTarget=String(target);
     section.setAttribute('aria-label','Žodyno nuoroda: '+keys[target]);
-    section.append(safeArticle(target));
+    const bookmark=makeBookmark(keys[target]);bookmark.classList.add('inline-bookmark');section.append(bookmark,safeArticle(target));
     for(const b of section.querySelectorAll('b')){
      const match=/^\s*(\d+)\.\s*\p{L}/u.exec(b.textContent);
      if(match&&senses.has(Number(match[1])))b.classList.add('referenced-sense');
