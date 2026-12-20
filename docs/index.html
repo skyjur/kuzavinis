@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="Kuzavinis">
 <title>Kuzavinis · Lotynų–lietuvių kalbų žodynas</title>
 <style>
-:root{color-scheme:light;--bg:#f4f2f3;--surface:#ffffff;--ink:#414141;--muted:#6a6267;--line:#dcdcdc;--accent:#78003f;--accent-soft:#f5e7ee;--accent-strong:#58002e;--hover:#f1edef;--focus:#ad245d;--rose:#e64164;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',sans-serif;--shadow:0 6px 24px #3b142218}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211b20;--surface:#2b242a;--ink:#f5eff2;--muted:#c0b4bb;--line:#4e424a;--accent:#f4aac9;--accent-soft:#422133;--accent-strong:#ffd4e6;--hover:#342631;--focus:#e64164;--rose:#e64164;--shadow:0 6px 24px #0005}}
+:root{color-scheme:light;--bg:#f4f2f3;--surface:#ffffff;--ink:#414141;--muted:#6a6267;--version:#7b7277;--line:#dcdcdc;--accent:#78003f;--accent-soft:#f5e7ee;--accent-strong:#58002e;--hover:#f1edef;--focus:#ad245d;--rose:#e64164;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',sans-serif;--shadow:0 6px 24px #3b142218}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211b20;--surface:#2b242a;--ink:#f5eff2;--muted:#c0b4bb;--version:#a99ba3;--line:#4e424a;--accent:#f4aac9;--accent-soft:#422133;--accent-strong:#ffd4e6;--hover:#342631;--focus:#e64164;--rose:#e64164;--shadow:0 6px 24px #0005}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--bg);overflow:hidden}button,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.34}button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:3px}button:focus:not(:focus-visible){outline:none}a{color:var(--accent);text-decoration-color:var(--accent);text-underline-offset:3px}
 #app{height:100dvh;display:flex;flex-direction:column;min-height:0}
 .toolbar{min-height:76px;padding:12px 24px;display:grid;grid-template-columns: minmax(180px, 260px) minmax(240px, 720px) auto;gap:22px;align-items:center;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
@@ -74,15 +74,16 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .alphabet-group:hover{background:var(--accent-soft);border-color:var(--accent)}
 .alphabet-prefix{font:700 19px var(--serif);color:var(--accent);overflow-wrap:anywhere}
 .alphabet-word{min-height:44px}
-.welcome-source{margin:26px auto 0;padding-top:16px;border-top:1px solid var(--line);max-width:320px}
+.welcome-source{margin:26px auto 0;padding-top:16px;border-top:1px solid var(--line);max-width:400px}
 .welcome-source-label{color:var(--muted);font-size:12px;margin-bottom:8px}
 .welcome-install{display:block;max-width:100%;margin:18px auto 0;padding:10px 18px;min-height:44px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--surface);font-size:14px;font-weight:650}
 .welcome-install:hover:not(:disabled){background:var(--accent-strong);border-color:var(--accent-strong)}
 .pwa-installed .welcome-install{display:none}
 @media(display-mode:standalone){.welcome-install{display:none}}
 .welcome-about{display:block;margin:4px auto 0;padding:8px 10px;border:0;background:transparent;color:var(--accent);font-size:12px;min-height:44px}
-.welcome-about:hover{text-decoration:underline}
-.welcome-version{color:var(--muted);font-size:11px;line-height:1.5}
+.welcome-about{text-decoration:underline;text-underline-offset:2px}
+.project-name{color:var(--accent);font-weight:600}
+.welcome-version{color:var(--version);white-space:nowrap}
 .license-text{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--sans);color:var(--ink)}
 .dialog-body details{margin:12px 0}.dialog-body summary{cursor:pointer;color:var(--accent);font-weight:600}.dialog-body a{color:var(--accent)}
 .empty-article{min-height:100%;display:grid;place-items:center;color:var(--muted);font-size:14px;padding:24px;text-align:center}
@@ -205,7 +206,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="welcome-version">v1c15</div></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c16</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
 </div>
 
 </div>
@@ -1119,7 +1120,8 @@ function renderArticle(s){
   const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
   const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about,el('div','welcome-version','v1c15'));inner.append(source);
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c16'));
+  source.append(faculty,credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');
