@@ -12,13 +12,14 @@ const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 const mobile=()=>matchMedia('(max-width:820px)').matches;
+const INDEX_PAGE_SIZE=20;
 const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null,grammarTag=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix,grammarTag});
 let initial=mkState(),alphabet=null,sourceGrammar=null;
 const grammarAlphabet=new Map();
 const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
-try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
+try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,prefix!==null&&!q?INDEX_PAGE_SIZE:60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
 if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
@@ -28,7 +29,7 @@ const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s
 try{history.scrollRestoration='manual';history.replaceState({zodynas:sessionId,index:0},'',hashFor(initial));}catch{browserSync=false;}
 function capture(){
  const s=nav.current,showingArticle=$workspace.classList.contains('show-article');
- nav.update({listScroll:s.query===draft&&(!mobile()||!showingArticle)?$results.scrollTop:s.listScroll,articleScroll:!mobile()||showingArticle?$pane.scrollTop:s.articleScroll,limit:s.query===draft?resultLimit:s.limit});
+ nav.update({listScroll:s.query===draft&&(!showingArticle||(!mobile()&&s.indexPrefix===null))?$results.scrollTop:s.listScroll,articleScroll:!mobile()||showingArticle?$pane.scrollTop:s.articleScroll,limit:s.query===draft?resultLimit:s.limit});
 }
 function push(s){if(nav.push(s)&&browserSync){try{history.pushState({zodynas:sessionId,index:nav.index},'',hashFor(s));}catch{browserSync=false;}}}
 function updateButtons(){
@@ -37,6 +38,7 @@ function updateButtons(){
 }
 function setView(showArticle){
  $workspace.classList.toggle('show-article',showArticle);
+ $workspace.classList.toggle('index-book',!draft.trim()&&nav.current.indexPrefix!==null);
  $workspace.classList.toggle('home',!showArticle&&!draft.trim()&&nav.current.indexPrefix===null);
  updateButtons();
 }
@@ -162,11 +164,11 @@ function resultMeta(r){
 __RESULT_PREVIEW__
 function openAlphabet(prefix=''){
  capture();clearTimeout(searchTimer);$input.blur?.();
- push(mkState('',null,0,'results',0,0,60,prefix));renderState();
+ push(mkState('',null,0,'results',0,0,INDEX_PAGE_SIZE,prefix));renderState();
 }
 function openGrammar(tag='',prefix=''){
  capture();clearTimeout(searchTimer);$input.blur?.();
- push(mkState('',null,0,'results',0,0,60,prefix,tag));renderState();
+ push(mkState('',null,0,'results',0,0,INDEX_PAGE_SIZE,prefix,tag));renderState();
 }
 function renderIndexToolbar(prefix,tag,info){
  const toolbar=el('div','alphabet-toolbar'),crumb=el('nav','alphabet-crumb');crumb.setAttribute('aria-label','Indekso kelias');
@@ -189,10 +191,19 @@ function renderIndexToolbar(prefix,tag,info){
  $results.append(toolbar);
 }
 function renderIndexEntries(info,openLevel){
- for(const id of info.entries){
-  const b=button('','result alphabet-word',()=>openEntry(id));b.dataset.entryId=String(id);b.append(el('span','word',keys[id]));
-  if(nav.current.entryId===id){b.classList.add('selected');b.setAttribute('aria-current','true');}
-  $results.append(b);
+ // Keep the hierarchy available even before full articles finish downloading.
+ if(info.entries.length){
+  if(dictionaryState==='ready'){
+   for(const id of info.entries.slice(0,resultLimit)){
+    const article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',keys[id]);article.append(safeArticle(id));$results.append(article);
+   }
+   if(info.entries.length>resultLimit){
+    $results.append(button('Rodyti daugiau ('+(info.entries.length-resultLimit)+')','more index-more',()=>{
+     resultLimit+=INDEX_PAGE_SIZE;nav.update({limit:resultLimit});renderResults({keepScroll:true});
+    }));
+   }
+  }else if(dictionaryState==='error')$results.append(button('Bandyti dar kartą','more',loadDictionary));
+  else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));
  }
  if(info.groups.length){
   const grid=el('div','alphabet-grid');
@@ -230,7 +241,7 @@ function renderResults({keepScroll=false}={}){
  updateSearchControls();
  result=getSearch(draft);
  $results.replaceChildren();$('resultCount').textContent=draft?(result.total+' '+(result.total===1?'atitikmuo':'atitikmenų')):'';
- if(!draft.trim()){if(nav.current.grammarTag!==null)renderGrammar(nav.current.grammarTag,nav.current.indexPrefix);else if(nav.current.indexPrefix!==null)renderAlphabet(nav.current.indexPrefix);return;}
+ if(!draft.trim()){if(!$workspace.classList.contains('show-article')){if(nav.current.grammarTag!==null)renderGrammar(nav.current.grammarTag,nav.current.indexPrefix);else if(nav.current.indexPrefix!==null)renderAlphabet(nav.current.indexPrefix);}if(keepScroll)$results.scrollTop=old;return;}
  if(!result.total){$results.append(el('div','empty-copy','Atitikmenų nerasta. Patikrinkite rašybą arba ieškokite trumpesnės žodžio dalies.'));return;}
  let group='';
  for(const r of result.results){
@@ -379,8 +390,8 @@ function backAction(){
  else if($workspace.classList.contains('show-article'))showResults();
 }
 $('back').addEventListener('click',backAction);$('forward').addEventListener('click',()=>{$input.blur?.();direction(1);});
-$article.addEventListener('click',e=>{let link=e.target.closest('a[data-target]');if(link){e.preventDefault();openEntry(Number(link.dataset.target),{sense:Number(link.dataset.sense)||0});return;}let a=e.target.closest('a[data-abbr]');if(a){e.preventDefault();showAbbr(a);}});
-$article.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('a[data-abbr]')){e.preventDefault();showAbbr(e.target);}});
+for(const surface of [$article,$results])surface.addEventListener('click',e=>{let link=e.target.closest('a[data-target]');if(link){e.preventDefault();openEntry(Number(link.dataset.target),{sense:Number(link.dataset.sense)||0});return;}let a=e.target.closest('a[data-abbr]');if(a){e.preventDefault();showAbbr(a);}});
+for(const surface of [$article,$results])surface.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('a[data-abbr]')){e.preventDefault();showAbbr(e.target);}});
 function showAbbr(a){const pop=$('abbrPop');pop.textContent=a.dataset.abbr;pop.classList.add('open');let r=a.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+'px';let y=r.bottom+8;if(y+pop.offsetHeight>innerHeight-8)y=Math.max(8,r.top-pop.offsetHeight-8);pop.style.top=y+'px';}
 function hideAbbr(){$('abbrPop').classList.remove('open');}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-abbr]')&&!e.target.closest('#abbrPop'))hideAbbr();});
@@ -399,12 +410,12 @@ function refreshArticle(){
 }
 function loadDictionary(){
  if(loadAttempt||dictionaryState==='ready')return loadAttempt;
- dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});
+ dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.indexPrefix!==null&&!draft.trim())renderResults({keepScroll:true});
  loadAttempt=resources.loadDictionary().then(articles=>{
   // The engine retains the same array object, so fill it in place.
   for(let i=0;i<articles.length;i++)data.articles[i]=articles[i];
-  dictionaryState='ready';resources.status('ready');refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});
- }).catch(error=>{console.warn('Dictionary loading failed:',error);dictionaryState='error';resources.status('dictionary-error',loadDictionary);refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});}).finally(()=>{loadAttempt=null;});
+  dictionaryState='ready';resources.status('ready');refreshArticle();if(nav.current.indexPrefix!==null&&!draft.trim())renderResults({keepScroll:true});
+ }).catch(error=>{console.warn('Dictionary loading failed:',error);dictionaryState='error';resources.status('dictionary-error',loadDictionary);refreshArticle();if(nav.current.indexPrefix!==null&&!draft.trim())renderResults({keepScroll:true});}).finally(()=>{loadAttempt=null;});
  return loadAttempt;
 }
 renderState();
