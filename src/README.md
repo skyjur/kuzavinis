@@ -8,10 +8,10 @@ The assets use content-addressed paths, SHA-256 integrity verification, and Cach
 
 ## Build and tests
 
-From the engineering workspace, run `python app_v1c3/build_web.py` to generate `web_v1c3/` from the exact previous `app_v1c2/runtime-data.json`. For the GitHub repository checkout, the build reconstructs the source data from the published gzip assets if the original runtime input is absent. Run `python src/build_web.py` in the repository to rebuild in place.
+From the repository root, run `python src/build_web.py` to generate the deployable site in `docs/`. The canonical, independently validated gzip assets and manifest are under `src/data/` and `src/asset-manifest.json`. The build verifies SHA-256 integrity and copies the assets into `docs/data/`, so the deployment can be rebuilt even if the `docs` directory is missing. To introduce a new full runtime JSON input, use `python src/build_web.py --runtime /path/to/runtime-data.json`.
 
-- `node --test src/search-tests.mjs src/navigation-tests.mjs` (34 original search/navigation tests)
-- `node src/loading-tests.cjs` (6 asynchronous loading and integrity cases using a DOM/cache harness)
-- `node src/sw-tests.cjs` (simulated service worker lifecycle, cached shell and offline navigation)
+- `node --test tests/search-tests.mjs tests/navigation-tests.mjs` (34 original search/navigation tests)
+- `node tests/loading-tests.cjs` (6 asynchronous loading and integrity cases using a DOM/cache harness)
+- `node tests/sw-tests.cjs` (simulated service worker lifecycle, cached shell and offline navigation)
 
-In the original engineering workspace substitute `app_v1c3/` for `src/`. These are nonvisual harness tests. Real-browser and Android installation testing still needed; this candidate does not include an explicit Android PWA install manifest/icon.
+These are nonvisual harness tests. Real-browser and Android installation testing still needed; this candidate does not include an explicit Android PWA install manifest/icon.

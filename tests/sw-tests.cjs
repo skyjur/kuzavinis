@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const script=fs.readFileSync(require('node:path').join(__dirname,'sw.js'),'utf8');
+const script=fs.readFileSync(require('node:path').join(__dirname,'../docs/sw.js'),'utf8');
 const handlers={},storage=new Map();let offline=false,failPut=false,network=0,html='initial shell',claimed=false,skipped=false;
 const newCache=()=>{const m=new Map();return {add:async r=>{m.set(r.url,await fetch(r))},match:async k=>m.get(k)?.clone(),put:async(k,v)=>{if(failPut)throw Error('quota');m.set(k,v.clone())}}};
 const caches={open:async k=>{if(!storage.has(k))storage.set(k,newCache());return storage.get(k)},keys:async()=>[...storage.keys()],delete:async k=>storage.delete(k)};
