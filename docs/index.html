@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#78003f" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#211b20" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KuzavinisDict">
-<title>KuzavinisDict · Lotynų–lietuvių kalbų žodynas</title>
+<meta name="apple-mobile-web-app-title" content="Kuzavinis">
+<title>Kuzavinis · Lotynų–lietuvių kalbų žodynas</title>
 <style>
 :root{color-scheme:light;--bg:#f4f2f3;--surface:#ffffff;--ink:#414141;--muted:#6a6267;--line:#dcdcdc;--accent:#78003f;--accent-soft:#f5e7ee;--accent-strong:#58002e;--hover:#f1edef;--focus:#ad245d;--rose:#e64164;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',sans-serif;--shadow:0 6px 24px #3b142218}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211b20;--surface:#2b242a;--ink:#f5eff2;--muted:#c0b4bb;--line:#4e424a;--accent:#f4aac9;--accent-soft:#422133;--accent-strong:#ffd4e6;--hover:#342631;--focus:#e64164;--rose:#e64164;--shadow:0 6px 24px #0005}}
@@ -51,7 +51,6 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .welcome{min-height:100%;height:auto;padding:28px 24px;display:grid;place-items:center}
 .welcome-inner{width:min(100%,520px);margin:auto;text-align:center}
 .welcome h1{font-size:clamp(32px,5vw,46px);line-height:1.12;letter-spacing:-.8px;margin:0 0 12px;text-wrap:balance}
-.welcome-subtitle{font:600 19px/1.35 var(--serif);margin-bottom:10px}
 .welcome-author{font:600 17px/1.4 var(--serif)}
 .welcome-edition{color:var(--muted);font-size:13px;margin:4px 0 20px}
 .welcome p{font-size:15px;line-height:1.6;margin:0 auto;max-width:420px}
@@ -174,14 +173,14 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>KuzavinisDict</h1><div class="welcome-subtitle">Lotynų–lietuvių kalbų žodynas</div><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m. · 34 119 originalių straipsnių</div><p>Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., <i>sum</i> arba <i>fui</i>.</p><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="welcome-version">v1c8</div></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m. · 34 119 originalių straipsnių</div><p>Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., <i>sum</i> arba <i>fui</i>.</p><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="welcome-version">v1c9</div></div></div></div></div></main>
 </div>
 
 </div>
 <dialog id="historyDialog" aria-labelledby="historyTitle"><div class="dialog-head"><h2 id="historyTitle">Žiūrėti žodžiai</h2><button class="iconbtn" id="historyClose" aria-label="Uždaryti">×</button></div><div class="dialog-body" id="historyList"></div><div class="dialog-foot"><button id="clearHistory" class="smallbtn">Išvalyti istoriją</button></div></dialog>
-<dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">Autorių teisės ir licencijos</h2><button class="iconbtn" id="aboutClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p><strong>Žodynas</strong><br>Kazimieras Kuzavinis, <i>Lotynų–lietuvių kalbų žodynas</i>, 2-asis leidimas, 2007. Skaitmeninis leidimas © Vilniaus universitetas, 2009–2011. <a href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer">Originalus žodynas</a>.</p><p><strong>Programėlės kodas</strong><br>© 2026 KuzavinisDict contributors · MIT licencija. Licencija taikoma originaliam programėlės kodui ir dokumentacijai tiek, kiek projekto dalyviai turi atitinkamas teises. <a href="https://github.com/skyjur/kuzavinis" target="_blank" rel="noopener noreferrer">Atvirasis kodas</a>.</p><details><summary>Visas MIT licencijos tekstas (anglų k.)</summary><pre class="license-text">MIT License
+<dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">Autorių teisės ir licencijos</h2><button class="iconbtn" id="aboutClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p><strong>Žodynas</strong><br>Kazimieras Kuzavinis, <i>Lotynų–lietuvių kalbų žodynas</i>, 2-asis leidimas, 2007. Skaitmeninis leidimas © Vilniaus universitetas, 2009–2011. <a href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer">Originalus žodynas</a>.</p><p><strong>Programėlės kodas</strong><br>© 2026 Kuzavinis contributors · MIT licencija. Licencija taikoma originaliam programėlės kodui ir dokumentacijai tiek, kiek projekto dalyviai turi atitinkamas teises. <a href="https://github.com/skyjur/kuzavinis" target="_blank" rel="noopener noreferrer">Atvirasis kodas</a>.</p><details><summary>Visas MIT licencijos tekstas (anglų k.)</summary><pre class="license-text">MIT License
 
-Copyright (c) 2026 ZodynasApp contributors (now KuzavinisDict contributors)
+Copyright (c) 2026 ZodynasApp contributors (now Kuzavinis contributors)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the &quot;Software&quot;), to deal
@@ -201,7 +200,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Scope: This licence applies to the original KuzavinisDict source code and
+Scope: This licence applies to the original Kuzavinis source code and
 its associated original software documentation, to the extent that project
 contributors hold applicable rights. The code was developed with AI assistance. It does not license the
 Kuzavinis dictionary, UniMorph data or derived data, VU/FLF logo, or other
@@ -211,7 +210,7 @@ third-party content or rights. See README.md for separate attributions.
 <div id="toast" class="toast" hidden role="status"></div>
 <noscript>Norint naudotis žodynu, reikia įjungti JavaScript.</noscript>
 <script>
-/** KuzavinisDict search engine; no DOM, network, or external dependencies. */
+/** Kuzavinis search engine; no DOM, network, or external dependencies. */
 const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
 const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
@@ -384,7 +383,7 @@ function formatLatinFeature(feature){
 const formatLatinReference=tags=>(tags||[]).join(' · ');
 const formatLatinPreview=record=>LATIN_PREVIEW[record.label]||LATIN_FEATURES[record.pos]||record.label;
 
-/* PWA installation help — MIT (KuzavinisDict contributors).
+/* PWA installation help — MIT (Kuzavinis contributors).
  * Standalone classic script; call PwaInstall.init() once after <body> exists.
  */
 const PwaInstall = (() => {
@@ -904,14 +903,14 @@ function renderArticle(s){
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
-  inner.append(el('h1','','KuzavinisDict'),el('div','welcome-subtitle','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
+  inner.append(el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
   const searchIntro=el('p');searchIntro.append('Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., ',el('i','','sum'),' arba ',el('i','','fui'),'.');
   inner.append(searchIntro,el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
   const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about,el('div','welcome-version','v1c8'));inner.append(source);
+  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about,el('div','welcome-version','v1c9'));inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');

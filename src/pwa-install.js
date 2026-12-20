@@ -1,4 +1,4 @@
-/* PWA installation help — MIT (KuzavinisDict contributors).
+/* PWA installation help — MIT (Kuzavinis contributors).
  * Standalone classic script; call PwaInstall.init() once after <body> exists.
  */
 const PwaInstall = (() => {
