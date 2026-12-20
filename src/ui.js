@@ -328,6 +328,12 @@ function renderArticle(s){
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');
+ if(s.query.trim()){
+  const crumb=el('nav','alphabet-crumb search-crumb');crumb.setAttribute('aria-label','Paieškos kelias');
+  const current=el('span','alphabet-current',k);current.setAttribute('aria-current','page');
+  crumb.append(button('Paieška','alphabet-link',()=>{capture();clearTimeout(searchTimer);push(mkState());renderState();}),el('span','alphabet-sep','›'),button('„'+s.query+'“','alphabet-link',()=>showResults()),el('span','alphabet-sep','›'),current);
+  reading.append(crumb);
+ }
 
  let tools=el('div','entry-tools');const copy=button('','smallbtn copy-word',async()=>{try{await navigator.clipboard.writeText(k);notify('Žodis nukopijuotas');}catch{let t=document.createElement('textarea');t.value=k;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();notify(ok?'Žodis nukopijuotas':'Nepavyko nukopijuoti');}});copy.title='Kopijuoti žodį';copy.setAttribute('aria-label','Kopijuoti žodį');copy.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';tools.append(copy);tools.append(makeBookmark(k));
  // Keep a visually hidden heading for accessible focus and article navigation.
