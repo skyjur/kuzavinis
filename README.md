@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c37-context — candidate, not an approved v1 release
+## v1c38-no-fuzzy — candidate, not an approved v1 release
+
+Search no longer guesses misspelled headwords or inflected forms. Exact, morphological, reference, prefix and substring matches are unchanged, including within the indexes.
 
 Reference-only articles now expand subsequent reference-only targets inline, with cycle and duplicate protection.
 
