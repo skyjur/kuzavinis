@@ -38,6 +38,8 @@ Build sources and canonical runtime data are in `src/`; automated tests are in `
 
 ## Developer formatting
 
+Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes.
+
 Run `npm ci` to install the pinned development-only formatter, then `npm run format` to format the search engine and its tests. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The deployed app remains dependency-free.
 
 ## Install as an app
