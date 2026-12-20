@@ -1,6 +1,6 @@
-# ZodynasApp v1c5 — dictionary-focused homepage
+# ZodynasApp v1c6 — dictionary-focused homepage
 
-The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the copyright dialog and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
+The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the homepage footer and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
 
 v1c4 adds the VU brand palette and linked FLF credit to the welcome screen while preserving the original layout, morphology colors, and responsive controls. The original Lithuanian RGB FLF logo is stored as src/assets/flf-logo.svg (converted from the faculty style guide PDF via pdftocairo -svg); the build copies it to docs/assets. It is displayed on white in both themes and cached by the service worker. This is an independent student project. The existing v1c3 data assets keep the same names/hashes to preserve caches.
 
