@@ -205,7 +205,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c17</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c18</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
 </div>
 
 </div>
@@ -1076,7 +1076,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  const src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':'';
+  const src=r.kind==='chain'?'Susiję':'';
   if(src)title.append(el('span','source-pill',src));b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }
@@ -1119,7 +1119,7 @@ function renderArticle(s){
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c17'));
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c18'));
   source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }

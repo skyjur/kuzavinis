@@ -253,7 +253,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  const src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':'';
+  const src=r.kind==='chain'?'Susiję':'';
   if(src)title.append(el('span','source-pill',src));b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }
