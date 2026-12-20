@@ -227,7 +227,7 @@ function renderIndexEntries(info,openLevel){
  if(info.entries.length){
   if(dictionaryState==='ready'){
    for(const id of info.entries){
-    const article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',keys[id]);article.append(safeArticle(id));$results.append(article);
+    const article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',keys[id]);const bookmark=makeBookmark(keys[id]);bookmark.classList.add('saved-remove');article.classList.add('saved-entry');article.append(bookmark,safeArticle(id));$results.append(article);
    }
   }else if(dictionaryState==='error')$results.append(button('Bandyti dar kartą','more',loadDictionary));
   else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));
