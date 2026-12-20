@@ -1,0 +1,53 @@
+{
+  "version": "v1c2",
+  "raw_bytes": 30426577,
+  "raw_sha256": "d1cb05187177f6a8efb93c5941d23c1ebaf445bb2f95507dc4da94d7142157b2",
+  "compressed_bytes": 4283053,
+  "parts": [
+    {
+      "path": "data/v1c2-00.bin",
+      "bytes": 480000,
+      "sha256": "9280decc4effdeda3e3ad7047305c8727090136d9f69b6cc3c1a531f8e4ec5ec"
+    },
+    {
+      "path": "data/v1c2-01.bin",
+      "bytes": 480000,
+      "sha256": "8cc738797a95e21c9ec4fa3f95c6935d60b5a81831e2e62fb2b64e8ec2d5f4c7"
+    },
+    {
+      "path": "data/v1c2-02.bin",
+      "bytes": 480000,
+      "sha256": "8f70422d3433f604d80a19a951f6eed889cef114d19510aff46e33826d5cc3d7"
+    },
+    {
+      "path": "data/v1c2-03.bin",
+      "bytes": 480000,
+      "sha256": "2b8b7abfb8b928242420a0a07b9b3749188b5e7e7acd7c855c2157b48634fba9"
+    },
+    {
+      "path": "data/v1c2-04.bin",
+      "bytes": 480000,
+      "sha256": "671a8f9cce069ae631442cf96a92c6f6dcc01b0a9cdbe1e64188e062df956a0b"
+    },
+    {
+      "path": "data/v1c2-05.bin",
+      "bytes": 480000,
+      "sha256": "c79fe5b969026abb0481bbdc5ad7de26d759b9224a0ed998c2ca608728438b75"
+    },
+    {
+      "path": "data/v1c2-06.bin",
+      "bytes": 480000,
+      "sha256": "98cd33dfdf137fe8d56fd7cce7a58541ac23fcce4fc8d1eeca4f87f8853f1e23"
+    },
+    {
+      "path": "data/v1c2-07.bin",
+      "bytes": 480000,
+      "sha256": "5715dcc1a9eaabb91f70319ed8e3a08a7a6bd91466bd638765d8c701c2f9651b"
+    },
+    {
+      "path": "data/v1c2-08.bin",
+      "bytes": 443053,
+      "sha256": "4331f118be6af57329a6b95e5ab9843cf6b2a28e958151333b698d2fc296b506"
+    }
+  ]
+}
