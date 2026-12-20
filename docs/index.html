@@ -56,6 +56,10 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .welcome p{font-size:15px;line-height:1.65;margin:0}
 .welcome .bio-source{font-size:11px;color:var(--muted);margin-top:19px}
 .welcome .bio-source a{color:var(--muted)}
+.welcome-install{display:block;max-width:100%;margin:16px 0 0;padding:10px 18px;min-height:44px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--surface);font-size:14px;font-weight:650}
+.welcome-install:hover:not(:disabled){background:var(--accent-strong);border-color:var(--accent-strong)}
+.pwa-installed .welcome-install{display:none}
+@media(display-mode:standalone){.welcome-install{display:none}}
 .welcome-about{margin:11px 0 0;padding:8px 10px;border:0;background:transparent;color:var(--accent);font-size:12px;min-height:44px}
 .welcome-about:hover{text-decoration:underline}
 .license-text{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--sans);color:var(--ink)}
@@ -172,11 +176,12 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/" target="_blank" rel="noopener noreferrer" title="Žodyno skaitmeninio leidimo šaltinis"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Kazimieras Kuzavinis</h1><div class="welcome-dates">1927–2006</div><div class="welcome-subtitle">Lotynų–lietuvių kalbų žodynas</div><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="student-credit">Neoficiali VU studento programėlė</div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/" target="_blank" rel="noopener noreferrer" title="Žodyno skaitmeninio leidimo šaltinis"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Kazimieras Kuzavinis</h1><div class="welcome-dates">1927–2006</div><div class="welcome-subtitle">Lotynų–lietuvių kalbų žodynas</div><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall">Įdiegti programėlę</button><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="student-credit">Neoficiali VU studento programėlė</div></div></div></div></main>
 </div>
 
 </div>
 <dialog id="historyDialog" aria-labelledby="historyTitle"><div class="dialog-head"><h2 id="historyTitle">Žiūrėti žodžiai</h2><button class="iconbtn" id="historyClose" aria-label="Uždaryti">×</button></div><div class="dialog-body" id="historyList"></div><div class="dialog-foot"><button id="clearHistory" class="smallbtn">Išvalyti istoriją</button></div></dialog>
+<dialog id="installDialog" aria-labelledby="installTitle"><div class="dialog-head"><h2 id="installTitle">Įdiegti programėlę</h2><button type="button" class="iconbtn" id="installClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p>Jei naršyklė nerodo diegimo lango, naudokite jos meniu:</p><p><strong>Android (Chrome)</strong><br>⋮ → Įdiegti programą arba Pridėti prie pagrindinio ekrano.</p><p><strong>iPhone / iPad (Safari)</strong><br>Bendrinti → Pridėti prie pradžios ekrano.</p><p><strong>Kompiuteris</strong><br>Chrome arba Edge naršyklėje ieškokite diegimo piktogramos adreso juostoje arba meniu.</p><p>Jei programėlė jau įdiegta, atverkite ją iš pradžios ekrano. Jei diegimo parinktis nepasirodo, atverkite svetainę palaikomoje naršyklėje.</p></div></dialog>
 <dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">Autorių teisės ir licencijos</h2><button class="iconbtn" id="aboutClose" aria-label="Uždaryti">×</button></div><div class="dialog-body"><p><strong>Žodynas</strong><br>Kazimieras Kuzavinis, <i>Lotynų–lietuvių kalbų žodynas</i>, 2-asis leidimas, 2007. Skaitmeninis leidimas © Vilniaus universitetas, 2009–2011. <a href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer">Originalus žodynas</a>. Išsaugoti visi 34 119 originalių straipsnių.</p><p><strong>Programėlės kodas</strong><br>© 2026 ZodynasApp contributors · MIT licencija. Kodas kurtas pasitelkiant dirbtinį intelektą; licencija suteikiama tiek, kiek projekto dalyviai turi atitinkamas teises. Originalų programėlės kodą galima naudoti, keisti ir platinti išlaikant licencijos ir autorių teisių pranešimą. <a href="https://github.com/skyjur/kuzavinis" target="_blank" rel="noopener noreferrer">Atvirasis kodas</a>.</p><details><summary>Visas MIT licencijos tekstas (anglų k.)</summary><pre class="license-text">MIT License
 
 Copyright (c) 2026 ZodynasApp contributors
@@ -638,7 +643,7 @@ function renderArticle(s){
   const source=el('div','bio-source','Biografija: ');
   const vu=el('a','','VU');vu.href='https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007';vu.target='_blank';vu.rel='noopener noreferrer';
   const vle=el('a','','VLE');vle.href='https://www.vle.lt/straipsnis/kazimieras-kuzavinis/';vle.target='_blank';vle.rel='noopener noreferrer';
-  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
+  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('Įdiegti programėlę','welcome-install',requestPwaInstall),button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading'),bar=el('div','entry-top');
@@ -792,8 +797,42 @@ async function readAsset(asset,validate){
  if(cache)try{await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}));}catch(error){console.warn('Data cache write failed:',error);}
  return value;
 }
+// The event is delivered by supporting browsers when native installation is available.
+// Keep the manual help button available even on browsers without this event.
+let deferredInstallPrompt=null, installInProgress=false;
+function initPwaInstall(){
+ const dialog=document.getElementById('installDialog');
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(standalone())document.body.classList.add('pwa-installed');
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+ });
+ window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  document.body.classList.add('pwa-installed');
+  if(dialog.open)dialog.close();
+ });
+ document.getElementById('bootInstall').addEventListener('click',requestPwaInstall);
+ document.getElementById('installClose').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+}
+async function requestPwaInstall(){
+ if(installInProgress)return;
+ const dialog=document.getElementById('installDialog');
+ if(!deferredInstallPrompt){if(!dialog.open)dialog.showModal();return;}
+ const event=deferredInstallPrompt;
+ deferredInstallPrompt=null;installInProgress=true;
+ try{
+  // Invoke prompt directly from the click handler, before any asynchronous work.
+  await event.prompt();
+  await event.userChoice;
+ }catch(error){if(!dialog.open)dialog.showModal();}
+ finally{installInProgress=false;}
+}
 function bootstrap(){
  const $=id=>document.getElementById(id),input=$('query'),form=$('searchForm'),clear=$('clear'),indicator=$('dataStatus'),announcement=$('loadAnnouncement'),workspace=$('workspace'),results=$('results');
+ initPwaInstall();
  const about=$('aboutDialog');
  $('bootAbout').addEventListener('click',()=>about.showModal());
  $('aboutClose').addEventListener('click',()=>about.close());

@@ -18,7 +18,7 @@ Build sources and canonical runtime data are in `src/`; automated tests are in `
 
 ## Install as an app
 
-Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported browser. On Android Chrome, use the browser menu → Install app (or Add to Home screen). On iOS Safari, use Share → Add to Home Screen. The PWA uses standalone mode with its own book icon, without reusing the VU logo as the application icon. Once both original data downloads finish, it can work offline subject to available browser storage.
+Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported browser. Tap **Įdiegti programėlę** on the welcome screen for the native installation prompt (when supported) or manual browser instructions. On Android Chrome, you can also use the browser menu → Install app (or Add to Home screen). On iOS Safari, use Share → Add to Home Screen. The PWA uses standalone mode with its own book icon, without reusing the VU logo as the application icon. Once both original data downloads finish, it can work offline subject to available browser storage.
 
 ## Licence and attribution
 

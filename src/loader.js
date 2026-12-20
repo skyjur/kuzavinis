@@ -29,8 +29,42 @@ async function readAsset(asset,validate){
  if(cache)try{await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}));}catch(error){console.warn('Data cache write failed:',error);}
  return value;
 }
+// The event is delivered by supporting browsers when native installation is available.
+// Keep the manual help button available even on browsers without this event.
+let deferredInstallPrompt=null, installInProgress=false;
+function initPwaInstall(){
+ const dialog=document.getElementById('installDialog');
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(standalone())document.body.classList.add('pwa-installed');
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+ });
+ window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  document.body.classList.add('pwa-installed');
+  if(dialog.open)dialog.close();
+ });
+ document.getElementById('bootInstall').addEventListener('click',requestPwaInstall);
+ document.getElementById('installClose').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+}
+async function requestPwaInstall(){
+ if(installInProgress)return;
+ const dialog=document.getElementById('installDialog');
+ if(!deferredInstallPrompt){if(!dialog.open)dialog.showModal();return;}
+ const event=deferredInstallPrompt;
+ deferredInstallPrompt=null;installInProgress=true;
+ try{
+  // Invoke prompt directly from the click handler, before any asynchronous work.
+  await event.prompt();
+  await event.userChoice;
+ }catch(error){if(!dialog.open)dialog.showModal();}
+ finally{installInProgress=false;}
+}
 function bootstrap(){
  const $=id=>document.getElementById(id),input=$('query'),form=$('searchForm'),clear=$('clear'),indicator=$('dataStatus'),announcement=$('loadAnnouncement'),workspace=$('workspace'),results=$('results');
+ initPwaInstall();
  const about=$('aboutDialog');
  $('bootAbout').addEventListener('click',()=>about.showModal());
  $('aboutClose').addEventListener('click',()=>about.close());
