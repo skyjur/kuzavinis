@@ -91,11 +91,19 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     assert.notEqual(reactChange.buildId, initial.buildId);
     assert.equal(reactChange.version, initial.version);
 
+    appendFileSync(
+      join(directory, 'src/app/dictionary.mjs'),
+      '\n// Application module identity regression test\n',
+    );
+    const appChange = build();
+    assert.notEqual(appChange.buildId, reactChange.buildId);
+    assert.equal(appChange.version, initial.version);
+
     appendFileSync(join(directory, 'src/styles.css'), '\n/* Shell identity regression test */\n');
     const changed = build();
     assert.equal(changed.version, initial.version);
     assert.equal(changed.displayVersion, initial.displayVersion);
-    assert.notEqual(changed.buildId, reactChange.buildId);
+    assert.notEqual(changed.buildId, appChange.buildId);
     assert.ok(
       readFileSync(join(directory, 'docs/sw.js'), 'utf8').includes(
         `kuzavinis-shell-${initial.displayVersion}-${changed.buildId}`,

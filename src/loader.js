@@ -1,5 +1,7 @@
+import { mountApp } from './ui/mountApp.jsx';
+import { startApp } from './app/controller.mjs';
+
 // Versioned assets: the lightweight search index always completes first.
-const DATA_ASSETS = __ASSETS__;
 const DATA_CACHE = 'kuzavinis-data-v1';
 const sha256 = async (bytes) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
@@ -60,11 +62,11 @@ async function readAsset(asset, validate) {
     }
   return value;
 }
-function bootstrap() {
+export function bootstrap({ version, assets }) {
   const $ = (id) => document.getElementById(id);
   const license = $('aboutDialog').querySelector('.license-text').textContent;
-  const ui = KuzavinisReact.mountApp($('react-root'), {
-    version: APP_VERSION,
+  const ui = mountApp($('react-root'), {
+    version,
     license,
   });
   const input = $('query');
@@ -113,11 +115,11 @@ function bootstrap() {
     let data;
     try {
       data = await readAsset(
-        DATA_ASSETS.index,
+        assets.index,
         (x) =>
           x.schemaVersion === 2 &&
           Array.isArray(x.keys) &&
-          x.keys.length === DATA_ASSETS.entryCount &&
+          x.keys.length === assets.entryCount &&
           Array.isArray(x.previews) &&
           x.previews.length === x.keys.length &&
           !!x.forms &&
@@ -143,7 +145,7 @@ function bootstrap() {
         status,
         loadDictionary: () =>
           readAsset(
-            DATA_ASSETS.dictionary,
+            assets.dictionary,
             (x) =>
               Array.isArray(x) &&
               x.length === data.keys.length &&
@@ -151,6 +153,7 @@ function bootstrap() {
           ),
       },
       boot,
+      version,
     );
   }
   start();
@@ -161,4 +164,3 @@ function bootstrap() {
       .register('./sw.js')
       .catch((error) => console.warn('Offline shell unavailable:', error));
 }
-bootstrap();

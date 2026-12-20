@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { AppShell } from './AppShell.jsx';
+import { App } from './App.jsx';
 import { Welcome } from './Welcome.jsx';
 import { SearchResults } from './ResultPreview.jsx';
 import { DictionaryArticle } from './Article.jsx';
@@ -13,7 +13,7 @@ import { copy, css, detectEnvironment, guideFor } from '../pwa-guide.mjs';
 export function mountApp(container, { version, license }) {
   const installModel = { environment: detectEnvironment(), copy, css, guideFor };
   const root = createRoot(container);
-  let model = {
+  const initialModel = {
     version,
     license,
     installModel,
@@ -26,11 +26,11 @@ export function mountApp(container, { version, license }) {
     results: null,
     article: null,
   };
+  const app = createRef();
+  flushSync(() => root.render(<App ref={app} initialModel={initialModel} />));
   function update(patch) {
-    model = { ...model, ...patch };
-    flushSync(() => root.render(<AppShell model={model} />));
+    flushSync(() => app.current.update(patch));
   }
-  update({});
   return {
     update,
     bootResults({ query, error, onRetry }) {

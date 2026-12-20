@@ -20,9 +20,10 @@ def build_identity(assets):
     sources = [
         R/'VERSION', R/'LICENSE', R/'package.json', R/'package-lock.json',
         R/'vite.config.mjs', P/'build_web.py', P/'template.html',
-        *sorted(file for file in (P/'ui').rglob('*') if file.suffix in ('.js', '.jsx', '.mjs')),
+        *sorted(file for folder in ('ui', 'app') for file in (P/folder).rglob('*')
+                if file.suffix in ('.js', '.jsx', '.mjs')),
         P/'styles.css', P/'asset-manifest.json', P/'sw.js',
-        P/'manifest.webmanifest', P/'pwa-install.js', P/'pwa-guide.mjs', P/'app-controller.js',
+        P/'manifest.webmanifest', P/'pwa-install.js', P/'pwa-guide.mjs',
         P/'loader.js',
         *(P/name for name in BUNDLED_MODULES),
     ]
@@ -40,7 +41,7 @@ def build_identity(assets):
     canonical = json.dumps(fingerprints, sort_keys=True, separators=(',', ':'))
     return hashlib.sha256(canonical.encode('utf-8')).hexdigest()[:16]
 
-def build_react_ui():
+def build_application():
     # Keep the transient Vite output separate from canonical deployment files.
     with tempfile.TemporaryDirectory(prefix='.react-build-', dir=R) as directory:
         subprocess.run(
@@ -48,7 +49,7 @@ def build_react_ui():
             cwd=R, check=True,
         )
         output = pathlib.Path(directory)
-        bundle = (output/'react-ui.js').read_text(encoding='utf-8')
+        bundle = (output/'application.js').read_text(encoding='utf-8')
         licenses = (output/'THIRD_PARTY_LICENSES.md').read_bytes()
     (OUT/'THIRD_PARTY_LICENSES.md').write_bytes(licenses)
     return '/* Bundled React dependencies: see THIRD_PARTY_LICENSES.md. */\n' + bundle
@@ -92,10 +93,8 @@ build_info = {'version': version, 'displayVersion': display_version, 'buildId': 
 version_declaration = 'const APP_VERSION = ' + json.dumps(display_version) + ';'
 code = '\n'.join([
     version_declaration,
-    build_react_ui(),
-    *(re.sub(r'^export\s+', '', read(name), flags=re.M) for name in BUNDLED_MODULES),
-    read('app-controller.js'),
-    read('loader.js').replace('__ASSETS__', json.dumps(assets, separators=(',', ':'))),
+    build_application(),
+    'KuzavinisApp.bootstrap({version: APP_VERSION, assets: ' + json.dumps(assets, separators=(',', ':')) + '});',
 ])
 # Keep HTML, CSS and JavaScript separate. Versioned resource URLs let an older
 # installed service worker serve its own complete offline shell during updates.

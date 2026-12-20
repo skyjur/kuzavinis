@@ -12,7 +12,18 @@ No Next.js, Redux, class components, UI framework or Tailwind dependency is requ
 
 The homepage pilot was followed by the full presentation migration. All running app views are now JSX components under `src/ui/`, including the search dock, history and legal dialogs, result paths, dictionary articles, indexes, saved-word and print views, and installation help. The initial HTML is rendered at build time from the same component tree. The original HTML-to-DOM article renderer has been replaced by a React allowlist renderer that preserves safe reference and abbreviation handling without injecting source HTML.
 
-The plain JavaScript controller (`src/app-controller.js`) still owns search orchestration, navigation, data state and browser integrations. `mountApp.jsx` is its explicit rendering boundary; React owns the UI, including input and interaction callbacks. This preserves current behavior while making future controller decomposition and static checking a separate task. The independently reusable PWA installation helper remains available as a generated compatibility script, separate from the React application.
+The monolithic controller was then decomposed into ES modules; Vite now bundles the entire application import graph rather than concatenating classic scripts. `App.jsx` owns the React view model and `useResponsiveLayout.mjs` owns viewport and resizer state with lifecycle-managed event listeners. `mountApp.jsx` remains a small synchronous bridge for existing scroll and focus behavior. The coordinator (`src/app/controller.mjs`) owns query drafts, navigation transitions, and view orchestration; the independent services have explicit inputs and small interfaces. Browser storage and navigation remain ordinary testable JavaScript instead of React hooks because they also represent domain state and browser integration, not component-local concerns. Theme selection continues to use the existing CSS media query.
+
+| Module | Responsibility |
+| --- | --- |
+| `app/dictionary.mjs` | Article download/retry state and lazy indexes |
+| `app/scoped-search.mjs` | Scope, candidate cache, result labels |
+| `app/browser-navigation.mjs` | Deep links and browser history synchronization |
+| `app/recent-entries.mjs`, `app/word-lists.mjs` | Persisted domain models |
+| `app/article-view.mjs`, `app/index-view.mjs`, `app/word-list-view.mjs` | View-specific orchestration |
+| `ui/App.jsx`, `ui/useResponsiveLayout.mjs` | React view and layout state |
+
+The independently reusable classic PWA installation helper remains available as a generated compatibility script, separate from the React application. Remaining work includes gradually eliminating the synchronous view bridge where it simplifies state ownership, feature-based component organization, CSS/design tokens, and static checks.
 
 ## Target structure
 
@@ -34,6 +45,12 @@ src/
     styles/
       tokens.css
       components.css
+  app/
+    controller.mjs
+    dictionary.mjs
+    scoped-search.mjs
+    browser-navigation.mjs
+    …
   search.mjs
   grammar.mjs
   alphabet.mjs

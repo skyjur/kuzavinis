@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createNavigationState,
+  initialNavigation,
+  createBrowserNavigation,
+} from '../src/app/browser-navigation.mjs';
+import { createAlphabetIndex } from '../src/alphabet.mjs';
+import { createDictionarySession } from '../src/app/dictionary.mjs';
+import { createScopedSearch, searchScope } from '../src/app/scoped-search.mjs';
+import { createRecentEntries } from '../src/app/recent-entries.mjs';
+import { createWordLists } from '../src/app/word-lists.mjs';
+import { fitSidebarWidth } from '../src/ui/useResponsiveLayout.mjs';
+
+const keys = ['amo', 'puella', 'sum'];
+const idMap = new Map(keys.map((key, id) => [key, id]));
+const fixture = () => ({ keys, articles: [], forms: {}, features: [], refs: {}, aliases: [] });
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+}
+
+test('navigation parses deep links and preserves user input during boot', () => {
+  const options = { idMap, getAlphabet: () => createAlphabetIndex(keys), boot: {} };
+  assert.deepEqual(
+    initialNavigation({ ...options, hash: '#q=amavi&entry=amo&sense=2&index=a' }),
+    createNavigationState({
+      query: 'amavi',
+      entryId: 0,
+      sense: 2,
+      panel: 'article',
+      indexPrefix: 'A',
+    }),
+  );
+  assert.equal(initialNavigation({ ...options, hash: '#index=ZZ' }).indexPrefix, null);
+  assert.deepEqual(
+    initialNavigation({ ...options, hash: '#entry=amo', boot: { changed: true, query: 'sum' } }),
+    createNavigationState({ query: 'sum' }),
+  );
+});
+
+test('browser history integration retains navigation and restores previous snapshots', () => {
+  const states = [];
+  let listener;
+  let travelCount = 0;
+  let beforePopCount = 0;
+  const browser = {
+    history: {
+      replaceState: (state, _, hash) => states.push({ state, hash }),
+      pushState: (state, _, hash) => states.push({ state, hash }),
+      go: (delta) => {
+        assert.equal(delta, -1);
+        listener(states[0]);
+      },
+    },
+    addEventListener: (_, callback) => {
+      listener = callback;
+    },
+    removeEventListener: (_, callback) => {
+      assert.equal(listener, callback);
+      listener = null;
+    },
+  };
+  const navigation = createBrowserNavigation({
+    initial: createNavigationState(),
+    keys,
+    browser,
+    beforeTravel() {},
+    beforePop() {
+      beforePopCount++;
+    },
+    onTravel() {
+      travelCount++;
+    },
+  });
+  navigation.push(createNavigationState({ query: 'amo', entryId: 0, panel: 'article' }));
+  assert.equal(states[1].hash, '#q=amo&entry=amo');
+  navigation.direction(-1);
+  assert.equal(navigation.nav.current.entryId, null);
+  assert.equal(travelCount, 1);
+  assert.equal(beforePopCount, 1);
+  navigation.dispose();
+  assert.equal(listener, null);
+});
+
+test('dictionary loads independently, deduplicates concurrent loads, and recovers after failure', async () => {
+  const data = fixture();
+  const statuses = [];
+  let loads = 0;
+  const dictionary = createDictionarySession(
+    data,
+    {
+      status: (stage) => statuses.push(stage),
+      loadDictionary: async () => {
+        loads++;
+        if (loads === 1) throw new Error('test network error');
+        return keys.map((key) => '<b>' + key + '</b>');
+      },
+    },
+    () => {},
+  );
+  assert.equal(dictionary.engine.search('amo').results[0].key, 'amo');
+  const first = dictionary.loadDictionary();
+  assert.equal(first, dictionary.loadDictionary());
+  await first;
+  assert.equal(dictionary.state, 'error');
+  await dictionary.loadDictionary();
+  assert.equal(dictionary.state, 'ready');
+  assert.equal(dictionary.engine.articles, data.articles);
+  assert.equal(data.articles[0], '<b>amo</b>');
+  assert.deepEqual(statuses, ['dictionary', 'dictionary-error', 'dictionary', 'ready']);
+  assert.equal(loads, 2);
+});
+
+test('scoped search uses grammar readiness in its cache identity', () => {
+  const allowed = [0];
+  const dictionary = {
+    state: 'loading',
+    keys,
+    engine: { search: (_, { allowedIds }) => [...allowedIds] },
+    getSourceGrammar: () => ({ ids: () => allowed, node: () => ({ label: 'Verba' }) }),
+  };
+  const search = createScopedSearch(dictionary);
+  const scope = createNavigationState({ grammarTag: 'verbs', indexPrefix: 'A' });
+  assert.deepEqual(search.getSearch('amo', 60, scope), []);
+  dictionary.state = 'ready';
+  assert.deepEqual(search.getSearch('amo', 60, scope), [0]);
+  assert.equal(search.scopeLabel(scope), 'Verba › A');
+  assert.deepEqual(searchScope(createNavigationState({ indexPrefix: '@saved' })), {
+    prefix: null,
+    tag: null,
+  });
+});
+
+test('recent history deduplicates and word lists preserve identity and persistence', () => {
+  const storage = memoryStorage({
+    'zodynas-v1.recent': JSON.stringify([{ key: 'missing', time: 0 }]),
+    'zodynas-v1.word-lists': JSON.stringify([
+      { name: 'Study', words: ['sum', 'amo', 'sum', 'missing'] },
+    ]),
+  });
+  const recent = createRecentEntries({ keys, idMap, storage });
+  recent.remember(0);
+  recent.remember(1);
+  recent.remember(0);
+  assert.deepEqual(
+    recent.entries.map(({ key }) => key),
+    ['amo', 'puella'],
+  );
+  recent.clear();
+  assert.deepEqual(JSON.parse(storage.getItem('zodynas-v1.recent')), []);
+  const lists = createWordLists({ idMap, storage, onSaveError: assert.fail });
+  const list = lists.lists[0];
+  assert.deepEqual(lists.ids(list), [0, 2]);
+  assert.equal(lists.nameList(list, '  New name '), list);
+  lists.toggle(list, 'sum', false);
+  lists.toggle(list, 'puella', true);
+  assert.deepEqual(JSON.parse(storage.getItem('zodynas-v1.word-lists')), [
+    { name: 'New name', words: ['amo', 'puella'] },
+  ]);
+  lists.remove(list);
+  assert.deepEqual(lists.lists, []);
+});
+
+test('blocked storage keeps saved words available in memory', () => {
+  let errors = 0;
+  const lists = createWordLists({ idMap, storage: undefined, onSaveError: () => errors++ });
+  const list = lists.nameList(null, 'Study');
+  lists.toggle(list, 'amo', true);
+  assert.deepEqual(lists.ids(list), [0]);
+  assert.equal(errors, 2);
+});
+
+test('sidebar width clamps to the desktop viewport and preserves default sizing', () => {
+  assert.equal(fitSidebarWidth(null, 1440), 418);
+  assert.equal(fitSidebarWidth(999, 1000), 632);
+  assert.equal(fitSidebarWidth(100, 1440), 250);
+});

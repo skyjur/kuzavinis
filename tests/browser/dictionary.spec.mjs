@@ -361,3 +361,37 @@ test('React article abbreviation tooltip supports keyboard and Escape', async ({
   await page.keyboard.press('Control+k');
   await expect(page.locator('#query')).toBeFocused();
 });
+
+test('React layout preserves sidebar width and responsive navigation order', async ({
+  page,
+}, testInfo) => {
+  await openReady(page);
+  const sidebar = page.locator('#sidebarResize');
+  const nav = page.locator('#navControls button');
+  if (testInfo.project.name === 'mobile') {
+    await expect(sidebar).toBeHidden();
+    await expect(nav.last()).toHaveAttribute('id', 'back');
+    return;
+  }
+  await expect(nav.first()).toHaveAttribute('id', 'back');
+  await search(page, 'amo');
+  await expect(result(page, 'amo')).toBeVisible();
+  await sidebar.focus();
+  await sidebar.press('Home');
+  await expect(sidebar).toHaveAttribute('aria-valuenow', '250');
+  await sidebar.press('ArrowRight');
+  await expect(sidebar).toHaveAttribute('aria-valuenow', '274');
+  await page.reload();
+  await expectStage(page, 'ready');
+  await expect(sidebar).toHaveAttribute('aria-valuenow', '274');
+  await search(page, 'amo');
+  await expect(result(page, 'amo')).toBeVisible();
+  await sidebar.dblclick();
+  await expect(sidebar).toHaveAttribute('aria-valuenow', '418');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toBeHidden();
+  await expect(nav.last()).toHaveAttribute('id', 'back');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(nav.first()).toHaveAttribute('id', 'back');
+  await expect(sidebar).toHaveAttribute('aria-valuenow', '418');
+});
