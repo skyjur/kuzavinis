@@ -1,4 +1,4 @@
-# Kuzavinis v1c10 — dictionary-focused homepage
+# Kuzavinis v1c11 — dictionary-focused homepage
 
 The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the homepage footer and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
 
@@ -45,3 +45,7 @@ Run `node --test tests/pwa-install-tests.cjs` to check detection and installatio
 ## Alphabetical index
 
 `alphabet.mjs` groups all original headwords by accent-insensitive letter prefixes without folding J into I or using generated morphological forms. More than 100 entries are divided into non-empty next-letter groups, with exact-prefix headwords shown separately. Breadcrumbs and the Up control navigate hierarchy; history preserves the chosen prefix and scrolling. Tested by `node --test tests/alphabet-tests.mjs`.
+
+## Original grammatical labels
+
+`source-grammar.mjs` scans the original dictionary article HTML for existing Latin grammar abbreviation titles. It excludes general abbreviations et ceteri and scilicet, deduplicates by article, and keeps source terms verbatim. Counts describe articles containing the label (including in usage examples), not inferred headword morphology. No UniMorph forms or features are used here. Large groups reuse the alphabet index. Run `node --test tests/source-grammar-tests.mjs`.
