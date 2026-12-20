@@ -193,7 +193,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .saved-list-heading{display:block;min-width:0;width:100%}.saved-list-heading h2{overflow-wrap:anywhere}.word-list-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .5rem}.word-list-action{font:inherit;font-size:.85rem;color:inherit;background:none;border:0;text-decoration:underline;padding:.35rem 0;cursor:pointer}.word-list-separator{opacity:.6}.inline-reference .inline-bookmark{float:right;display:inline-flex;margin:0 0 .25rem .5rem;vertical-align:top}.inline-reference{display:flow-root}.saved-entry .saved-remove{float:right;display:inline-flex;margin:0 0 .25rem .5rem;vertical-align:top}.saved-entry{display:flow-root}.word-list-home-links{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.55rem}.word-list-home-link{color:inherit;text-decoration:underline;overflow-wrap:anywhere;padding:.2rem 0}.word-lists h2{font-size:1rem;margin:.5rem 0}.word-lists{width:100%;margin:1rem auto;text-align:center}.word-list-head,.word-list-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.word-list-head h2{font-size:1rem;margin:.5rem 0}.word-list-table{width:100%;border-collapse:collapse;font-size:.85rem}.word-list-table th,.word-list-table td{padding:.35rem .2rem;border-bottom:1px solid currentColor;text-align:left}.word-list-table td:last-child{white-space:nowrap}.word-list-link{background:none;border:0;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere;font:inherit}.word-list-dialog{max-width:min(90vw,480px);width:100%;max-height:80vh;overflow:auto;border-radius:12px;padding:1rem;color:inherit;background:Canvas}.word-list-dialog::backdrop{background:#0006}.word-list-choice{display:flex;align-items:center;gap:.75rem;padding:.8rem 0;min-height:44px;box-sizing:border-box;cursor:pointer}.word-list-choice input{flex-shrink:0}.word-list-body>.smallbtn{display:flex;width:fit-content;margin:.75rem auto 0}.word-list-print{display:none}
 @page{size:A4 portrait;margin:12mm}
 @media print{body:has(#wordListPrint){display:block!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;background:white!important;color:black!important}html:has(#wordListPrint){height:auto!important;overflow:visible!important}body:has(#wordListPrint)>*:not(#wordListPrint){display:none!important}#wordListPrint{display:block!important;font:10pt serif;color:black;background:white}#wordListPrint h1{font-size:16pt;column-span:all;break-after:avoid;page-break-after:avoid;margin:0 0 5mm}#wordListPrint .word-list-columns{display:block;column-count:2;column-gap:8mm;column-fill:auto;break-inside:auto;page-break-inside:auto;height:auto;overflow:visible}#wordListPrint article{break-inside:avoid;margin-bottom:3mm}#wordListPrint a{color:inherit;text-decoration:none}}
-.search-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;margin-bottom:.75rem;overflow-wrap:anywhere}.search-crumb .alphabet-link,.search-crumb .alphabet-current{white-space:normal;overflow-wrap:anywhere;min-width:0}.search-query-link{display:inline-flex;align-items:center;gap:.3rem}.search-query-link svg{flex-shrink:0}</style>
+.search-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;margin-bottom:.75rem;overflow-wrap:anywhere}.search-crumb .alphabet-link,.search-crumb .alphabet-current{white-space:normal;overflow-wrap:anywhere;min-width:0}.search-query-link{display:inline-flex;align-items:center;gap:.3rem}.search-query-link svg{flex-shrink:0}.search-scope{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:.8rem;padding:.2rem .5rem;overflow-wrap:anywhere}.search-scope[hidden]{display:none}</style>
 </head>
 <body>
 <div id="app">
@@ -209,7 +209,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c36</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c37-context</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
 </div>
 
 </div>
@@ -274,7 +274,7 @@ function createSearch(data){
  const lower=(arr,s)=>{let l=0,r=arr.length;while(l<r){let m=(l+r)>>1;if(arr[m]<s)l=m+1;else r=m;}return l;};
  const links=id=>refs[id]||[];
  const lookupRef=target=>idByKey.get(target)??byNorm.get(norm(target))?.[0]??null;
- function search(input,{limit=50,compact=false}={}){
+ function search(input,{limit=50,compact=false,allowedIds=null}={}){
   const raw=cleanQuery(input),q=norm(raw); if(!q||q.length>128)return {query:raw,normalized:q,results:[],counts:{},total:0,truncated:false};
   const found=new Map();
   function add(id,kind,reason={},flags=0,featureIds=[]){
@@ -336,11 +336,12 @@ function createSearch(data){
   }
   // Fuzzy only if there are no better results; scan length buckets using
   // bounded optimal string alignment (adjacent transpositions included).
-  if(!found.size&&q.length>=4&&q.length<=40){
+  if(![...found.keys()].some(id=>!allowedIds||allowedIds.has(id))&&q.length>=4&&q.length<=40){
    const max=q.length>=7?2:1;
    let best=max+1;
    const candidates=[];
    for(let len=q.length-max;len<=q.length+max;len++)for(const term of byLength.get(len)||[]){
+    if(allowedIds&&!(byNorm.get(term)||[]).some(id=>allowedIds.has(id))&&!(forms[term]||[]).some(row=>allowedIds.has(row[0])))continue;
     const dist=osaDistance(q,term,max);
     if(dist>max||dist>best)continue;
     if(dist<best){best=dist;candidates.length=0;}candidates.push(term);
@@ -352,7 +353,7 @@ function createSearch(data){
   }
   const collator=new Intl.Collator('lt',{sensitivity:'base'});
   const evidence=r=>(r.flags===3?0:r.flags===2?1:r.flags===1?2:3);
-  const all=[...found.values()].sort((a,b)=>RANK[a.kind]-RANK[b.kind]||
+  const all=[...found.values()].filter(r=>!allowedIds||allowedIds.has(r.id)).sort((a,b)=>RANK[a.kind]-RANK[b.kind]||
    (a.kind==='exact'?(Number(b.key===raw)-Number(a.key===raw)):0)||
    (a.kind==='morphology'?evidence(a)-evidence(b):0)||
    collator.compare(a.key,b.key)||compare(a.key,b.key));
@@ -762,12 +763,18 @@ const grammarAlphabet=new Map();
 const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles,data.previews);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
-try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
+try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
 if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
 let cacheKey='',cacheResult=null;
-function getSearch(q,limit=resultLimit){const k=q+'\0'+limit;if(k!==cacheKey){cacheKey=k;cacheResult=engine.search(q,{limit,compact:true});}return cacheResult;}
+const scopeCache=new Map();
+function searchScope(s=nav.current){return s.indexPrefix==='@saved'?{prefix:null,tag:null}:{prefix:s.indexPrefix,tag:s.grammarTag};}
+function scopeLabel(s=nav.current){const {prefix,tag}=searchScope(s);return [tag!==null?(dictionaryState==='ready'?getSourceGrammar().node(tag)?.label||'Gramatinis indeksas':'Gramatinis indeksas'):null,prefix||null].filter(Boolean).join(' › ');}
+function getSearch(q,limit=resultLimit){const {prefix,tag}=searchScope();const scope=JSON.stringify([prefix,tag,dictionaryState]);const k=JSON.stringify([q,limit,scope]);if(k!==cacheKey){let allowedIds=null;if(prefix||tag!==null){if(!scopeCache.has(scope)){const ids=tag!==null?(dictionaryState==='ready'?getSourceGrammar().ids(tag):[]):keys.map((_,i)=>i);scopeCache.set(scope,new Set(Array.from(ids).filter(id=>!prefix||alphabetKey(keys[id]).startsWith(prefix))));}allowedIds=scopeCache.get(scope);}cacheKey=k;cacheResult=engine.search(q,{limit,compact:true,allowedIds});}return cacheResult;}
+function scopeState(q=''){const {prefix,tag}=searchScope();return mkState(q,null,0,'results',0,0,resultLimit,prefix,tag);}
+function renderScope(){let bar=$('searchScope');if(!bar){bar=el('div','search-scope');bar.id='searchScope';$('searchForm').after(bar);}const label=scopeLabel();bar.hidden=!label;bar.replaceChildren();if(label){bar.append(el('span','','Paieškos kontekstas: '+label),button('×','smallbtn',()=>{capture();clearTimeout(searchTimer);push(mkState(draft));renderState();}));}$input.placeholder=label?'Ieškoti: '+label:'Ieškoti žodžio';}
+
 const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s.indexPrefix!==null&&s.indexPrefix!=='@saved')p.set('index',s.indexPrefix);if(s.grammarTag!==null)p.set('grammar',s.grammarTag);if(s.entryId!==null)p.set('entry',keys[s.entryId]);if(s.sense)p.set('sense',String(s.sense));return '#'+p.toString();};
 try{history.scrollRestoration='manual';history.replaceState({zodynas:sessionId,index:0},'',hashFor(initial));}catch{browserSync=false;}
 function capture(){
@@ -786,6 +793,7 @@ function setView(showArticle){
  updateButtons();
 }
 function updateSearchControls(){
+ renderScope();
  $('clear').hidden=!draft;
  $('keyHint').hidden=!!draft||dictionaryState!=='ready';
 }
@@ -908,7 +916,7 @@ function renderSavedList(){
 }
 function renderWordLists(){const section=el('section','word-lists');if(!wordLists.length){section.hidden=true;return section;}const links=el('div','word-list-home-links');for(const list of wordLists){const link=el('a','word-list-home-link',list.name);link.href='#';link.addEventListener('click',e=>{e.preventDefault();viewList(list);});links.append(link);}section.append(links);return section;}
 
-function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix!==null){push(mkState(q,null,0,'results',0,0,resultLimit));return true;}return false;}
+function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix==='@saved'){push(scopeState(q));return true;}return false;}
 function openEntry(id,{sense=0,fromSearch=false,query=draft}={}){
  if(!Number.isInteger(id)||!keys[id])return;
  clearTimeout(searchTimer);
@@ -1169,7 +1177,7 @@ function renderArticle(s){
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c36'));
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c37-context'));
   source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
@@ -1255,7 +1263,7 @@ function liveSearch(){
  clearTimeout(searchTimer);
  // The empty state is immediate, including deletion with the mobile keyboard.
  if(!draft.trim()){
-  capture();push(mkState());renderState();return;
+  capture();push(scopeState());renderState();return;
  }
  searchTimer=setTimeout(renderDraft,80);
 }
@@ -1266,7 +1274,7 @@ $input.addEventListener('focus',()=>{
  }
 });
 $('clear').addEventListener('click',()=>{
- clearTimeout(searchTimer);capture();push(mkState());renderState();$input.focus();
+ clearTimeout(searchTimer);capture();push(scopeState());renderState();$input.focus();
 });
 $('searchForm').addEventListener('submit',e=>{
  e.preventDefault();clearTimeout(searchTimer);draft=$input.value;if(!draft.trim()&&nav.current.indexPrefix!==null)return;renderResults();
@@ -1299,7 +1307,7 @@ function refreshArticle(){
 }
 function loadDictionary(){
  if(loadAttempt||dictionaryState==='ready')return loadAttempt;
- dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.indexPrefix!==null&&!draft.trim())renderResults({keepScroll:true});
+ dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.indexPrefix!==null)renderResults({keepScroll:true});
  loadAttempt=resources.loadDictionary().then(articles=>{
   // The engine retains the same array object, so fill it in place.
   for(let i=0;i<articles.length;i++)data.articles[i]=articles[i];

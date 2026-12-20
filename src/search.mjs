@@ -26,7 +26,7 @@ export function createSearch(data){
  const lower=(arr,s)=>{let l=0,r=arr.length;while(l<r){let m=(l+r)>>1;if(arr[m]<s)l=m+1;else r=m;}return l;};
  const links=id=>refs[id]||[];
  const lookupRef=target=>idByKey.get(target)??byNorm.get(norm(target))?.[0]??null;
- function search(input,{limit=50,compact=false}={}){
+ function search(input,{limit=50,compact=false,allowedIds=null}={}){
   const raw=cleanQuery(input),q=norm(raw); if(!q||q.length>128)return {query:raw,normalized:q,results:[],counts:{},total:0,truncated:false};
   const found=new Map();
   function add(id,kind,reason={},flags=0,featureIds=[]){
@@ -88,11 +88,12 @@ export function createSearch(data){
   }
   // Fuzzy only if there are no better results; scan length buckets using
   // bounded optimal string alignment (adjacent transpositions included).
-  if(!found.size&&q.length>=4&&q.length<=40){
+  if(![...found.keys()].some(id=>!allowedIds||allowedIds.has(id))&&q.length>=4&&q.length<=40){
    const max=q.length>=7?2:1;
    let best=max+1;
    const candidates=[];
    for(let len=q.length-max;len<=q.length+max;len++)for(const term of byLength.get(len)||[]){
+    if(allowedIds&&!(byNorm.get(term)||[]).some(id=>allowedIds.has(id))&&!(forms[term]||[]).some(row=>allowedIds.has(row[0])))continue;
     const dist=osaDistance(q,term,max);
     if(dist>max||dist>best)continue;
     if(dist<best){best=dist;candidates.length=0;}candidates.push(term);
@@ -104,7 +105,7 @@ export function createSearch(data){
   }
   const collator=new Intl.Collator('lt',{sensitivity:'base'});
   const evidence=r=>(r.flags===3?0:r.flags===2?1:r.flags===1?2:3);
-  const all=[...found.values()].sort((a,b)=>RANK[a.kind]-RANK[b.kind]||
+  const all=[...found.values()].filter(r=>!allowedIds||allowedIds.has(r.id)).sort((a,b)=>RANK[a.kind]-RANK[b.kind]||
    (a.kind==='exact'?(Number(b.key===raw)-Number(a.key===raw)):0)||
    (a.kind==='morphology'?evidence(a)-evidence(b):0)||
    collator.compare(a.key,b.key)||compare(a.key,b.key));

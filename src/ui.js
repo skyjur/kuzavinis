@@ -18,12 +18,18 @@ const grammarAlphabet=new Map();
 const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles,data.previews);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
-try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
+try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
 if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
 let cacheKey='',cacheResult=null;
-function getSearch(q,limit=resultLimit){const k=q+'\0'+limit;if(k!==cacheKey){cacheKey=k;cacheResult=engine.search(q,{limit,compact:true});}return cacheResult;}
+const scopeCache=new Map();
+function searchScope(s=nav.current){return s.indexPrefix==='@saved'?{prefix:null,tag:null}:{prefix:s.indexPrefix,tag:s.grammarTag};}
+function scopeLabel(s=nav.current){const {prefix,tag}=searchScope(s);return [tag!==null?(dictionaryState==='ready'?getSourceGrammar().node(tag)?.label||'Gramatinis indeksas':'Gramatinis indeksas'):null,prefix||null].filter(Boolean).join(' › ');}
+function getSearch(q,limit=resultLimit){const {prefix,tag}=searchScope();const scope=JSON.stringify([prefix,tag,dictionaryState]);const k=JSON.stringify([q,limit,scope]);if(k!==cacheKey){let allowedIds=null;if(prefix||tag!==null){if(!scopeCache.has(scope)){const ids=tag!==null?(dictionaryState==='ready'?getSourceGrammar().ids(tag):[]):keys.map((_,i)=>i);scopeCache.set(scope,new Set(Array.from(ids).filter(id=>!prefix||alphabetKey(keys[id]).startsWith(prefix))));}allowedIds=scopeCache.get(scope);}cacheKey=k;cacheResult=engine.search(q,{limit,compact:true,allowedIds});}return cacheResult;}
+function scopeState(q=''){const {prefix,tag}=searchScope();return mkState(q,null,0,'results',0,0,resultLimit,prefix,tag);}
+function renderScope(){let bar=$('searchScope');if(!bar){bar=el('div','search-scope');bar.id='searchScope';$('searchForm').after(bar);}const label=scopeLabel();bar.hidden=!label;bar.replaceChildren();if(label){bar.append(el('span','','Paieškos kontekstas: '+label),button('×','smallbtn',()=>{capture();clearTimeout(searchTimer);push(mkState(draft));renderState();}));}$input.placeholder=label?'Ieškoti: '+label:'Ieškoti žodžio';}
+
 const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s.indexPrefix!==null&&s.indexPrefix!=='@saved')p.set('index',s.indexPrefix);if(s.grammarTag!==null)p.set('grammar',s.grammarTag);if(s.entryId!==null)p.set('entry',keys[s.entryId]);if(s.sense)p.set('sense',String(s.sense));return '#'+p.toString();};
 try{history.scrollRestoration='manual';history.replaceState({zodynas:sessionId,index:0},'',hashFor(initial));}catch{browserSync=false;}
 function capture(){
@@ -42,6 +48,7 @@ function setView(showArticle){
  updateButtons();
 }
 function updateSearchControls(){
+ renderScope();
  $('clear').hidden=!draft;
  $('keyHint').hidden=!!draft||dictionaryState!=='ready';
 }
@@ -164,7 +171,7 @@ function renderSavedList(){
 }
 function renderWordLists(){const section=el('section','word-lists');if(!wordLists.length){section.hidden=true;return section;}const links=el('div','word-list-home-links');for(const list of wordLists){const link=el('a','word-list-home-link',list.name);link.href='#';link.addEventListener('click',e=>{e.preventDefault();viewList(list);});links.append(link);}section.append(links);return section;}
 
-function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix!==null){push(mkState(q,null,0,'results',0,0,resultLimit));return true;}return false;}
+function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix==='@saved'){push(scopeState(q));return true;}return false;}
 function openEntry(id,{sense=0,fromSearch=false,query=draft}={}){
  if(!Number.isInteger(id)||!keys[id])return;
  clearTimeout(searchTimer);
@@ -409,7 +416,7 @@ function liveSearch(){
  clearTimeout(searchTimer);
  // The empty state is immediate, including deletion with the mobile keyboard.
  if(!draft.trim()){
-  capture();push(mkState());renderState();return;
+  capture();push(scopeState());renderState();return;
  }
  searchTimer=setTimeout(renderDraft,80);
 }
@@ -420,7 +427,7 @@ $input.addEventListener('focus',()=>{
  }
 });
 $('clear').addEventListener('click',()=>{
- clearTimeout(searchTimer);capture();push(mkState());renderState();$input.focus();
+ clearTimeout(searchTimer);capture();push(scopeState());renderState();$input.focus();
 });
 $('searchForm').addEventListener('submit',e=>{
  e.preventDefault();clearTimeout(searchTimer);draft=$input.value;if(!draft.trim()&&nav.current.indexPrefix!==null)return;renderResults();
@@ -453,7 +460,7 @@ function refreshArticle(){
 }
 function loadDictionary(){
  if(loadAttempt||dictionaryState==='ready')return loadAttempt;
- dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.indexPrefix!==null&&!draft.trim())renderResults({keepScroll:true});
+ dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.indexPrefix!==null)renderResults({keepScroll:true});
  loadAttempt=resources.loadDictionary().then(articles=>{
   // The engine retains the same array object, so fill it in place.
   for(let i=0;i<articles.length;i++)data.articles[i]=articles[i];
