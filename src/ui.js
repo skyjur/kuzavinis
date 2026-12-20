@@ -12,14 +12,13 @@ const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 const mobile=()=>matchMedia('(max-width:820px)').matches;
-const INDEX_PAGE_SIZE=20;
 const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null,grammarTag=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix,grammarTag});
 let initial=mkState(),alphabet=null,sourceGrammar=null;
 const grammarAlphabet=new Map();
 const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles,data.previews);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
-try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,prefix!==null&&!q?INDEX_PAGE_SIZE:60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
+try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
 if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
@@ -164,11 +163,11 @@ function resultMeta(r){
 __RESULT_PREVIEW__
 function openAlphabet(prefix=''){
  capture();clearTimeout(searchTimer);$input.blur?.();
- push(mkState('',null,0,'results',0,0,INDEX_PAGE_SIZE,prefix));renderState();
+ push(mkState('',null,0,'results',0,0,60,prefix));renderState();
 }
 function openGrammar(tag='',prefix=''){
  capture();clearTimeout(searchTimer);$input.blur?.();
- push(mkState('',null,0,'results',0,0,INDEX_PAGE_SIZE,prefix,tag));renderState();
+ push(mkState('',null,0,'results',0,0,60,prefix,tag));renderState();
 }
 function renderIndexToolbar(prefix,tag,info){
  const toolbar=el('div','alphabet-toolbar'),crumb=el('nav','alphabet-crumb');crumb.setAttribute('aria-label','Indekso kelias');
@@ -199,13 +198,8 @@ function renderIndexEntries(info,openLevel){
  // Keep the hierarchy available even before full articles finish downloading.
  if(info.entries.length){
   if(dictionaryState==='ready'){
-   for(const id of info.entries.slice(0,resultLimit)){
+   for(const id of info.entries){
     const article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',keys[id]);article.append(safeArticle(id));$results.append(article);
-   }
-   if(info.entries.length>resultLimit){
-    $results.append(button('Rodyti daugiau ('+(info.entries.length-resultLimit)+')','more index-more',()=>{
-     resultLimit+=INDEX_PAGE_SIZE;nav.update({limit:resultLimit});renderResults({keepScroll:true});
-    }));
    }
   }else if(dictionaryState==='error')$results.append(button('Bandyti dar kartą','more',loadDictionary));
   else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));

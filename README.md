@@ -2,9 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c13 — candidate, not an approved v1 release
+## v1c14 — candidate, not an approved v1 release
 
-Both indexes now display full original articles in reading order, twenty at a time, with internal cross-references and abbreviation tooltips. Normal search remains compact.
+Both indexes now display full original articles in reading order, all entries of the selected group at once, with internal cross-references and abbreviation tooltips. Normal search remains compact.
 
 The original grammatical index groups actual Latin grammatical labels with their original Lithuanian glosses, independently of UniMorph. Nouns can be browsed together or by gender using source-derived heading and sense annotations. Exact label counts describe articles containing that label; group counts are unique articles.
 
