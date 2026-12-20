@@ -23,7 +23,7 @@ if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
 let cacheKey='',cacheResult=null;
-function getSearch(q,limit=resultLimit){const k=q+'\0'+limit;if(k!==cacheKey){cacheKey=k;cacheResult=engine.search(q,{limit});}return cacheResult;}
+function getSearch(q,limit=resultLimit){const k=q+'\0'+limit;if(k!==cacheKey){cacheKey=k;cacheResult=engine.search(q,{limit,compact:true});}return cacheResult;}
 const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s.indexPrefix!==null)p.set('index',s.indexPrefix);if(s.grammarTag!==null)p.set('grammar',s.grammarTag);if(s.entryId!==null)p.set('entry',keys[s.entryId]);if(s.sense)p.set('sense',String(s.sense));return '#'+p.toString();};
 try{history.scrollRestoration='manual';history.replaceState({zodynas:sessionId,index:0},'',hashFor(initial));}catch{browserSync=false;}
 function capture(){
@@ -253,8 +253,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  const src=r.kind==='chain'?'Susiję':'';
-  if(src)title.append(el('span','source-pill',src));b.append(title);
+  b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }
  if(result.truncated)$results.append(button('Rodyti daugiau ('+(result.total-result.results.length)+')','more',()=>{resultLimit+=80;renderResults({keepScroll:true});if(nav.current.query===draft)nav.update({limit:resultLimit});}));

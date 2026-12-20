@@ -26,7 +26,7 @@ export function createSearch(data){
  const lower=(arr,s)=>{let l=0,r=arr.length;while(l<r){let m=(l+r)>>1;if(arr[m]<s)l=m+1;else r=m;}return l;};
  const links=id=>refs[id]||[];
  const lookupRef=target=>idByKey.get(target)??byNorm.get(norm(target))?.[0]??null;
- function search(input,{limit=50}={}){
+ function search(input,{limit=50,compact=false}={}){
   const raw=cleanQuery(input),q=norm(raw); if(!q||q.length>128)return {query:raw,normalized:q,results:[],counts:{},total:0,truncated:false};
   const found=new Map();
   function add(id,kind,reason={},flags=0,featureIds=[]){
@@ -108,6 +108,25 @@ export function createSearch(data){
    (a.kind==='exact'?(Number(b.key===raw)-Number(a.key===raw)):0)||
    (a.kind==='morphology'?evidence(a)-evidence(b):0)||
    collator.compare(a.key,b.key)||compare(a.key,b.key));
+  // Compact presentation: suppress only reference-derived rows reachable
+  // through an earlier unambiguous redirect; retain independent matches.
+  if(compact){
+   const hidden=new Set();
+   for(const r of all){
+    if(hidden.has(r.id))continue;
+    let id=r.id;const seen=new Set([id]);
+    while(aliasSet.has(id)){
+     const own=links(id);
+     if(!own.length||own.some(l=>l[4])||new Set(own.map(l=>l[0])).size!==1)break;
+     const target=own[0][0];if(seen.has(target))break;seen.add(target);
+     const candidate=found.get(target);
+     if(!candidate||RANK[candidate.kind]<RANK[r.kind])break;
+     if(['reference','chain','partialReference'].includes(candidate.kind)&&!candidate.reasons.some(x=>x.type==='form'||x.type==='headword'))hidden.add(target);
+     id=target;
+    }
+   }
+   for(let i=all.length-1;i>=0;i--)if(hidden.has(all[i].id))all.splice(i,1);
+  }
   const counts={};for(const r of all)counts[r.kind]=(counts[r.kind]||0)+1;
   return {query:raw,normalized:q,results:all.slice(0,limit),counts,total:all.length,truncated:all.length>limit};
  }

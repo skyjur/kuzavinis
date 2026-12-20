@@ -77,3 +77,9 @@ test('bounded OSA matches unrestricted results on deterministic small exhaustive
  const words=[''];for(let l=1;l<5;l++)for(let n=0;n<2**l;n++)words.push(n.toString(2).padStart(l,'0').replaceAll('0','a').replaceAll('1','b'));
  for(let a of words)for(let b of words)for(let max of [1,2])assert.equal(Math.min(osaDistance(a,b,max),max+1),Math.min(osaDistance(a,b,8),max+1),[a,b,max].join(','));
 });
+
+test('compact search hides redundant redirect chains, preserves independent matches and counts',()=>{
+ const e=createSearch({keys:['bulba','vulva','volva','other'],forms:{bulba:[[3,2,0]]},features:['N;NOM;SG'],aliases:[0,1],refs:{0:[[1,0,[],'vulva',0,'']],1:[[2,0,[],'volva',0,'']]}});
+ const r=e.search('bulba',{compact:true});assert.deepEqual(r.results.map(x=>x.key),['bulba','other']);assert.equal(r.total,2);assert.equal(r.counts.chain,undefined);assert.equal(e.search('bulba',{compact:true,limit:1}).truncated,true);
+ assert.ok(e.search('bulba').results.some(x=>x.key==='volva'));
+});
