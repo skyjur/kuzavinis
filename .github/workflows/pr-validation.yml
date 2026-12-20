@@ -31,11 +31,5 @@ jobs:
           python src/build_web.py
           git diff --exit-code -- docs
           node --check docs/sw.js
-          python - <<'PY'
-          import pathlib,re
-          s=pathlib.Path('docs/index.html').read_text()
-          scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)
-          for i,script in enumerate(scripts):
-              pathlib.Path('/tmp/app-script-%d.mjs'%i).write_text(script)
-          PY
-          for script in /tmp/app-script-*.mjs; do node --check "$script"; done
+          node --check docs/app.js
+          node --test tests/sw-tests.cjs

@@ -44,18 +44,7 @@ jobs:
             mkdir -p "_site/pr-$number"
             git archive "$sha" docs | tar -x --strip-components=1 -C "_site/pr-$number"
             # Do not execute code from PRs in this privileged workflow.
-            python - "$number" <<'PY'
-          import pathlib, sys
-          n = sys.argv[1]
-          root = pathlib.Path('_site') / ('pr-' + n)
-          for name in ('index.html', 'sw.js'):
-              p = root / name
-              s = p.read_text()
-              s = s.replace('kuzavinis-shell-', 'preview-' + n + '-kuzavinis-shell-')
-              s = s.replace('kuzavinis-data-', 'preview-' + n + '-kuzavinis-data-')
-              s = s.replace('zodynas-v1.', 'preview-' + n + '.zodynas-v1.')
-              p.write_text(s)
-          PY
+            python src/prepare_preview.py "_site/pr-$number" "$number"
           done < "$RUNNER_TEMP/previews.tsv"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
