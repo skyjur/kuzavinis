@@ -12,16 +12,19 @@ const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 const mobile=()=>matchMedia('(max-width:820px)').matches;
-const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix});
-let initial=mkState(),alphabet=null;
+const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null,grammarTag=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix,grammarTag});
+let initial=mkState(),alphabet=null,sourceGrammar=null;
+const grammarAlphabet=new Map();
+const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles);
+function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
-try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const prefix=p.has('index')?alphabetKey(p.get('index')):null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(prefix===''||getAlphabet().browse(prefix).total)?prefix:null);}catch{}
+try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
 if(boot.changed)initial=mkState(boot.query||'');
 const nav=new Navigation(initial),sessionId=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let browserSync=true, pendingNav=false, draft=initial.query, result=null, resultLimit=60, searchTimer, toastTimer, scrollFrame=0;
 let cacheKey='',cacheResult=null;
 function getSearch(q,limit=resultLimit){const k=q+'\0'+limit;if(k!==cacheKey){cacheKey=k;cacheResult=engine.search(q,{limit});}return cacheResult;}
-const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s.indexPrefix!==null)p.set('index',s.indexPrefix);if(s.entryId!==null)p.set('entry',keys[s.entryId]);if(s.sense)p.set('sense',String(s.sense));return '#'+p.toString();};
+const hashFor=s=>{let p=new URLSearchParams();if(s.query)p.set('q',s.query);if(s.indexPrefix!==null)p.set('index',s.indexPrefix);if(s.grammarTag!==null)p.set('grammar',s.grammarTag);if(s.entryId!==null)p.set('entry',keys[s.entryId]);if(s.sense)p.set('sense',String(s.sense));return '#'+p.toString();};
 try{history.scrollRestoration='manual';history.replaceState({zodynas:sessionId,index:0},'',hashFor(initial));}catch{browserSync=false;}
 function capture(){
  const s=nav.current,showingArticle=$workspace.classList.contains('show-article');
@@ -138,15 +141,15 @@ function openEntry(id,{sense=0,fromSearch=false,query=draft}={}){
  clearTimeout(searchTimer);
  if(fromSearch){if(!commitSearch(query))capture();}else capture();
  let cur=nav.current;
- push(mkState(cur.query,id,sense,'article',cur.listScroll,0,cur.limit||60,cur.indexPrefix));
+ push(mkState(cur.query,id,sense,'article',cur.listScroll,0,cur.limit||60,cur.indexPrefix,cur.grammarTag));
  remember(id);if(mobile())$input.blur?.();renderState({focusEntry:true,scrollSense:!!sense});
 }
 function selectExample(q){$input.value=q;draft=q;resultLimit=60;commitSearch(q);renderState();$input.focus();}
 function showResults(){
  capture();
  const prev=nav.states[nav.index-1];
- if(prev&&prev.query===draft&&prev.indexPrefix===nav.current.indexPrefix&&prev.panel==='results'){direction(-1);return;}
- push(mkState(draft,null,0,'results',nav.current.listScroll,0,resultLimit,nav.current.indexPrefix));renderState();
+ if(prev&&prev.query===draft&&prev.indexPrefix===nav.current.indexPrefix&&prev.grammarTag===nav.current.grammarTag&&prev.panel==='results'){direction(-1);return;}
+ push(mkState(draft,null,0,'results',nav.current.listScroll,0,resultLimit,nav.current.indexPrefix,nav.current.grammarTag));renderState();
 }
 function resultMeta(r){
  if(r.kind==='exact'&&r.alias){const tg=[...new Set(engine.links(r.id).map(l=>keys[l[0]]))];return tg.length?'Nuoroda → '+tg.join(', '):'Nuoroda';}
@@ -161,22 +164,31 @@ function openAlphabet(prefix=''){
  capture();clearTimeout(searchTimer);$input.blur?.();
  push(mkState('',null,0,'results',0,0,60,prefix));renderState();
 }
-function renderAlphabet(prefix){
- const info=getAlphabet().browse(prefix);
- const toolbar=el('div','alphabet-toolbar'),crumb=el('nav','alphabet-crumb');crumb.setAttribute('aria-label','Abėcėlinio indekso kelias');
- crumb.append(button('Pradžia','alphabet-link',()=>{capture();push(mkState());renderState();}),el('span','alphabet-sep','›'));
- if(prefix){
-  crumb.append(button('Indeksas','alphabet-link',()=>openAlphabet('')));
-  for(let i=1;i<=prefix.length;i++){
-   const part=prefix.slice(0,i);crumb.append(el('span','alphabet-sep','›'));
-   if(i===prefix.length){const here=el('span','alphabet-current',part);here.setAttribute('aria-current','page');crumb.append(here);}
-   else crumb.append(button(part,'alphabet-link',()=>openAlphabet(part)));
-  }
- }else{const here=el('span','alphabet-current','Indeksas');here.setAttribute('aria-current','page');crumb.append(here);}
+function openGrammar(tag='',prefix=''){
+ capture();clearTimeout(searchTimer);$input.blur?.();
+ push(mkState('',null,0,'results',0,0,60,prefix,tag));renderState();
+}
+function renderIndexToolbar(prefix,tag,info){
+ const toolbar=el('div','alphabet-toolbar'),crumb=el('nav','alphabet-crumb');crumb.setAttribute('aria-label','Indekso kelias');
+ const addSeparator=()=>crumb.append(el('span','alphabet-sep','›'));
+ const here=label=>{const node=el('span','alphabet-current',label);node.setAttribute('aria-current','page');crumb.append(node);};
+ const openLevel=part=>tag===null?openAlphabet(part):openGrammar(tag,part);
+ crumb.append(button('Pradžia','alphabet-link',()=>{capture();push(mkState());renderState();}));addSeparator();
+ if(tag!==null){
+  if(tag==='')here('Gramatinis indeksas');
+  else{crumb.append(button('Gramatinis indeksas','alphabet-link',()=>openGrammar()));addSeparator();if(prefix)crumb.append(button(tag,'alphabet-link',()=>openGrammar(tag)));else here(tag);}
+ }else if(prefix)crumb.append(button('Indeksas','alphabet-link',()=>openAlphabet('')));
+ else here('Indeksas');
+ for(let i=1;i<=prefix.length;i++){
+  const part=prefix.slice(0,i);addSeparator();
+  if(i===prefix.length)here(part);else crumb.append(button(part,'alphabet-link',()=>openLevel(part)));
+ }
  toolbar.append(crumb);
- if(prefix){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>openAlphabet(prefix.slice(0,-1)));up.setAttribute('aria-label','Grįžti į aukštesnį abėcėlinio indekso lygį');toolbar.append(up);}
- toolbar.append(el('div','alphabet-count',info.total.toLocaleString('lt-LT')+' įrašų'));
+ if(prefix||tag){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>prefix?openLevel(prefix.slice(0,-1)):openGrammar());up.setAttribute('aria-label','Grįžti į aukštesnį indekso lygį');toolbar.append(up);}
+ if(info)toolbar.append(el('div','alphabet-count',info.total.toLocaleString('lt-LT')+' įrašų'));
  $results.append(toolbar);
+}
+function renderIndexEntries(info,openLevel){
  for(const id of info.entries){
   const b=button('','result alphabet-word',()=>openEntry(id));b.dataset.entryId=String(id);b.append(el('span','word',keys[id]));
   if(nav.current.entryId===id){b.classList.add('selected');b.setAttribute('aria-current','true');}
@@ -184,17 +196,41 @@ function renderAlphabet(prefix){
  }
  if(info.groups.length){
   const grid=el('div','alphabet-grid');
-  for(const group of info.groups){const b=button('','alphabet-group',()=>openAlphabet(group.prefix));b.dataset.prefix=group.prefix;b.setAttribute('aria-label',group.prefix+', '+group.count+' įrašų');b.append(el('span','alphabet-prefix',group.prefix),el('span','alphabet-count',String(group.count)));grid.append(b);}
+  for(const group of info.groups){const b=button('','alphabet-group',()=>openLevel(group.prefix));b.dataset.prefix=group.prefix;b.setAttribute('aria-label',group.prefix+', '+group.count+' įrašų');b.append(el('span','alphabet-prefix',group.prefix),el('span','alphabet-count',String(group.count)));grid.append(b);}
   $results.append(grid);
  }
  $('resultCount').textContent=info.total+' įrašų';
+}
+function renderAlphabet(prefix){
+ const info=getAlphabet().browse(prefix);
+ renderIndexToolbar(prefix,null,info);renderIndexEntries(info,openAlphabet);
+}
+function renderGrammar(tag,prefix){
+ if(dictionaryState!=='ready'){
+  renderIndexToolbar(prefix,tag,null);
+  if(dictionaryState==='error')$results.append(button('Bandyti dar kartą','more',loadDictionary));
+  else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));
+  return;
+ }
+ if(tag===''){
+  renderIndexToolbar('',tag,null);
+  $results.append(el('div','grammar-intro','Straipsniai, kuriuose yra originalios gramatinės žymos.'));
+  for(const item of getSourceGrammar().categories){
+   const b=button('','result grammar-category',()=>openGrammar(item.label));b.dataset.grammarTag=item.label;
+   const title=el('div','result-title');title.append(el('span','word',item.label),el('span','alphabet-count',String(item.count)));b.append(title);$results.append(b);
+  }
+  $('resultCount').textContent=getSourceGrammar().categories.length+' gramatinės žymos';
+ }else{
+  const info=getGrammarAlphabet(tag).browse(prefix);renderIndexToolbar(prefix,tag,info);
+  renderIndexEntries(info,part=>openGrammar(tag,part));
+ }
 }
 function renderResults({keepScroll=false}={}){
  const old=$results.scrollTop;
  updateSearchControls();
  result=getSearch(draft);
  $results.replaceChildren();$('resultCount').textContent=draft?(result.total+' '+(result.total===1?'atitikmuo':'atitikmenų')):'';
- if(!draft.trim()){if(nav.current.indexPrefix!==null)renderAlphabet(nav.current.indexPrefix);return;}
+ if(!draft.trim()){if(nav.current.grammarTag!==null)renderGrammar(nav.current.grammarTag,nav.current.indexPrefix);else if(nav.current.indexPrefix!==null)renderAlphabet(nav.current.indexPrefix);return;}
  if(!result.total){$results.append(el('div','empty-copy','Atitikmenų nerasta. Patikrinkite rašybą arba ieškokite trumpesnės žodžio dalies.'));return;}
  let group='';
  for(const r of result.results){
@@ -241,7 +277,7 @@ function renderArticle(s){
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
   inner.append(el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
   const searchIntro=el('p');searchIntro.append('Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., ',el('i','','sum'),' arba ',el('i','','fui'),'.');
-  inner.append(searchIntro,button('Abėcėlinis indeksas','welcome-alphabet',()=>openAlphabet('')),el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
+  inner.append(searchIntro,button('Abėcėlinis indeksas','welcome-alphabet',()=>openAlphabet('')),button('Gramatinis indeksas','welcome-alphabet',()=>openGrammar()),el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
   const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
@@ -363,12 +399,12 @@ function refreshArticle(){
 }
 function loadDictionary(){
  if(loadAttempt||dictionaryState==='ready')return loadAttempt;
- dictionaryState='loading';resources.status('dictionary');refreshArticle();
+ dictionaryState='loading';resources.status('dictionary');refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});
  loadAttempt=resources.loadDictionary().then(articles=>{
   // The engine retains the same array object, so fill it in place.
   for(let i=0;i<articles.length;i++)data.articles[i]=articles[i];
-  dictionaryState='ready';resources.status('ready');refreshArticle();
- }).catch(error=>{console.warn('Dictionary loading failed:',error);dictionaryState='error';resources.status('dictionary-error',loadDictionary);refreshArticle();}).finally(()=>{loadAttempt=null;});
+  dictionaryState='ready';resources.status('ready');refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});
+ }).catch(error=>{console.warn('Dictionary loading failed:',error);dictionaryState='error';resources.status('dictionary-error',loadDictionary);refreshArticle();if(nav.current.grammarTag!==null&&!draft.trim())renderResults({keepScroll:true});}).finally(()=>{loadAttempt=null;});
  return loadAttempt;
 }
 renderState();
