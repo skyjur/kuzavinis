@@ -2,27 +2,12 @@
 export const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
 export const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
-const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,partialReference:6,fuzzy:7};
-export function osaDistance(a,b,limit){
- if(Math.abs(a.length-b.length)>limit)return limit+1;
- let prevprev=null,prev=Array.from({length:b.length+1},(_,i)=>i);
- for(let i=1;i<=a.length;i++){
-  const cur=new Array(b.length+1).fill(limit+1);cur[0]=i;
-  const from=Math.max(1,i-limit),to=Math.min(b.length,i+limit);
-  for(let j=from;j<=to;j++){
-   cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
-   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[j]=Math.min(cur[j],prevprev[j-2]+1);
-  }
-  prevprev=prev;prev=cur;
- }
- return prev[b.length];
-}
+const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,partialReference:6};
 export function createSearch(data){
  const {keys,forms,features,refs,aliases}=data;
  const aliasSet=new Set(aliases), byNorm=new Map(), idByKey=new Map(keys.map((k,i)=>[k,i]));
  for(let i=0;i<keys.length;i++){const n=norm(keys[i]);if(!byNorm.has(n))byNorm.set(n,[]);byNorm.get(n).push(i);}
- const heads=[...byNorm.keys()].sort(compare), allTerms=[...new Set([...heads,...Object.keys(forms)])].sort(compare), byLength=new Map();
- for(const term of allTerms){if(!byLength.has(term.length))byLength.set(term.length,[]);byLength.get(term.length).push(term);}
+ const heads=[...byNorm.keys()].sort(compare);
  const lower=(arr,s)=>{let l=0,r=arr.length;while(l<r){let m=(l+r)>>1;if(arr[m]<s)l=m+1;else r=m;}return l;};
  const links=id=>refs[id]||[];
  const lookupRef=target=>idByKey.get(target)??byNorm.get(norm(target))?.[0]??null;
@@ -84,23 +69,6 @@ export function createSearch(data){
     const [target,grammar,tags,display,sense,context]=l;
     if(!grammar||!tags?.length||target===r.id||directIds.has(target))continue;
     add(target,'partialReference',{type:'partialReference',from:r.id,matchKind:r.kind,grammar:true,tags,display,sense,context});
-   }
-  }
-  // Fuzzy only if there are no better results; scan length buckets using
-  // bounded optimal string alignment (adjacent transpositions included).
-  if(![...found.keys()].some(id=>!allowedIds||allowedIds.has(id))&&q.length>=4&&q.length<=40){
-   const max=q.length>=7?2:1;
-   let best=max+1;
-   const candidates=[];
-   for(let len=q.length-max;len<=q.length+max;len++)for(const term of byLength.get(len)||[]){
-    if(allowedIds&&!(byNorm.get(term)||[]).some(id=>allowedIds.has(id))&&!(forms[term]||[]).some(row=>allowedIds.has(row[0])))continue;
-    const dist=osaDistance(q,term,max);
-    if(dist>max||dist>best)continue;
-    if(dist<best){best=dist;candidates.length=0;}candidates.push(term);
-   }
-   for(const term of candidates){
-    for(const id of byNorm.get(term)||[])add(id,'fuzzy',{type:'fuzzy',matched:term,distance:best});
-    for(const [id,flags,...fids] of forms[term]||[])add(id,'fuzzy',{type:'fuzzy',matched:term,distance:best},flags,fids);
    }
   }
   const collator=new Intl.Collator('lt',{sensitivity:'base'});
