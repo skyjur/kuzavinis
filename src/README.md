@@ -17,3 +17,21 @@ From the repository root, run `python src/build_web.py` to generate the deployab
 - `node tests/sw-tests.cjs` (simulated service worker lifecycle, cached shell and offline navigation)
 
 These are nonvisual harness tests. Real-browser and Android installation testing still needed; The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
+
+## Reusable PWA installation help
+
+`pwa-install.js` is a standalone MIT-licensed classic JavaScript module with no dependencies or external images. It does not create a manifest or service worker; those remain the host application's responsibility.
+
+```html
+<button type="button" data-pwa-install aria-haspopup="dialog">Install app</button>
+<script src="pwa-install.js"></script>
+<script>
+  PwaInstall.init();
+</script>
+```
+
+Initialize once after the body exists and before the browser delivers its install event. By default the module recognizes `[data-pwa-install]` buttons, including dynamically created ones. Set `triggerSelector` to an existing selector and optionally `locale: 'lt'` or `locale: 'en'` to override browser language detection. `PwaInstall.init()` returns a controller with `open()`, `isInstalled()` and `environment`. `PwaInstall.detectEnvironment(navigator)` returns OS, browser, language, supported locale and suggested guide. Language preferences automatically select Lithuanian or English (English fallback); browser and OS detection is best effort. Users can separately change the operating system, browser and language in three dropdowns; the browser choices adapt to the selected OS. The native prompt appears only if the browser supplies it. Inline schematic graphics are not browser screenshots, and labels can vary by version or language.
+
+The dialog inherits the host theme; override CSS properties `--pwa-surface`, `--pwa-text`, `--pwa-border`, `--pwa-accent`, `--pwa-accent-text` and `--pwa-muted` as desired. Kuzavinis embeds the script directly into its generated offline HTML shell.
+
+Run `node --test tests/pwa-install-tests.cjs` to check detection and installation flow.
