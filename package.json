@@ -2,10 +2,13 @@
   "name": "kuzavinis",
   "private": true,
   "scripts": {
-    "format": "prettier --write src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs",
-    "format:check": "prettier --check src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs"
+    "format": "prettier --write src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs",
+    "format:check": "prettier --check src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs",
+    "test:unit": "node --test tests/*.mjs tests/*.cjs",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "prettier": "3.10.3"
   }
 }

@@ -16,11 +16,13 @@ The assets use content-addressed paths, SHA-256 integrity verification, and Cach
 
 From the repository root, run `python src/build_web.py` to generate the deployable site in `docs/`. The canonical, independently validated gzip assets and manifest are under `src/data/` and `src/asset-manifest.json`. The build verifies SHA-256 integrity and copies the assets into `docs/data/`, so the deployment can be rebuilt even if the `docs` directory is missing. To introduce a new full runtime JSON input, use `python src/build_web.py --runtime /path/to/runtime-data.json`.
 
-- `node --test tests/search-tests.mjs tests/navigation-tests.mjs` (34 original search/navigation tests)
-- `node tests/loading-tests.cjs` (6 asynchronous loading and integrity cases using a DOM/cache harness)
-- `node tests/sw-tests.cjs` (simulated service worker lifecycle, cached shell and offline navigation)
+- `npm ci` — install pinned development tooling.
+- `npm run format:check` — check the configured source and test files.
+- `npm run test:unit` — search, grammar, navigation, deployment integrity, service worker and install helper tests.
+- `npx playwright install chromium` — install the browser once (`--with-deps` on Linux CI).
+- `npm run test:browser` — exercise the built app in Chromium at desktop and mobile viewport sizes. Playwright starts and stops a local HTTP server; use fresh browser contexts for each case.
 
-These are nonvisual harness tests. Real-browser and Android installation testing still needed; The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
+The browser suite covers loading and retry, search, article navigation, indexes, saved words, cached-data recovery, offline reload and screenshots in both color schemes. Screenshots and failure traces are recorded under `test-results/` and uploaded by PR validation. These are representative viewport checks, not physical-device installation or cross-browser coverage. The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
 
 ## Reusable PWA installation help
 
@@ -53,3 +55,16 @@ Run `node --test tests/pwa-install-tests.cjs` to check detection and installatio
 `source-grammar.mjs` scans the original dictionary article HTML for existing Latin grammar abbreviation titles. It excludes general abbreviations et ceteri and scilicet, deduplicates by article, and keeps source terms verbatim. Counts describe articles containing the label (including in usage examples), not inferred headword morphology. No UniMorph forms or features are used here. Large groups reuse the alphabet index. Run `node --test tests/source-grammar-tests.mjs`.
 
 The index reading view renders the original article HTML through the existing safe article renderer. It uses a full-width reading column and batches of 20 articles; internal links open individual articles and Back restores the index level, page size and scroll.
+
+## Pre-React shell size baseline
+
+Build `0e9038ffe385860e` (release `v0.1.0`), excluding dictionary data and static images:
+
+| Artifact | Raw bytes | Gzip bytes |
+| --- | ---: | ---: |
+| HTML | 12,060 | 3,853 |
+| JavaScript | 90,013 | 28,001 |
+| CSS | 25,682 | 6,358 |
+| Service worker | 3,043 | 1,204 |
+
+Gzip figures use Python's `gzip.compress(..., mtime=0)` defaults; actual network transfer depends on server compression.
