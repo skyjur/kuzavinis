@@ -742,14 +742,12 @@ function showResults(){
  if(prev&&prev.query===draft&&prev.panel==='results'){direction(-1);return;}
  push(mkState(draft,null,0,'results',nav.current.listScroll,0,resultLimit));renderState();
 }
-const sources=r=>r.flags===3?'Kuzavinis + UniMorph':r.flags===2?'UniMorph':r.flags===1?'Kuzavinis':'';
 function resultMeta(r){
  if(r.kind==='exact'&&r.alias){const tg=[...new Set(engine.links(r.id).map(l=>keys[l[0]]))];return tg.length?'Nuoroda → '+tg.join(', '):'Nuoroda';}
  if(r.kind==='reference'||r.kind==='partialReference'){let ref=r.reasons.find(x=>x.type===r.kind);return (ref?keys[ref.from]+' → '+r.key:'')+(ref?.tags?.length?' · '+gt(ref.tags):'');}
  if(r.kind==='chain'){let chain=r.reasons.find(x=>x.type==='chain');return chain?'per '+keys[chain.via]+(chain.tags.length?' · '+gt(chain.tags):''):'';}
- if(r.kind==='fuzzy'){let f=r.reasons.find(x=>x.type==='fuzzy');return f?'Galbūt „'+f.matched+'“'+(r.features.length?' · '+ft(r.features[0]):''):'';}
+ if(r.kind==='fuzzy'){const f=r.reasons.find(x=>x.type==='fuzzy');return [f&&norm(f.matched)!==norm(r.key)?'„'+f.matched+'“':'',r.features.length?ft(r.features[0]):''].filter(Boolean).join(' · ');}
  if(r.features.length)return ft(r.features[0])+(r.features.length>1?' · +'+(r.features.length-1):'');
- if(r.kind==='morphology')return 'Forma iš Kuzavinio indekso';
  return '';
 }
 // Presentation only. Dictionary paths and meanings are precomputed in Python.
@@ -868,7 +866,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  let src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':r.kind==='exact'?'':sources(r);
+  const src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':'';
   if(src)title.append(el('span','source-pill',src));b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }

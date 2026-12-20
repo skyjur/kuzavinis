@@ -73,6 +73,12 @@ function harness({mobile=false,deepLink='',cache=makeCache(),indexGate=null,dict
   const inline=ids.article.querySelectorAll('.inline-reference');assert.equal(inline.length,1);assert.equal(inline[0].querySelectorAll('b')[0].textContent,'sum, esse, fuī');assert.equal(ids.article.querySelectorAll('.ref-footer').length,0);
   assert.ok(ids.article.querySelectorAll('.primary-article')[0].querySelectorAll('a').some(a=>a.dataset.target===inline[0].dataset.referenceTarget));
   h.type('amavi');await wait(()=>h.row('amo'),'morphology after loading');assert.equal(ids.query.value,'amavi');
+  assert.equal(h.row('amo').querySelectorAll('.source-pill').length,0);
+  h.type('puellārum');await wait(()=>h.row('puella')?.dataset.kind==='morphology','UniMorph form');
+  assert.equal(h.row('puella').querySelectorAll('.source-pill').length,0);assert.match(h.row('puella').textContent,/genetivus.*pluralis/);
+  h.type('amvai');await wait(()=>h.row('amo')?.dataset.kind==='fuzzy','fuzzy form');assert.match(ids.results.textContent,/Panašios formos/);assert.match(h.row('amo').textContent,/amavi/);assert.doesNotMatch(h.row('amo').textContent,/Galbūt|UniMorph|Kuzavinis/);
+  h.type('puellra');await wait(()=>h.row('puella')?.dataset.kind==='fuzzy','fuzzy headword');assert.doesNotMatch(h.row('puella').querySelectorAll('.result-meta').map(x=>x.textContent).join(' '),/Galbūt|„puella“/);
+
   ids.clear.click();assert.equal(ids.workspace.classList.contains('home'),true);assert.equal(ids.clear.hidden,true);
   const licenseButton=ids.article.querySelectorAll('.welcome-about')[0];assert.match(licenseButton.textContent,/Autorių teisės ir licencijos/);licenseButton.click();assert.equal(ids.aboutDialog.open,true);ids.aboutClose.click();assert.equal(ids.aboutDialog.open,false);
   console.log('PASS',mobile?'mobile':'desktop','typed before index, index first, previews, article pending, latest navigation, ready and clear');cache=c;
