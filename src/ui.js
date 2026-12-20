@@ -206,7 +206,7 @@ function renderArticle(s){
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
-  inner.append(el('h1','','KuzavinisDict'),el('div','welcome-subtitle','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
+  inner.append(el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m. · 34 119 originalių straipsnių'));
   const searchIntro=el('p');searchIntro.append('Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., ',el('i','','sum'),' arba ',el('i','','fui'),'.');
   inner.append(searchIntro,el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
