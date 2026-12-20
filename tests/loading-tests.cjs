@@ -62,7 +62,7 @@ function harness({mobile=false,deepLink='',cache=makeCache(),indexGate=null,dict
   ids.bootAbout.click();assert.equal(ids.aboutDialog.open,true);ids.aboutClose.click();assert.equal(ids.aboutDialog.open,false);
   h.type('abditum');assert.equal(h.stage(),'index');assert.equal(ids.clear.hidden,false);assert.equal(ids.query.value,'abditum');await wait(()=>h.requests.length===1,"index request");assert.match(h.requests[0],/search-index/);
   ig.release();await wait(()=>h.stage()==='dictionary'&&h.row('abditus'),'index results before articles');await wait(()=>h.requests.length===2,'second request');
-  assert.match(h.requests[1],/dictionary/);assert.match(h.row('abditus').textContent,/nuošalus.*pašalinti/);assert.match(h.row('abditus').querySelectorAll('.result-path')[0].textContent,/abditum.*abditus.*abdo/);assert.equal(ids.dataStatus.hidden,false);
+  assert.match(h.requests[1],/dictionary/);assert.match(h.row('abditus').textContent,/nuošalus.*pašalinti/);assert.match(h.row('abditus').textContent,/participium.*perfectum/);assert.doesNotMatch(h.row('abditus').querySelectorAll('.result-path')[0].textContent,/atlikt|dalyv\./);assert.match(h.row('abditus').querySelectorAll('.result-path')[0].textContent,/abditum.*abditus.*abdo/);assert.equal(ids.dataStatus.hidden,false);
   h.row('abditus').click();assert.equal(h.heading(),'abditus');assert.match(ids.article.textContent,/Įkeliamas žodyno straipsnis/);assert.equal(ids.article.querySelectorAll('.article-body').length,0);
   // Navigation while loading must not render a stale article on completion.
   const ref=ids.article.querySelectorAll('.ref-footer')[0].querySelectorAll('button').find(x=>x.textContent.includes('abdo'));assert.ok(ref);ref.click();assert.equal(h.heading(),'abdo');

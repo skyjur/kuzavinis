@@ -1,18 +1,15 @@
 // Presentation only. Dictionary paths and meanings are precomputed in Python.
 const POS_COLOR={V:'verb','V.PTCP':'verb','V.MSDR':'verb',N:'noun',PROPN:'noun',ADJ:'adjective',ADV:'adverb',PRON:'pronoun',ADP:'other',CONJ:'other',INTJ:'other',PART:'other',NUM:'other',OTHER:'other'};
-const SHORT={N:'daiktav.',ADJ:'būdv.',PROPN:'tikr. vardas',V:'veiksmaž.','V.PTCP':'dalyv.','V.MSDR':'veiksm. daiktav.',NOM:'vard.',GEN:'kilm.',DAT:'naud.',ACC:'gal.',ABL:'abl.',VOC:'šauksm.',LOC:'viet.',SG:'vns.',PL:'dgs.',MASC:'vyr. g.',FEM:'mot. g.',NEUT:'bev. g.',PRS:'esam. l.',PST:'būt. l.',FUT:'būsim. l.',IND:'tiesiog.',SBJV:'tariam.',IMP:'liep.',ACT:'veik.',PASS:'neveik.',PRF:'atlikt.',IPFV:'neatlikt.',PFV:'atlikt.',NFIN:'neasmen.',PRON:'įvard.',ADV:'priev.',1:'1 asm.',2:'2 asm.',3:'3 asm.'};
-const REF_SHORT={participium:'dalyv.',perfectum:'atlikt. l.',infinitivus:'bendratis',praesens:'esam. l.',accusativus:'gal.',ablativus:'abl.',dativus:'naud.',genetivus:'kilm.',comparativus:'aukšt. l.',superlativus:'aukšč. l.',imperativus:'liep. n.',futurum:'būsim. l.',imperfectum:'neatlikt. būt. l.',nominativus:'vard.',vocativus:'šauksm.',gerundium:'gerundijus',gerundivum:'reikiamybės dalyv.',supinum:'supinas',pluralis:'dgs.',singularis:'vns.',masculinum:'vyr. g.',femininum:'mot. g.',neutrum:'bev. g.',passivum:'neveik.'};
-const featureShort=f=>f.split(';').map(x=>x.split('+').map(y=>SHORT[y]||y).join(' / ')).join(' · ');
 function grammarLabel(text,pos,full){const span=el('span','grammar-tag pos-'+(POS_COLOR[pos]||'other'),text);if(full)span.title=full;return span;}
-function appendGrammar(parent,labels){for(const x of labels||[])parent.append(grammarLabel(x.label,x.pos));}
+function appendGrammar(parent,labels){for(const x of labels||[])parent.append(grammarLabel(formatLatinPreview(x),x.pos));}
 function refGrammar(tags,node){
  if(!tags?.length)return null;
  const pos=tags.includes('participium')?'V.PTCP':tags.some(t=>['perfectum','praesens','infinitivus','imperativus','futurum','imperfectum','gerundium','gerundivum','supinum'].includes(t))?'V':node?.grammar?.[0]?.pos;
- return grammarLabel(tags.map(t=>REF_SHORT[t]||t).join(' · '),pos,gt(tags));
+ return grammarLabel(gt(tags),pos);
 }
 function featureLabel(features){
  if(!features?.length)return null;
- const first=features[0],text=featureShort(first)+(features.length>1?' · +'+(features.length-1):'');
+ const first=features[0],text=ft(first)+(features.length>1?' · +'+(features.length-1):'');
  return grammarLabel(text,first.split(';')[0],features.map(ft).join('\n'));
 }
 function scopedPreview(r){

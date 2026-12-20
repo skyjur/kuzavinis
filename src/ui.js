@@ -8,10 +8,7 @@ const engine=createSearch(data), keys=data.keys, aliasSet=new Set(data.aliases);
 const $input=$('query'), $results=$('results'), $pane=$('articlePane'), $article=$('article'), $workspace=$('workspace');
 const idMap=new Map(keys.map((k,i)=>[k,i]));
 const GROUPS={exact:'Tikslūs atitikmenys',reference:'Žodyno nuorodos',morphology:'Morfologiniai atitikmenys',chain:'Susiję per nuorodas',prefix:'Žodžio pradžia',fragment:'Žodžio dalis',fuzzy:'Panašios formos'};
-const LABEL={N:'daiktavardis',ADJ:'būdvardis',PROPN:'tikrinis vardas',V:'veiksmažodis','V.PTCP':'dalyvis','V.MSDR':'veiksmažodinis daiktavardis',NOM:'vardininkas',GEN:'kilmininkas',DAT:'naudininkas',ACC:'galininkas',ABL:'abliatyvas',VOC:'šauksmininkas',LOC:'vietininkas',SG:'vienaskaita',PL:'daugiskaita',MASC:'vyr. g.',FEM:'mot. g.',NEUT:'bev. g.',PRS:'esamasis l.',PST:'būtasis l.',FUT:'būsimasis l.',IND:'tiesioginė n.',SBJV:'tariamoji n.',IMP:'liepiamoji n.',ACT:'veikiamoji r.',PASS:'neveikiamoji r.',PRF:'atliktinis',IPFV:'neatliktinis',PFV:'atliktinis',NFIN:'neasmenuojama forma','1':'1 asm.','2':'2 asm.','3':'3 asm.'};
-const GRAM={participium:'dalyvis',perfectum:'atliktinis laikas',infinitivus:'bendratis',praesens:'esamasis laikas',accusativus:'galininkas',ablativus:'abliatyvas',dativus:'naudininkas',genetivus:'kilmininkas',comparativus:'aukštesnysis laipsnis',superlativus:'aukščiausiasis laipsnis',imperativus:'liepiamoji nuosaka',futurum:'būsimasis laikas',imperfectum:'neatliktinis būtasis laikas',nominativus:'vardininkas',vocativus:'šauksmininkas',gerundium:'gerundijus',gerundivum:'reikiamybės dalyvis',supinum:'supinas',pluralis:'daugiskaita',singularis:'vienaskaita',masculinum:'vyriškoji giminė',femininum:'moteriškoji giminė',neutrum:'bevardė giminė',passivum:'neveikiamoji rūšis'};
-const ft=f=>f.split(';').map(x=>x.split('+').map(y=>LABEL[y]||y).join(' / ')).join(' · ');
-const gt=tags=>(tags||[]).map(t=>GRAM[t]||t).join(' · ');
+const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 const mobile=()=>matchMedia('(max-width:820px)').matches;
@@ -236,7 +233,7 @@ function renderArticle(s){
     if(v.type==='chain')texts.push('Per '+keys[v.via]+' → '+k+(v.tags.length?' ('+gt(v.tags)+')':''));
    }
    if(texts.length)for(let text of [...new Set(texts)])block.append(el('div','analysis-text',text));
-   if(r.features.length){let f=el('div','analysis-features');for(let v of r.features){let t=el('span','tag',ft(v));t.title=v;f.append(t);}block.append(f);}
+   if(r.features.length){let f=el('div','analysis-features');for(let v of r.features){let t=el('span','tag',ft(v));t.title=ft(v);f.append(t);}block.append(f);}
   }
   reading.append(block);
  }

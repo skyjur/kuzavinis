@@ -1,0 +1,38 @@
+/** Latin grammatical presentation; no changes to source annotations or search data. */
+const LATIN_FEATURES={
+ N:'nomen substantivum',ADJ:'nomen adiectivum',PROPN:'nomen proprium',
+ V:'verbum','V.PTCP':'participium','V.MSDR':'gerundium',ADV:'adverbium',PRON:'pronomen',
+ ADP:'praepositio',CONJ:'coniunctio',INTJ:'interiectio',PART:'particula',NUM:'numerale',
+ NOM:'nominativus',GEN:'genetivus',DAT:'dativus',ACC:'accusativus',ABL:'ablativus',VOC:'vocativus',LOC:'locativus',
+ SG:'singularis',PL:'pluralis',MASC:'masculinum',FEM:'femininum',NEUT:'neutrum',
+ PRS:'praesens',PST:'praeteritum',FUT:'futurum',IND:'indicativus',SBJV:'coniunctivus',IMP:'imperativus',
+ ACT:'activum',PASS:'passivum',PRF:'perfectum',PFV:'perfectum',IPFV:'imperfectum',NFIN:'infinitivus',
+ '1':'persona prima','2':'persona secunda','3':'persona tertia'
+};
+// Labels stored in the canonical preview index are Lithuanian. Translate these
+// at render time, retaining a distinction between POS, gender and verb subtype.
+const LATIN_PREVIEW={
+ 'daiktav.':'nomen substantivum','būdv.':'nomen adiectivum','vyr. g.':'masculinum',
+ 'mot. g.':'femininum','bev. g.':'neutrum','tranz. veiksmaž.':'verbum transitivum',
+ 'intranz. veiksmaž.':'verbum intransitivum','dep. veiksmaž.':'verbum deponens',
+ 'veiksmaž.':'verbum','dalyv.':'participium','reikiamybės dalyv.':'gerundivum',
+ 'bendratis':'infinitivus','priev.':'adverbium','priel.':'praepositio','jungt.':'coniunctio',
+ 'įvard.':'pronomen','jaust.':'interiectio','dalelytė':'particula','skaitv.':'numerale'
+};
+export function formatLatinFeature(feature){
+ const parts=feature.split(';'),has=x=>parts.includes(x),skip=new Set();
+ const combinedTense=has('PST')?(has('PRF')?'plusquamperfectum':has('PFV')?'perfectum':has('IPFV')?'imperfectum':null):has('FUT')&&has('PRF')?'futurum exactum':null;
+ const tenseCode=has('PST')?'PST':'FUT';
+ if(combinedTense)for(const x of ['PRF','PFV','IPFV'])if(has(x))skip.add(x);
+ const nominal=has('V.PTCP')||has('V.MSDR')||has('NFIN');
+ if(nominal)skip.add('V');
+ if(has('V.MSDR')&&has('LGSPEC1'))skip.add('LGSPEC1');
+ return parts.filter(x=>!skip.has(x)).map(x=>{
+  if(x===tenseCode&&combinedTense)return combinedTense;
+  if(x==='V.MSDR'&&has('LGSPEC1'))return 'supinum';
+  if(x==='V.PTCP'&&has('PASS')&&has('FUT'))return 'gerundivum';
+  return x.split('+').map(y=>LATIN_FEATURES[y]||y).join(' / ');
+ }).join(' · ');
+}
+export const formatLatinReference=tags=>(tags||[]).join(' · ');
+export const formatLatinPreview=record=>LATIN_PREVIEW[record.label]||LATIN_FEATURES[record.pos]||record.label;
