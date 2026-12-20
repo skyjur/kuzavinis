@@ -1,0 +1,11 @@
+{
+  "name": "kuzavinis",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs",
+    "format:check": "prettier --check src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
