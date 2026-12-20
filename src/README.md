@@ -1,4 +1,4 @@
-# Kuzavinis v1c13 — dictionary-focused homepage
+# Kuzavinis v1c14 — dictionary-focused homepage
 
 The application version is set in `APP_VERSION` in `build_web.py`. The build inserts it into the homepage footer and service-worker shell cache; increment it for each new candidate. Dictionary data asset versions are independent.
 
