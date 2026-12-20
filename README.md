@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c41-shell-split — candidate, not an approved v1 release
+## Development status
+
+The current pre-1.0 version is defined in [VERSION](VERSION). A separate deterministic build identifier distinguishes application builds. Published PR previews display a development suffix (for example, `v0.1.0-dev.a7f3b2c1`).
 
 The application shell now uses separate, versioned JavaScript and stylesheet resources instead of embedding both in HTML. The service worker pre-caches the complete shell for offline use.
 
@@ -41,6 +43,12 @@ Homepage focused on the dictionary, illustrated PWA installation help, Latin gra
 Search input accepts text immediately, and search results become available as soon as the index is installed. While articles are downloading, the search UI shows a small loading indicator; opening a word shows its heading and a loading state. The article fills in automatically. Both assets are verified and cached separately; the service worker caches the HTML shell, matching CSS and JavaScript, and faculty logo. Subsequent visits can reuse the cache and work offline after an initial successful load if browser storage is retained. For manual local use, serve the deployment directory using `python -m http.server 8000 --directory docs` and open `http://localhost:8000/` (not a file:// URL).
 
 Build sources and canonical runtime data are in `src/`; automated tests are in `tests/`. The `docs/` folder contains only generated deployment files. The repository build is `python src/build_web.py`. See [engineering notes](src/README.md) for reproduction. v1c2, v1c3 and v1c4 remain available in Git history. v1c4 adopts the burgundy/grey [VU visual identity palette](https://www.vu.lt/en/vu-brand-style-guidelines), with the original Lithuanian Faculty of Philology logo on the welcome screen, linked to the original dictionary page. The logo is from the [official FLF style guide](https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga) ([RGB PDF](https://www.flf.vu.lt/dokumentai/_dokumentai/FLF.pdf)), converted to SVG without redrawing or recoloring; its presence identifies the dictionary source, not institutional endorsement. The data assets are unchanged from v1c3, so existing data caches can be reused.
+
+## Versioning
+
+The root `VERSION` file is the only manually maintained application version. Use Semantic Versioning (`MAJOR.MINOR.PATCH`, without a `v` prefix) for planned releases; development refactors do not require a version bump. Create a corresponding Git tag only when releasing a version deliberately.
+
+The build computes a deterministic source fingerprint and writes `docs/build-info.json`. Main displays the release label (for example, `v0.1.0`); the Pages publication workflow adds a `-dev.<short-build-id>` suffix to deployed PR previews. The same source checkout always builds identical files regardless of branch, commit or time. The PWA shell cache includes the full build ID, so application updates invalidate it even when the release number stays the same. Dictionary asset hashes and storage are independent.
 
 ## Developer formatting
 

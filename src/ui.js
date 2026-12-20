@@ -329,7 +329,7 @@ function renderArticle(s){
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','__APP_VERSION__'));
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version',APP_VERSION));
   source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }

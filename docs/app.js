@@ -1,3 +1,4 @@
+const APP_VERSION = "v0.1.0";
 /** Kuzavinis search engine; no DOM, network, or external dependencies. */
 
 const MAX_QUERY_LENGTH = 128;
@@ -1231,7 +1232,7 @@ function renderArticle(s){
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c41-shell-split'));
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version',APP_VERSION));
   source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
