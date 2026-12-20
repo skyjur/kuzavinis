@@ -68,13 +68,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PAGE_URL: ${{ steps.deploy.outputs.page_url }}
         run: |
-          while IFS= "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: ${PAGE_URL%/}/pr-$number/ (commit $sha)" --edit-last --create-if-none
-          done < "$RUNNER_TEMP/previews.tsv"
-\t' read -r number sha; do
+          while IFS=$'\t' read -r number sha; do
             url="${PAGE_URL%/}/pr-$number/"
+            if [[ ! -f "_site/pr-$number/index.html" ]]; then continue; fi
             conclusion=failure
-            if [[ -f "_site/pr-$number/index.html" ]] && curl --retry 5 --retry-all-errors --fail --silent --show-error "$url" -o "$RUNNER_TEMP/preview.html" && cmp -s "$RUNNER_TEMP/preview.html" "_site/pr-$number/index.html"; then conclusion=success; fi
+            if curl --retry 5 --retry-all-errors --fail --silent --show-error "$url" -o "$RUNNER_TEMP/preview.html" && cmp -s "$RUNNER_TEMP/preview.html" "_site/pr-$number/index.html"; then conclusion=success; fi
             gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" -f name="Preview deployment" -f head_sha="$sha" -f status=completed -f conclusion="$conclusion" -f details_url="$url"
             [[ "$conclusion" == success ]] || continue
-            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: ${PAGE_URL%/}/pr-$number/ (commit `$sha`)" --edit-last --create-if-none
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: $url (commit $sha)" --edit-last --create-if-none
           done < "$RUNNER_TEMP/previews.tsv"
