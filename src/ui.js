@@ -216,7 +216,7 @@ function renderArticle(s){
   const source=el('div','bio-source','Biografija: ');
   const vu=el('a','','VU');vu.href='https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007';vu.target='_blank';vu.rel='noopener noreferrer';
   const vle=el('a','','VLE');vle.href='https://www.vle.lt/straipsnis/kazimieras-kuzavinis/';vle.target='_blank';vle.rel='noopener noreferrer';
-  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('Įdiegti programėlę','welcome-install',requestPwaInstall),button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
+  source.append(vu,document.createTextNode(' · '),vle);const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(source,install,button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading'),bar=el('div','entry-top');

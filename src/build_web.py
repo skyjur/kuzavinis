@@ -24,7 +24,7 @@ else:
  assets=json.loads(read('asset-manifest.json'))
  data=validated_asset(assets['index']);articles=validated_asset(assets['dictionary']);assert len(articles)==len(data['keys'])==assets['entryCount']==34119
 for info in (assets['index'],assets['dictionary']):shutil.copyfile(P/info['path'],OUT/info['path'])
-code='\n'.join(re.sub(r'^export\s+','',read(n),flags=re.M) for n in ('search.mjs','navigation.mjs'))+'\n'+read('ui.js').replace('__RESULT_PREVIEW__',read('result-preview.js'))+'\n'+read('loader.js').replace('__ASSETS__',json.dumps(assets,separators=(',',':')))
+code='\n'.join(re.sub(r'^export\s+','',read(n),flags=re.M) for n in ('search.mjs','navigation.mjs'))+'\n'+read('pwa-install.js')+'\n'+read('ui.js').replace('__RESULT_PREVIEW__',read('result-preview.js'))+'\n'+read('loader.js').replace('__ASSETS__',json.dumps(assets,separators=(',',':')))
 assert '</script' not in code.lower()
 (OUT/'index.html').write_text(read('template.html').replace('__MIT_LICENSE__',html.escape((R/'LICENSE').read_text(encoding='utf-8'))).replace('__CODE__',code),encoding='utf-8')
 shutil.copyfile(R/'LICENSE',OUT/'LICENSE')
