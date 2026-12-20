@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c19 — candidate, not an approved v1 release
+## v1c20 — candidate, not an approved v1 release
+
+Reference-only articles now expand subsequent reference-only targets inline, with cycle and duplicate protection.
 
 Compact search hides redundant unambiguous redirect results while retaining independent morphological matches. Result badges are removed.
 

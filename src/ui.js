@@ -307,29 +307,34 @@ function renderArticle(s){
  const links=engine.links(id),inlineTargets=new Set();
  if(dictionaryState==='ready'){
   const body=el('div','article-body primary-article');body.append(safeArticle(id));reading.append(body);
-  // Only short reference entries expand their direct, documented targets.
-  // Keep the original article and each target intact; never recurse or duplicate.
-  if(engine.isAlias(id)){
+  // Expand reference-only articles in reading order, once per target.
+  // Stop at substantive articles and prevent cycles.
+  const visited=new Set([id]);
+  function expandReferences(source){
+   if(!engine.isAlias(source))return;
    const targets=new Map();
-   for(const link of links){
+   for(const link of engine.links(source)){
     const target=link[0];
-    if(target===id||typeof data.articles[target]!=='string')continue;
+    if(visited.has(target)||typeof data.articles[target]!=='string')continue;
     if(!targets.has(target))targets.set(target,new Set());
     if(link[4])targets.get(target).add(link[4]);
    }
    for(const [target,senses] of targets){
+    if(visited.has(target))continue;
+    visited.add(target);
     const section=el('section','article-body inline-reference');
     section.dataset.referenceTarget=String(target);
     section.setAttribute('aria-label','Žodyno nuoroda: '+keys[target]);
     section.append(safeArticle(target));
-    // When the source specifies a numbered homograph, mark its original heading.
     for(const b of section.querySelectorAll('b')){
      const match=/^\s*(\d+)\.\s*\p{L}/u.exec(b.textContent);
      if(match&&senses.has(Number(match[1])))b.classList.add('referenced-sense');
     }
     reading.append(section);inlineTargets.add(target);
+    expandReferences(target);
    }
   }
+  expandReferences(id);
  }else{
   const waiting=el('div','article-wait');waiting.setAttribute('role','status');
   if(dictionaryState==='loading'){waiting.append(el('span','data-spinner'),el('span','','Įkeliamas žodyno straipsnis…'));}
