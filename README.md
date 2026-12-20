@@ -1,8 +1,10 @@
-# Kuzavinis
+# KuzavinisDict
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c6 — candidate, not an approved v1 release
+## v1c7 — candidate, not an approved v1 release
+
+Renamed the application and project to KuzavinisDict. The existing GitHub repository, public URL, and PWA storage identifiers are retained for continuity.
 
 Homepage focused on the dictionary, illustrated PWA installation help, Latin grammar labels, direct reference articles, and simplified search results.
 
@@ -24,7 +26,7 @@ Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported 
 
 ## Licence and attribution
 
-The original ZodynasApp software code and original software documentation were developed with AI assistance and are released under the [MIT License](LICENSE), © 2026 ZodynasApp contributors, to the extent that the contributors hold applicable rights. This licence does not apply to the dictionary content, UniMorph data or derived data, VU/FLF logo or other third-party rights. The full MIT text and separate rights notices are available offline in the welcome-screen copyright and licensing dialog.
+The original KuzavinisDict software code and original software documentation were developed with AI assistance and are released under the [MIT License](LICENSE), © 2026 KuzavinisDict contributors, to the extent that the contributors hold applicable rights. This licence does not apply to the dictionary content, UniMorph data or derived data, VU/FLF logo or other third-party rights. The full MIT text and separate rights notices are available offline in the welcome-screen copyright and licensing dialog.
 
 - **Kazimieras Kuzavinis**, *Lotynų–lietuvių kalbų žodynas* (2nd edition, 2007). Digital edition: © Vilniaus universitetas, 2009–2011. [Original VU dictionary page](https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas). The original rights notice remains in the application. This is an independent student project; it is not an official VU website.
 - **UniMorph Latin** ([unimorph/lat](https://github.com/unimorph/lat)), sourced from English Wiktionary. Contributors: Kyle Gorman, Arya McCarthy, Ryan Cotterell, Khuyagbaatar Batsuren. The UniMorph data and derived UniMorph analyses/index mappings are available under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The app filters and aligns morphology with dictionary entries; automatic analyses can contain errors.

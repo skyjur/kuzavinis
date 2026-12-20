@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Kuzavinis – lotynų–lietuvių kalbų žodynas",
-  "short_name": "Kuzavinis",
+  "name": "KuzavinisDict – lotynų–lietuvių kalbų žodynas",
+  "short_name": "KuzavinisDict",
   "description": "Neoficiali Kazimiero Kuzavinio lotynų–lietuvių kalbų žodyno programėlė.",
   "lang": "lt",
   "start_url": "./",

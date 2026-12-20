@@ -1,4 +1,4 @@
-/** ZodynasApp search engine; no DOM, network, or external dependencies. */
+/** KuzavinisDict search engine; no DOM, network, or external dependencies. */
 export const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
 export const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
