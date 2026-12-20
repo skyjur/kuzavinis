@@ -1,11 +1,13 @@
 // The two versioned data resources are stored by the application after validation.
-// This worker only handles the small HTML shell so offline reload is possible.
-const SHELL_CACHE='kuzavinis-shell-v1c3';
+// This worker only handles the small HTML shell and faculty logo so offline reload is possible.
+const SHELL_CACHE='kuzavinis-shell-v1c4';
 const SHELL_URL=new URL('./index.html',self.location.href).href;
+const LOGO_URL=new URL('./assets/flf-logo.svg',self.location.href).href;
 const ROOT_URL=new URL('./',self.location.href).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(SHELL_CACHE);
  await cache.add(new Request(SHELL_URL,{cache:'reload'}));
+ await cache.add(new Request(LOGO_URL,{cache:'reload'}));
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -14,7 +16,11 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{
- if(event.request.mode!=='navigate'||event.request.method!=='GET')return;
+ if(event.request.method!=='GET')return;
+ if(event.request.url===LOGO_URL){
+  event.respondWith((async()=>{try{const cache=await caches.open(SHELL_CACHE);const cached=await cache.match(LOGO_URL);if(cached)return cached;}catch{}return fetch(event.request);})());return;
+ }
+ if(event.request.mode!=='navigate')return;
  const u=new URL(event.request.url);u.search='';u.hash='';if(u.href!==ROOT_URL&&u.href!==SHELL_URL)return;
  event.respondWith((async()=>{
   let cache=null;try{cache=await caches.open(SHELL_CACHE);}catch{}

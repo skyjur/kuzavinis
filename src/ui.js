@@ -211,11 +211,12 @@ function renderArticle(s){
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
+  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Žodyno skaitmeninio leidimo šaltinis';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);inner.append(faculty);
   inner.append(el('h1','','Kazimieras Kuzavinis'),el('div','welcome-dates','1927–2006'),el('div','welcome-subtitle','Lotynų–lietuvių kalbų žodynas'),el('p','','Lietuvių kalbininkas, klasikinę filologiją baigęs Vilniaus universitete 1952 m. Dėstė Vilniaus pedagoginiame universitete. Jo lotynų–lietuvių kalbų žodynas pirmą kartą išleistas 1996 m., antrą – 2007 m.'));
   const source=el('div','bio-source','Biografija: ');
   const vu=el('a','','VU');vu.href='https://www.thesaurus.flf.vu.lt/tezauras/pagalba/kuzavinis_2007';vu.target='_blank';vu.rel='noopener noreferrer';
   const vle=el('a','','VLE');vle.href='https://www.vle.lt/straipsnis/kazimieras-kuzavinis/';vle.target='_blank';vle.rel='noopener noreferrer';
-  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('Apie žodyną ir šaltinius','welcome-about',()=>$('aboutDialog').showModal()));
+  source.append(vu,document.createTextNode(' · '),vle);inner.append(source,button('Apie žodyną ir šaltinius','welcome-about',()=>$('aboutDialog').showModal()),el('div','student-credit','Neoficiali VU studento programėlė'));
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading'),bar=el('div','entry-top');
