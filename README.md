@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c39-search-format — candidate, not an approved v1 release
+## v1c40-search-refactor — candidate, not an approved v1 release
+
+The search engine now separates index construction, match collection, reference expansion, ranking and result summarization into named functions. Its public API, search behavior and dictionary data are unchanged.
 
 Search engine and search tests are formatted consistently with Prettier; no search behaviour changes.
 

@@ -209,7 +209,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c39-search-format</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m.</div><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="student-credit">Neoficiali VU studento programėlė · <span class="project-name">Kuzavinis</span> · <span class="welcome-version">v1c40-search-refactor</span></div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button></div></div></div></div></main>
 </div>
 
 </div>
@@ -247,22 +247,9 @@ third-party content or rights. See README.md for separate attributions.
 <noscript>Norint naudotis žodynu, reikia įjungti JavaScript.</noscript>
 <script>
 /** Kuzavinis search engine; no DOM, network, or external dependencies. */
-const norm = (s) =>
-  String(s)
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/æ/g, 'ae')
-    .replace(/œ/g, 'oe')
-    .replace(/ji/g, 'i')
-    .replace(/j/g, 'i')
-    .replace(/\s+/gu, ' ');
-const cleanQuery = (s) =>
-  String(s)
-    .trim()
-    .replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu, '') || String(s).trim();
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+const MAX_QUERY_LENGTH = 128;
+const MIN_FRAGMENT_LENGTH = 3;
 const RANK = {
   exact: 0,
   reference: 1,
@@ -272,204 +259,428 @@ const RANK = {
   fragment: 5,
   partialReference: 6,
 };
-function createSearch(data) {
-  const { keys, forms, features, refs, aliases } = data;
-  const aliasSet = new Set(aliases),
-    byNorm = new Map(),
-    idByKey = new Map(keys.map((k, i) => [k, i]));
-  for (let i = 0; i < keys.length; i++) {
-    const n = norm(keys[i]);
-    if (!byNorm.has(n)) byNorm.set(n, []);
-    byNorm.get(n).push(i);
+
+function norm(value) {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/æ/g, 'ae')
+    .replace(/œ/g, 'oe')
+    .replace(/ji/g, 'i')
+    .replace(/j/g, 'i')
+    .replace(/\s+/gu, ' ');
+}
+
+function cleanQuery(value) {
+  const trimmed = String(value).trim();
+  return trimmed.replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu, '') || trimmed;
+}
+
+function compareSearchKeys(left, right) {
+  if (left < right) {
+    return -1;
   }
-  const heads = [...byNorm.keys()].sort(compare);
-  const lower = (arr, s) => {
-    let l = 0,
-      r = arr.length;
-    while (l < r) {
-      let m = (l + r) >> 1;
-      if (arr[m] < s) l = m + 1;
-      else r = m;
+  if (left > right) {
+    return 1;
+  }
+  return 0;
+}
+
+/** Find the first sorted headword that is not less than the query. */
+function findPrefixStart(headwords, query) {
+  let start = 0;
+  let end = headwords.length;
+
+  while (start < end) {
+    const middle = (start + end) >> 1;
+    if (headwords[middle] < query) {
+      start = middle + 1;
+    } else {
+      end = middle;
     }
-    return l;
+  }
+
+  return start;
+}
+
+function buildSearchIndex(data) {
+  const { keys, forms, features, refs, aliases } = data;
+  const idsByNormalizedKey = new Map();
+  const idByKey = new Map(keys.map((key, id) => [key, id]));
+
+  for (let id = 0; id < keys.length; id++) {
+    const normalizedKey = norm(keys[id]);
+    if (!idsByNormalizedKey.has(normalizedKey)) {
+      idsByNormalizedKey.set(normalizedKey, []);
+    }
+    idsByNormalizedKey.get(normalizedKey).push(id);
+  }
+
+  return {
+    keys,
+    forms,
+    features,
+    refs,
+    aliasIds: new Set(aliases),
+    idsByNormalizedKey,
+    idByKey,
+    headwords: [...idsByNormalizedKey.keys()].sort(compareSearchKeys),
   };
-  const links = (id) => refs[id] || [];
-  const lookupRef = (target) => idByKey.get(target) ?? byNorm.get(norm(target))?.[0] ?? null;
-  function search(input, { limit = 50, compact = false, allowedIds = null } = {}) {
-    const raw = cleanQuery(input),
-      q = norm(raw);
-    if (!q || q.length > 128)
-      return { query: raw, normalized: q, results: [], counts: {}, total: 0, truncated: false };
-    const found = new Map();
-    function add(id, kind, reason = {}, flags = 0, featureIds = []) {
-      if (!Number.isInteger(id) || id < 0 || id >= keys.length) return;
-      let r = found.get(id);
-      if (!r) {
-        r = {
-          id,
-          key: keys[id],
-          kind,
-          flags: 0,
-          features: [],
-          reasons: [],
-          alias: aliasSet.has(id),
-        };
-        found.set(id, r);
-      }
-      if (RANK[kind] < RANK[r.kind]) r.kind = kind;
-      r.flags |= flags;
-      for (const f of featureIds) {
-        const v = features[f];
-        if (v && !r.features.includes(v)) r.features.push(v);
-      }
-      if (reason.type && !r.reasons.some((x) => JSON.stringify(x) === JSON.stringify(reason)))
-        r.reasons.push(reason);
-      return r;
+}
+
+// Canonical reference tuples: [targetId, grammar, tags, display, sense, context].
+function getSearchLinks(index, id) {
+  return index.refs[id] || [];
+}
+
+/**
+ * Collect evidence by original article ID. A stronger kind replaces a weaker
+ * kind, but all distinct reasons, flags and morphological features are kept.
+ */
+function addSearchMatch(index, matches, id, kind, reason, flags = 0, featureIds = []) {
+  if (!Number.isInteger(id) || id < 0 || id >= index.keys.length) {
+    return;
+  }
+
+  let match = matches.get(id);
+  if (!match) {
+    match = {
+      id,
+      key: index.keys[id],
+      kind,
+      flags: 0,
+      features: [],
+      reasons: [],
+      alias: index.aliasIds.has(id),
+    };
+    matches.set(id, match);
+  }
+
+  if (RANK[kind] < RANK[match.kind]) {
+    match.kind = kind;
+  }
+  match.flags |= flags;
+
+  for (const featureId of featureIds) {
+    const feature = index.features[featureId];
+    if (feature && !match.features.includes(feature)) {
+      match.features.push(feature);
     }
-    const exact = byNorm.get(q) || [];
-    for (const id of exact) add(id, 'exact', { type: 'headword', rawExact: keys[id] === raw });
-    const direct = forms[q] || [];
-    for (const [id, flags, ...fids] of direct)
-      add(id, 'morphology', { type: 'form', matched: q }, flags, fids);
-    // All original grammatical links from exact matches; non-grammatical links
-    // are search candidates only from reference-only entries.
-    for (const src of exact) {
-      for (const l of links(src)) {
-        const [target, grammar, tags, display, sense, context] = l;
-        if (grammar || aliasSet.has(src))
-          add(target, 'reference', {
-            type: 'reference',
-            from: src,
-            grammar: !!grammar,
-            tags,
-            display,
-            sense,
-            context,
-          });
-      }
-    }
-    // Controlled multi-hop traversal. Never flatten ambiguous redirects. For a
-    // participle, follow only if the independent aligned UniMorph analysis
-    // explicitly says V.PTCP and the original source has one participial target.
-    for (const r of [...found.values()]) {
-      const src = r.id;
-      const incoming = r.reasons.filter((x) => x.type === 'reference');
-      if (incoming.some((x) => x.sense)) continue;
-      const own = links(src);
-      const pt = own.filter((l) => l[1] && l[2].includes('participium') && !l[4]);
-      let next = [];
-      if (aliasSet.has(src) && new Set(own.map((l) => l[0])).size === 1 && own.every((l) => !l[4]))
-        next = own;
-      else if (
-        r.features.some((f) => f.startsWith('V.PTCP;')) &&
-        new Set(pt.map((l) => l[0])).size === 1
-      )
-        next = pt;
-      for (const l of next) {
-        if (l[0] === src || incoming.some((x) => x.from === l[0])) continue;
-        add(l[0], 'chain', {
-          type: 'chain',
-          via: src,
-          grammar: !!l[1],
-          tags: l[2],
-          display: l[3],
-          sense: l[4],
-          context: l[5],
+  }
+
+  if (
+    reason.type &&
+    !match.reasons.some((existing) => JSON.stringify(existing) === JSON.stringify(reason))
+  ) {
+    match.reasons.push(reason);
+  }
+}
+
+function collectDirectMatches(index, matches, rawQuery, normalizedQuery, exactIds) {
+  for (const id of exactIds) {
+    addSearchMatch(index, matches, id, 'exact', {
+      type: 'headword',
+      rawExact: index.keys[id] === rawQuery,
+    });
+  }
+
+  for (const [id, flags, ...featureIds] of index.forms[normalizedQuery] || []) {
+    addSearchMatch(
+      index,
+      matches,
+      id,
+      'morphology',
+      { type: 'form', matched: normalizedQuery },
+      flags,
+      featureIds,
+    );
+  }
+}
+
+function collectOriginalReferences(index, matches, exactIds) {
+  for (const sourceId of exactIds) {
+    for (const link of getSearchLinks(index, sourceId)) {
+      const [targetId, grammar, tags, display, sense, context] = link;
+
+      // Lexical links are search candidates only from reference-only entries.
+      if (grammar || index.aliasIds.has(sourceId)) {
+        addSearchMatch(index, matches, targetId, 'reference', {
+          type: 'reference',
+          from: sourceId,
+          grammar: !!grammar,
+          tags,
+          display,
+          sense,
+          context,
         });
       }
     }
-    // Prefix and substring search apply to headwords, not the huge inflection
-    // vocabulary. Exact/morphological results always remain ahead of these.
-    for (let i = lower(heads, q); i < heads.length && heads[i].startsWith(q); i++) {
-      const h = heads[i];
-      if (h === q) continue;
-      for (const id of byNorm.get(h)) add(id, 'prefix', { type: 'prefix', matched: h });
-    }
-    if (q.length >= 3)
-      for (const h of heads) {
-        if (h !== q && !h.startsWith(q) && h.includes(q))
-          for (const id of byNorm.get(h)) add(id, 'fragment', { type: 'fragment', matched: h });
-      }
-    // Expand explicit grammatical links of partial headword matches once.
-    // Never promote partial evidence above direct results, follow lexical links,
-    // or recursively expand another target. Short queries remain unchanged.
-    if (q.length >= 3) {
-      const partial = [...found.values()].filter(
-        (r) => r.kind === 'prefix' || r.kind === 'fragment',
-      );
-      const directIds = new Set(found.keys());
-      for (const r of partial)
-        for (const l of links(r.id)) {
-          const [target, grammar, tags, display, sense, context] = l;
-          if (!grammar || !tags?.length || target === r.id || directIds.has(target)) continue;
-          add(target, 'partialReference', {
-            type: 'partialReference',
-            from: r.id,
-            matchKind: r.kind,
-            grammar: true,
-            tags,
-            display,
-            sense,
-            context,
-          });
-        }
-    }
-    const collator = new Intl.Collator('lt', { sensitivity: 'base' });
-    const evidence = (r) => (r.flags === 3 ? 0 : r.flags === 2 ? 1 : r.flags === 1 ? 2 : 3);
-    const all = [...found.values()]
-      .filter((r) => !allowedIds || allowedIds.has(r.id))
-      .sort(
-        (a, b) =>
-          RANK[a.kind] - RANK[b.kind] ||
-          (a.kind === 'exact' ? Number(b.key === raw) - Number(a.key === raw) : 0) ||
-          (a.kind === 'morphology' ? evidence(a) - evidence(b) : 0) ||
-          collator.compare(a.key, b.key) ||
-          compare(a.key, b.key),
-      );
-    // Compact presentation: suppress only reference-derived rows reachable
-    // through an earlier unambiguous redirect; retain independent matches.
-    if (compact) {
-      const hidden = new Set();
-      for (const r of all) {
-        if (hidden.has(r.id)) continue;
-        let id = r.id;
-        const seen = new Set([id]);
-        while (aliasSet.has(id)) {
-          const own = links(id);
-          if (!own.length || own.some((l) => l[4]) || new Set(own.map((l) => l[0])).size !== 1)
-            break;
-          const target = own[0][0];
-          if (seen.has(target)) break;
-          seen.add(target);
-          const candidate = found.get(target);
-          if (!candidate || RANK[candidate.kind] < RANK[r.kind]) break;
-          if (
-            ['reference', 'chain', 'partialReference'].includes(candidate.kind) &&
-            !candidate.reasons.some((x) => x.type === 'form' || x.type === 'headword')
-          )
-            hidden.add(target);
-          id = target;
-        }
-      }
-      for (let i = all.length - 1; i >= 0; i--) if (hidden.has(all[i].id)) all.splice(i, 1);
-    }
-    const counts = {};
-    for (const r of all) counts[r.kind] = (counts[r.kind] || 0) + 1;
-    return {
-      query: raw,
-      normalized: q,
-      results: all.slice(0, limit),
-      counts,
-      total: all.length,
-      truncated: all.length > limit,
-    };
   }
+}
+
+function hasSingleReferenceTarget(links) {
+  return new Set(links.map(([targetId]) => targetId)).size === 1;
+}
+
+function selectChainLinks(index, match) {
+  const links = getSearchLinks(index, match.id);
+  if (
+    index.aliasIds.has(match.id) &&
+    hasSingleReferenceTarget(links) &&
+    links.every(([, , , , sense]) => !sense)
+  ) {
+    return links;
+  }
+
+  // Follow a participle only when the independent morphology analysis agrees
+  // and the original source points to a single, unambiguous participial target.
+  const participialLinks = links.filter(
+    ([, grammar, tags, , sense]) => grammar && tags.includes('participium') && !sense,
+  );
+  const isParticiple = match.features.some((feature) => feature.startsWith('V.PTCP;'));
+  if (isParticiple && hasSingleReferenceTarget(participialLinks)) {
+    return participialLinks;
+  }
+
+  return [];
+}
+
+function collectReferenceChains(index, matches) {
+  // Snapshot the initial matches: targets added here must not trigger recursion.
+  for (const match of [...matches.values()]) {
+    const incoming = match.reasons.filter((reason) => reason.type === 'reference');
+    if (incoming.some((reason) => reason.sense)) {
+      continue;
+    }
+
+    for (const link of selectChainLinks(index, match)) {
+      const [targetId, grammar, tags, display, sense, context] = link;
+      if (targetId === match.id || incoming.some((reason) => reason.from === targetId)) {
+        continue;
+      }
+
+      addSearchMatch(index, matches, targetId, 'chain', {
+        type: 'chain',
+        via: match.id,
+        grammar: !!grammar,
+        tags,
+        display,
+        sense,
+        context,
+      });
+    }
+  }
+}
+
+function collectPrefixMatches(index, matches, query) {
+  const { headwords, idsByNormalizedKey } = index;
+  const start = findPrefixStart(headwords, query);
+
+  for (let position = start; position < headwords.length; position++) {
+    const headword = headwords[position];
+    if (!headword.startsWith(query)) {
+      break;
+    }
+    if (headword === query) {
+      continue;
+    }
+    for (const id of idsByNormalizedKey.get(headword)) {
+      addSearchMatch(index, matches, id, 'prefix', { type: 'prefix', matched: headword });
+    }
+  }
+}
+
+function collectFragmentMatches(index, matches, query) {
+  for (const headword of index.headwords) {
+    if (headword === query || headword.startsWith(query) || !headword.includes(query)) {
+      continue;
+    }
+    for (const id of index.idsByNormalizedKey.get(headword)) {
+      addSearchMatch(index, matches, id, 'fragment', { type: 'fragment', matched: headword });
+    }
+  }
+}
+
+function collectPartialReferences(index, matches) {
+  // Expand original grammar links once, without overriding existing evidence.
+  const partialMatches = [...matches.values()].filter(
+    (match) => match.kind === 'prefix' || match.kind === 'fragment',
+  );
+  const existingIds = new Set(matches.keys());
+
+  for (const match of partialMatches) {
+    for (const link of getSearchLinks(index, match.id)) {
+      const [targetId, grammar, tags, display, sense, context] = link;
+      if (!grammar || !tags?.length || targetId === match.id || existingIds.has(targetId)) {
+        continue;
+      }
+
+      addSearchMatch(index, matches, targetId, 'partialReference', {
+        type: 'partialReference',
+        from: match.id,
+        matchKind: match.kind,
+        grammar: true,
+        tags,
+        display,
+        sense,
+        context,
+      });
+    }
+  }
+}
+
+function morphologyEvidenceRank(match) {
+  // Evidence from both sources is preferred, then UniMorph, then headings.
+  switch (match.flags) {
+    case 3:
+      return 0;
+    case 2:
+      return 1;
+    case 1:
+      return 2;
+    default:
+      return 3;
+  }
+}
+
+function sortSearchMatches(matches, rawQuery, allowedIds) {
+  const collator = new Intl.Collator('lt', { sensitivity: 'base' });
+  const visibleMatches = [...matches.values()].filter(
+    (match) => !allowedIds || allowedIds.has(match.id),
+  );
+
+  return visibleMatches.sort((left, right) => {
+    const rankDifference = RANK[left.kind] - RANK[right.kind];
+    if (rankDifference !== 0) {
+      return rankDifference;
+    }
+
+    if (left.kind === 'exact') {
+      const exactDifference = Number(right.key === rawQuery) - Number(left.key === rawQuery);
+      if (exactDifference !== 0) {
+        return exactDifference;
+      }
+    }
+
+    if (left.kind === 'morphology') {
+      const evidenceDifference = morphologyEvidenceRank(left) - morphologyEvidenceRank(right);
+      if (evidenceDifference !== 0) {
+        return evidenceDifference;
+      }
+    }
+
+    return collator.compare(left.key, right.key) || compareSearchKeys(left.key, right.key);
+  });
+}
+
+function isReferenceOnlyMatch(match) {
+  return (
+    ['reference', 'chain', 'partialReference'].includes(match.kind) &&
+    !match.reasons.some((reason) => reason.type === 'form' || reason.type === 'headword')
+  );
+}
+
+/** Hide only redundant unambiguous redirects, never independent evidence. */
+function compactSearchMatches(index, matches, sortedMatches) {
+  const hiddenIds = new Set();
+
+  for (const match of sortedMatches) {
+    if (hiddenIds.has(match.id)) {
+      continue;
+    }
+
+    let id = match.id;
+    const visited = new Set([id]);
+
+    while (index.aliasIds.has(id)) {
+      const links = getSearchLinks(index, id);
+      if (!hasSingleReferenceTarget(links) || links.some(([, , , , sense]) => sense)) {
+        break;
+      }
+
+      const targetId = links[0][0];
+      if (visited.has(targetId)) {
+        break;
+      }
+      visited.add(targetId);
+
+      const candidate = matches.get(targetId);
+      if (!candidate || RANK[candidate.kind] < RANK[match.kind]) {
+        break;
+      }
+      if (isReferenceOnlyMatch(candidate)) {
+        hiddenIds.add(targetId);
+      }
+
+      id = targetId;
+    }
+  }
+
+  return sortedMatches.filter((match) => !hiddenIds.has(match.id));
+}
+
+function summarizeSearchMatches(rawQuery, normalizedQuery, matches, limit) {
+  const counts = {};
+  for (const match of matches) {
+    counts[match.kind] = (counts[match.kind] || 0) + 1;
+  }
+
   return {
-    search,
-    lookupRef,
-    links,
-    isAlias: (id) => aliasSet.has(id),
-    keys,
+    query: rawQuery,
+    normalized: normalizedQuery,
+    results: matches.slice(0, limit),
+    counts,
+    total: matches.length,
+    truncated: matches.length > limit,
+  };
+}
+
+function searchDictionaryIndex(
+  index,
+  input,
+  { limit = 50, compact = false, allowedIds = null } = {},
+) {
+  const rawQuery = cleanQuery(input);
+  const normalizedQuery = norm(rawQuery);
+
+  if (!normalizedQuery || normalizedQuery.length > MAX_QUERY_LENGTH) {
+    return summarizeSearchMatches(rawQuery, normalizedQuery, [], 0);
+  }
+
+  const matches = new Map();
+  const exactIds = index.idsByNormalizedKey.get(normalizedQuery) || [];
+
+  collectDirectMatches(index, matches, rawQuery, normalizedQuery, exactIds);
+  collectOriginalReferences(index, matches, exactIds);
+  collectReferenceChains(index, matches);
+  collectPrefixMatches(index, matches, normalizedQuery);
+
+  if (normalizedQuery.length >= MIN_FRAGMENT_LENGTH) {
+    collectFragmentMatches(index, matches, normalizedQuery);
+    collectPartialReferences(index, matches);
+  }
+
+  let sortedMatches = sortSearchMatches(matches, rawQuery, allowedIds);
+  if (compact) {
+    sortedMatches = compactSearchMatches(index, matches, sortedMatches);
+  }
+
+  return summarizeSearchMatches(rawQuery, normalizedQuery, sortedMatches, limit);
+}
+
+/** Prepare an index once and expose the existing search and reference API. */
+function createSearch(data) {
+  const index = buildSearchIndex(data);
+
+  return {
+    search: (input, options) => searchDictionaryIndex(index, input, options),
+    lookupRef: (target) =>
+      index.idByKey.get(target) ?? index.idsByNormalizedKey.get(norm(target))?.[0] ?? null,
+    links: (id) => getSearchLinks(index, id),
+    isAlias: (id) => index.aliasIds.has(id),
+    keys: data.keys,
     articles: data.articles,
   };
 }
@@ -1268,7 +1479,7 @@ function renderArticle(s){
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
   const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c39-search-format'));
+  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','v1c40-search-refactor'));
   source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
