@@ -1,16 +1,20 @@
 # Kuzavinis
 
-ZodynasApp is a responsive Latin–Lithuanian dictionary application with headword search, inflected-form lookup, dictionary reference navigation, and desktop/mobile layouts.
+Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## Candidate v1c2
+## v1c3 — candidate, not an approved v1 release
 
-The current development candidate is v1c2, not the approved v1 release. `index.html` loads the original self-contained HTML from losslessly compressed assets in `data/`. The loader checks SHA-256 integrity before opening the original HTML. The original interface and dictionary data are unchanged.
+[Open the application](https://skyjur.github.io/kuzavinis/) when GitHub Pages is enabled. The HTML is a small standalone **application shell**; data is fetched independently, in this order:
 
-The hosted candidate requires a modern browser with gzip DecompressionStream and Web Crypto support; a new online visit requires network access. The original standalone HTML can be reconstructed for offline use:
+| Resource | Compressed download | Purpose |
+| --- | ---: | --- |
+| `index.html` | about 69 KB uncompressed | UI, search engine, browser-native gzip loader |
+| `data/search-index-*.json.gz` | 1.83 MB | headwords, forms, grammar, reference paths and result previews |
+| `data/dictionary-*.json.gz` | 2.29 MB | full 34,119 original articles |
 
-```sh
-cat data/v1c2-*.bin | gzip -d > ZodynasApp-v1c2.html
-```
+Search input accepts text immediately, and search results become available as soon as the index is installed. While articles are downloading, the search UI shows a small loading indicator; opening a word shows its heading and a loading state. The article fills in automatically. Both assets are verified and cached separately; the service worker caches the HTML shell. Subsequent visits can reuse the cache and work offline after an initial successful load if browser storage is retained. For manual local use, serve this repository directory using `python -m http.server 8000` and open `http://localhost:8000/` (not a file:// URL).
+
+Build sources and test cases are in `src/`. See [engineering notes](src/README.md) for reproduction. v1c2 remains available in Git history.
 
 ## Attribution
 

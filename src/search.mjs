@@ -1,0 +1,103 @@
+/** ZodynasApp search engine; no DOM, network, or external dependencies. */
+export const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
+export const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
+const compare=(a,b)=>a<b?-1:a>b?1:0;
+const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,fuzzy:6};
+export function osaDistance(a,b,limit){
+ if(Math.abs(a.length-b.length)>limit)return limit+1;
+ let prevprev=null,prev=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  const cur=new Array(b.length+1).fill(limit+1);cur[0]=i;
+  const from=Math.max(1,i-limit),to=Math.min(b.length,i+limit);
+  for(let j=from;j<=to;j++){
+   cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[j]=Math.min(cur[j],prevprev[j-2]+1);
+  }
+  prevprev=prev;prev=cur;
+ }
+ return prev[b.length];
+}
+export function createSearch(data){
+ const {keys,forms,features,refs,aliases}=data;
+ const aliasSet=new Set(aliases), byNorm=new Map(), idByKey=new Map(keys.map((k,i)=>[k,i]));
+ for(let i=0;i<keys.length;i++){const n=norm(keys[i]);if(!byNorm.has(n))byNorm.set(n,[]);byNorm.get(n).push(i);}
+ const heads=[...byNorm.keys()].sort(compare), allTerms=[...new Set([...heads,...Object.keys(forms)])].sort(compare), byLength=new Map();
+ for(const term of allTerms){if(!byLength.has(term.length))byLength.set(term.length,[]);byLength.get(term.length).push(term);}
+ const lower=(arr,s)=>{let l=0,r=arr.length;while(l<r){let m=(l+r)>>1;if(arr[m]<s)l=m+1;else r=m;}return l;};
+ const links=id=>refs[id]||[];
+ const lookupRef=target=>idByKey.get(target)??byNorm.get(norm(target))?.[0]??null;
+ function search(input,{limit=50}={}){
+  const raw=cleanQuery(input),q=norm(raw); if(!q||q.length>128)return {query:raw,normalized:q,results:[],counts:{},total:0,truncated:false};
+  const found=new Map();
+  function add(id,kind,reason={},flags=0,featureIds=[]){
+   if(!Number.isInteger(id)||id<0||id>=keys.length)return;
+   let r=found.get(id);
+   if(!r){r={id,key:keys[id],kind,flags:0,features:[],reasons:[],alias:aliasSet.has(id)};found.set(id,r);}
+   if(RANK[kind]<RANK[r.kind])r.kind=kind;
+   r.flags|=flags;
+   for(const f of featureIds){const v=features[f];if(v&&!r.features.includes(v))r.features.push(v);}
+   if(reason.type&&!r.reasons.some(x=>JSON.stringify(x)===JSON.stringify(reason)))r.reasons.push(reason);
+   return r;
+  }
+  const exact=byNorm.get(q)||[];
+  for(const id of exact)add(id,'exact',{type:'headword',rawExact:keys[id]===raw});
+  const direct=forms[q]||[];
+  for(const [id,flags,...fids] of direct)add(id,'morphology',{type:'form',matched:q},flags,fids);
+  // All original grammatical links from exact matches; non-grammatical links
+  // are search candidates only from reference-only entries.
+  for(const src of exact){
+   for(const l of links(src)){
+    const [target,grammar,tags,display,sense,context]=l;
+    if(grammar||aliasSet.has(src))add(target,'reference',{type:'reference',from:src,grammar:!!grammar,tags,display,sense,context});
+   }
+  }
+  // Controlled multi-hop traversal. Never flatten ambiguous redirects. For a
+  // participle, follow only if the independent aligned UniMorph analysis
+  // explicitly says V.PTCP and the original source has one participial target.
+  for(const r of [...found.values()]){
+   const src=r.id;
+   const incoming=r.reasons.filter(x=>x.type==='reference');
+   if(incoming.some(x=>x.sense))continue;
+   const own=links(src);
+   const pt=own.filter(l=>l[1]&&l[2].includes('participium') && !l[4]);
+   let next=[];
+   if(aliasSet.has(src)&&new Set(own.map(l=>l[0])).size===1&&own.every(l=>!l[4]))next=own;
+   else if(r.features.some(f=>f.startsWith('V.PTCP;'))&&new Set(pt.map(l=>l[0])).size===1)next=pt;
+   for(const l of next){
+    if(l[0]===src||incoming.some(x=>x.from===l[0]))continue;
+    add(l[0],'chain',{type:'chain',via:src,grammar:!!l[1],tags:l[2],display:l[3],sense:l[4],context:l[5]});
+   }
+  }
+  // Prefix and substring search apply to headwords, not the huge inflection
+  // vocabulary. Exact/morphological results always remain ahead of these.
+  for(let i=lower(heads,q);i<heads.length&&heads[i].startsWith(q);i++){
+   const h=heads[i];if(h===q)continue;for(const id of byNorm.get(h))add(id,'prefix',{type:'prefix',matched:h});
+  }
+  if(q.length>=3)for(const h of heads){if(h!==q&&!h.startsWith(q)&&h.includes(q))for(const id of byNorm.get(h))add(id,'fragment',{type:'fragment',matched:h});}
+  // Fuzzy only if there are no better results; scan length buckets using
+  // bounded optimal string alignment (adjacent transpositions included).
+  if(!found.size&&q.length>=4&&q.length<=40){
+   const max=q.length>=7?2:1;
+   let best=max+1;
+   const candidates=[];
+   for(let len=q.length-max;len<=q.length+max;len++)for(const term of byLength.get(len)||[]){
+    const dist=osaDistance(q,term,max);
+    if(dist>max||dist>best)continue;
+    if(dist<best){best=dist;candidates.length=0;}candidates.push(term);
+   }
+   for(const term of candidates){
+    for(const id of byNorm.get(term)||[])add(id,'fuzzy',{type:'fuzzy',matched:term,distance:best});
+    for(const [id,flags,...fids] of forms[term]||[])add(id,'fuzzy',{type:'fuzzy',matched:term,distance:best},flags,fids);
+   }
+  }
+  const collator=new Intl.Collator('lt',{sensitivity:'base'});
+  const evidence=r=>(r.flags===3?0:r.flags===2?1:r.flags===1?2:3);
+  const all=[...found.values()].sort((a,b)=>RANK[a.kind]-RANK[b.kind]||
+   (a.kind==='exact'?(Number(b.key===raw)-Number(a.key===raw)):0)||
+   (a.kind==='morphology'?evidence(a)-evidence(b):0)||
+   collator.compare(a.key,b.key)||compare(a.key,b.key));
+  const counts={};for(const r of all)counts[r.kind]=(counts[r.kind]||0)+1;
+  return {query:raw,normalized:q,results:all.slice(0,limit),counts,total:all.length,truncated:all.length>limit};
+ }
+ return {search,lookupRef,links,isAlias:id=>aliasSet.has(id),keys,articles:data.articles};
+}

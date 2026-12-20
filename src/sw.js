@@ -1,0 +1,28 @@
+// The two versioned data resources are stored by the application after validation.
+// This worker only handles the small HTML shell so offline reload is possible.
+const SHELL_CACHE='kuzavinis-shell-v1c3';
+const SHELL_URL=new URL('./index.html',self.location.href).href;
+const ROOT_URL=new URL('./',self.location.href).href;
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(SHELL_CACHE);
+ await cache.add(new Request(SHELL_URL,{cache:'reload'}));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ // Leave older data caches untouched for other tabs and cached earlier builds.
+ await Promise.all((await caches.keys()).filter(k=>k.startsWith('kuzavinis-shell-')&&k!==SHELL_CACHE).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ if(event.request.mode!=='navigate'||event.request.method!=='GET')return;
+ const u=new URL(event.request.url);u.search='';u.hash='';if(u.href!==ROOT_URL&&u.href!==SHELL_URL)return;
+ event.respondWith((async()=>{
+  let cache=null;try{cache=await caches.open(SHELL_CACHE);}catch{}
+  const fallback=async()=>{try{return await cache?.match(SHELL_URL);}catch{return undefined;}};
+  try{
+   const response=await fetch(event.request);
+   if(response.ok){try{await cache?.put(SHELL_URL,response.clone());}catch{}return response;}
+   return await fallback()||response;
+  }catch(error){return await fallback()||Response.error();}
+ })());
+});

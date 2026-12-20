@@ -1,0 +1,17 @@
+{
+  "entryCount": 34119,
+  "index": {
+    "path": "data/search-index-v1c3-d052c8369d41.json.gz",
+    "rawBytes": 11737029,
+    "rawSha": "37e6f3d87c7998016e13b00c5ddbaaea8870deed269aebfec903991f7dc8e625",
+    "compressedBytes": 1829236,
+    "compressedSha": "d052c8369d414a2562f2758c6310746e8b34e7bbb1d1f7845dc96c5c7f9d5b2a"
+  },
+  "dictionary": {
+    "path": "data/dictionary-v1c3-8aa63da8a8ae.json.gz",
+    "rawBytes": 14042254,
+    "rawSha": "5a96ac1c4b4a50128e53cf294434947bf8234e2570eb1e8009a70f7c8c8c479f",
+    "compressedBytes": 2287503,
+    "compressedSha": "8aa63da8a8ae9b9d380fafa84719b676fb178ec17b720d666233018d4b6ce111"
+  }
+}
