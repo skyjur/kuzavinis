@@ -4,13 +4,27 @@ These rules apply to contributors and AI coding agents throughout this repositor
 
 ## Architecture
 
-- Keep the application dependency-free at runtime. Use modern vanilla JavaScript and native browser APIs. Development-only tools are welcome when they provide measurable value.
+- Use React with Vite as the target presentation stack, with modern JavaScript, JSX and native browser APIs. React and React DOM are approved runtime dependencies for the UI; keep the dictionary core dependency-free. The current vanilla presentation and build remain supported until migrated deliberately. Do not introduce additional frameworks or runtime libraries without a concrete reason and maintainer agreement.
 - Use ES modules for new application logic, with named exports and explicit imports. Follow the existing build and module conventions; keep classic scripts where required by their documented integration contract.
 - Organize modules by responsibility and domain, not by arbitrary file size. Keep public interfaces small and avoid circular imports.
 - Prefer a functional core and an imperative shell: keep search, normalization, ranking, grammar and data transformations independent of DOM, network, storage and browser events.
 - Keep effects at clear boundaries. Pass dependencies and state explicitly when practical. Avoid hidden mutable globals, shared mutable state and implicit initialization order.
 - Prefer simple functions and plain data over classes by default. Use stateful factory functions or classes when an object genuinely needs identity, encapsulated state, resource ownership or lifecycle management. Choose the simplest option that makes the contract clear. Classes with only static methods are unnecessary; use module functions instead.
 - Prefer composition over inheritance. Avoid base-class hierarchies, generic frameworks, service locators and speculative extensibility. Do not introduce abstractions merely to reduce a few lines of duplication.
+
+## React UI and design system
+
+- Write new UI as declarative JSX in functional components. Use PascalCase component names and explicit props. Do not construct application UI with `document.createElement`, `innerHTML`, HTML string concatenation or manual DOM mutation. Existing imperative code may remain temporarily during migration.
+- Keep dictionary search, grammar, reference resolution and data validation as ordinary JavaScript modules; never import React from the core. UI components consume the core through small, explicit interfaces.
+- Keep state close to its owner. Derive search results and other computed UI values from state rather than keeping redundant copies synchronized. Use effects only for external synchronization, subscriptions, storage or browser APIs; clean up subscriptions and timers.
+- Prefer local state and explicit props. Do not add a global state library, class components, Next.js or a router dependency without an approved need. Use stable domain IDs as keys for dynamic lists.
+- Use named component functions, meaningful event handlers and small, focused components. Do not introduce hooks or memoization merely for uniformity; extract them when they have clear reusable responsibilities or measured value.
+- Use the existing visual identity and a small shared design system: consistent tokens (colors, spacing, typography, borders and focus styles), semantic controls and reusable UI components. Prefer the existing CSS and native controls before adding a UI or utility-CSS library. Do not introduce Tailwind or a component library by default.
+- Preserve accessible keyboard interaction, focus, semantic labels, responsive layouts and dark/light themes. Prefer native elements over custom controls where possible.
+- Render normal values as JSX text. Original dictionary HTML may require a dedicated, reviewed rendering boundary that preserves the current sanitization and safe link handling. Do not pass untrusted HTML directly to `dangerouslySetInnerHTML`.
+- Mount React at an explicitly owned boundary during migration. The old DOM code and React must not mutate the same subtree. Direct DOM access is allowed only for narrow browser integrations, focus, measurements or other operations that JSX cannot express cleanly.
+
+The [React migration plan](src/REACT_MIGRATION.md) documents the phased adoption and required regression checks.
 
 ## JavaScript style
 
