@@ -3,10 +3,14 @@ on:
   push:
     branches: [main]
   pull_request_target:
-    types: [opened, synchronize, reopened, closed]
+    types: [closed]
+  workflow_run:
+    workflows: [PR validation]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
+  checks: write
   pages: write
   id-token: write
   pull-requests: write
@@ -35,6 +39,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and .base.ref == "main") | [.number,.head.sha] | @tsv' > "$RUNNER_TEMP/previews.tsv"
           while IFS=$'\t' read -r number sha; do
             [[ "$number" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            if ! gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs" --jq '.check_runs[] | select(.name == "Validate PR" and .app.slug == "github-actions" and .conclusion == "success") | .id' | grep -q .; then continue; fi
             git fetch --no-tags origin "$sha"
             mkdir -p "_site/pr-$number"
             git archive "$sha" docs | tar -x --strip-components=1 -C "_site/pr-$number"
@@ -63,6 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PAGE_URL: ${{ steps.deploy.outputs.page_url }}
         run: |
-          while IFS=$'\t' read -r number sha; do
+          while IFS= "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: ${PAGE_URL%/}/pr-$number/ (commit $sha)" --edit-last --create-if-none
+          done < "$RUNNER_TEMP/previews.tsv"
+\t' read -r number sha; do
+            url="${PAGE_URL%/}/pr-$number/"
+            conclusion=failure
+            if [[ -f "_site/pr-$number/index.html" ]] && curl --retry 5 --retry-all-errors --fail --silent --show-error "$url" -o "$RUNNER_TEMP/preview.html" && cmp -s "$RUNNER_TEMP/preview.html" "_site/pr-$number/index.html"; then conclusion=success; fi
+            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" -f name="Preview deployment" -f head_sha="$sha" -f status=completed -f conclusion="$conclusion" -f details_url="$url"
+            [[ "$conclusion" == success ]] || continue
             gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: ${PAGE_URL%/}/pr-$number/ (commit `$sha`)" --edit-last --create-if-none
           done < "$RUNNER_TEMP/previews.tsv"
