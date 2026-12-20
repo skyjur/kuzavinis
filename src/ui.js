@@ -290,14 +290,14 @@ function renderArticle(s){
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()||s.indexPrefix!==null){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
   const wrap=el('div','welcome'),inner=el('div','welcome-inner');
-  inner.append(el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m.'));
+  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
+  inner.append(faculty,el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m.'));
   inner.append(button('Abėcėlinis indeksas','welcome-alphabet',()=>openAlphabet('')),button('Gramatinis indeksas','welcome-alphabet',()=>openGrammar()),el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
   const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
-  const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
-  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
+  const source=el('div','welcome-source');
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
   const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version','__APP_VERSION__'));
-  source.append(faculty,credit,about);inner.append(source);
+  source.append(credit,about);inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');

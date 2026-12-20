@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c16 — candidate, not an approved v1 release
+## v1c17 — candidate, not an approved v1 release
+
+The faculty logo appears above the dictionary title on the welcome screen, with the redundant digital-edition source label removed.
 
 Both indexes now display full original articles in reading order, all entries of the selected group at once, with internal cross-references and abbreviation tooltips. Normal search remains compact.
 
