@@ -58,6 +58,8 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .welcome-alphabet{display:block;margin:13px auto 16px;min-height:44px;padding:8px 16px;border:1px solid var(--accent);border-radius:9px;color:var(--accent);background:var(--surface);font-size:14px;font-weight:650}
 .welcome-alphabet+.welcome-alphabet{margin-top:-7px}
 .grammar-category .word{font-size:17px}
+.grammar-labels{display:flex;flex-direction:column;min-width:0;gap:3px}
+.grammar-gloss{font-size:12px;line-height:1.35;color:var(--muted);font-weight:400;white-space:normal}
 .grammar-intro{font-size:13px;color:var(--muted);padding:8px 10px 12px}
 .welcome-alphabet:hover:not(:disabled){background:var(--accent-soft)}
 .alphabet-toolbar{position:sticky;top:0;z-index:2;background:var(--surface);padding:10px 6px 12px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -204,7 +206,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <div id="workspace" class="workspace home">
  <aside id="resultsPane" class="results-pane" aria-label="Paieškos rezultatai"><span class="sr-only" id="resultCount" aria-live="polite"></span><div id="results" class="results-scroll"></div></aside>
  <div id="sidebarResize" class="sidebar-resize" role="separator" aria-label="Paieškos rezultatų plotis" aria-orientation="vertical" aria-controls="resultsPane" aria-valuemin="250" aria-valuemax="640" aria-valuenow="360" tabindex="0" title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"></div>
- <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m. · 34 119 originalių straipsnių</div><p>Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., <i>sum</i> arba <i>fui</i>.</p><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="welcome-version">v1c12</div></div></div></div></div></main>
+ <main id="articlePane" class="article-pane" aria-label="Žodyno straipsnis"><div id="article"><div class="welcome"><div class="welcome-inner"><h1>Lotynų–lietuvių kalbų žodynas</h1><div class="welcome-author">Kazimieras Kuzavinis</div><div class="welcome-edition">2-asis leidimas · 2007 m. · 34 119 originalių straipsnių</div><p>Ieškokite lotyniškų žodžių ir jų gramatinių formų, pvz., <i>sum</i> arba <i>fui</i>.</p><button class="welcome-alphabet" type="button" disabled>Abėcėlinis indeksas</button><button class="welcome-alphabet" type="button" disabled>Gramatinis indeksas</button><p>Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.</p><div class="boot-note" id="bootNote" role="status">Įkeliamas paieškos indeksas…</div><button type="button" class="welcome-install" id="bootInstall" aria-haspopup="dialog">Įdiegti programėlę</button><div class="welcome-source"><div class="welcome-source-label">Skaitmeninio leidimo šaltinis</div><a class="faculty-credit" href="https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas" target="_blank" rel="noopener noreferrer" title="Originalus žodynas"><img class="faculty-logo" src="assets/flf-logo.svg" width="900" height="400" alt="Vilniaus universitetas – Filologijos fakultetas"></a><div class="student-credit">Neoficiali VU studento programėlė</div><button type="button" class="welcome-about" id="bootAbout" aria-haspopup="dialog">© Autorių teisės ir licencijos</button><div class="welcome-version">v1c13</div></div></div></div></div></main>
 </div>
 
 </div>
@@ -435,36 +437,77 @@ function createAlphabetIndex(keys,limit=100,ids=null,splitRoot=true){
  return {browse};
 }
 
-/** Extract grammatical labels from the original dictionary's annotated HTML.
- * Do not infer word classes or import UniMorph analyses. Each label is an
- * article-level occurrence, not necessarily a property of the headword.
+/** Index original dictionary annotations, not UniMorph analyses. Exact tags
+ * describe article-level occurrences; noun filters use source-derived previews
+ * of headings and senses, confirmed against their original annotations.
  */
 const excludedSourceGlosses=new Set(['et ceteri','scilicet']);
-function extractSourceGrammar(article){
- const labels=new Set();
- // The canonical dictionary uses quoted title attributes on <a> abbreviation
- // annotations, with a Latin term followed by a Lithuanian gloss.
+function sourceGrammarDetails(article){
+ const labels=new Map();
  const titles=/<a\b[^>]*\btitle\s*=\s*(?:'([^']*)'|"([^"]*)")[^>]*>/gi;
  for(const match of article.matchAll(titles)){
   const title=match[1]??match[2];
   const split=title.indexOf(' – ');if(split<0)continue;
   const label=title.slice(0,split).trim();
-  if(label&&!excludedSourceGlosses.has(label))labels.add(label);
+  const gloss=title.slice(split+3).trim().replace(/\s+/g,' ').toLocaleLowerCase('lt');
+  if(label&&!excludedSourceGlosses.has(label))labels.set(label,gloss);
  }
- return [...labels];
+ return labels;
 }
-function createSourceGrammarIndex(articles){
- const byLabel=new Map();
+function extractSourceGrammar(article){return [...sourceGrammarDetails(article).keys()];}
+const sourceGrammarGroups=[
+ ['verbs','Verba','veiksmažodžiai','verbum verbum_transitivum verbum_intransitivum deponens impersonale passivum'],
+ ['adjectives','Adjectiva','būdvardžiai ir laipsniai','adjectivum comparativus superlativus'],
+ ['verbal','Formae verbales','veiksmažodžių formos','participium infinitivus gerundivum'],
+ ['tense','Tempora et modi','laikai ir nuosakos','praesens imperfectum futurum perfectum plusquamperfectum futurum_II indicativus conjunctivus imperativus'],
+ ['cases','Casus','linksniai','nominativus genetivus dativus accusativus ablativus vocativus'],
+ ['gender','Genus et numerus','giminės ir skaičiai (visos kalbos dalys)','masculinum femininum neutrum singularis pluralis'],
+ ['parts','Aliae partes orationis','kitos kalbos dalys','adverbium pronomen numerale praepositio conjunctio interjectio particula'],
+ ['other','Aliae notae','kitos gramatinės žymos','']
+];
+function createSourceGrammarIndex(articles,previews=[]){
+ const byLabel=new Map(),glosses=new Map();
+ const nouns=new Map([['all',[]],['masculinum',[]],['femininum',[]],['neutrum',[]]]);
+ const genders=[['masculinum','vyr. g.'],['femininum','mot. g.'],['neutrum','bev. g.']];
  for(let id=0;id<articles.length;id++){
-  for(const label of extractSourceGrammar(articles[id])){
+  const tags=sourceGrammarDetails(articles[id]);
+  for(const [label,gloss] of tags){
    if(!byLabel.has(label))byLabel.set(label,[]);
-   byLabel.get(label).push(id);
+   byLabel.get(label).push(id);glosses.set(label,gloss);
+  }
+  const grammar=previews[id]?.grammar||[];
+  if(grammar.some(g=>g.pos==='N'&&g.label==='daiktav.')&&
+     (tags.has('substantivum')||genders.some(([tag])=>tags.has(tag)))){
+   nouns.get('all').push(id);
+   for(const [tag,abbr] of genders){
+    if(tags.has(tag)&&grammar.some(g=>g.pos==='N'&&g.label===abbr))nouns.get(tag).push(id);
+   }
   }
  }
- return {
-  categories:[...byLabel].sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,ids])=>({label,count:ids.length})),
-  ids:label=>byLabel.get(label)||[]
- };
+ const categories=[...byLabel].sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,ids])=>({label,gloss:glosses.get(label),count:ids.length}));
+ const nodes=new Map(),members=new Map(byLabel);
+ const root={key:'',label:'Gramatinis indeksas',children:[]};nodes.set('',root);
+ function addGroup(id,label,gloss,children){
+  if(!children.length)return;
+  const key='@group:'+id,ids=[...new Set(children.flatMap(child=>members.get(child.key)||[]))].sort((a,b)=>a-b);
+  const group={key,label,gloss,count:ids.length,parent:'',children:children.map(child=>child.key)};
+  nodes.set(key,group);members.set(key,ids);root.children.push(key);
+  for(const child of children)nodes.set(child.key,{...child,parent:key});
+ }
+ const nounChildren=[...nouns].filter(([,ids])=>ids.length).map(([label,ids])=>{
+  const key='@noun:'+label;members.set(key,ids);
+  return {key,label:label==='all'?'Omnia':label,gloss:label==='all'?'visi daiktavardžiai':glosses.get(label),count:ids.length};
+ });
+ addGroup('nouns','Substantiva','daiktavardžiai',nounChildren);
+ const assigned=new Set();
+ for(const [id,label,gloss,list] of sourceGrammarGroups){
+  const wanted=list.split(' ').map(t=>t.replace(/_/g,' '));
+  const children=id==='other'?categories.filter(c=>!assigned.has(c.label)):
+     wanted.map(tag=>categories.find(c=>c.label===tag)).filter(Boolean);
+  for(const child of children)assigned.add(child.label);
+  addGroup(id,label,gloss,children.map(c=>({...c,key:c.label})));
+ }
+ return {categories,node:key=>nodes.get(key),ids:key=>members.get(key)||[]};
 }
 
 /* PWA installation help — MIT (Kuzavinis contributors).
@@ -695,7 +738,7 @@ const INDEX_PAGE_SIZE=20;
 const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null,grammarTag=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix,grammarTag});
 let initial=mkState(),alphabet=null,sourceGrammar=null;
 const grammarAlphabet=new Map();
-const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles);
+const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles,data.previews);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
 try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,prefix!==null&&!q?INDEX_PAGE_SIZE:60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
@@ -958,8 +1001,13 @@ function renderIndexToolbar(prefix,tag,info){
  const openLevel=part=>tag===null?openAlphabet(part):openGrammar(tag,part);
  crumb.append(button('Pradžia','alphabet-link',()=>{capture();push(mkState());renderState();}));addSeparator();
  if(tag!==null){
-  if(tag==='')here('Gramatinis indeksas');
-  else{crumb.append(button('Gramatinis indeksas','alphabet-link',()=>openGrammar()));addSeparator();if(prefix)crumb.append(button(tag,'alphabet-link',()=>openGrammar(tag)));else here(tag);}
+  const trail=[];
+  if(dictionaryState==='ready'){let node=getSourceGrammar().node(tag);while(node&&node.key){trail.unshift(node);node=getSourceGrammar().node(node.parent);}}
+  if(!trail.length&&!tag)here('Gramatinis indeksas');
+  else{
+   crumb.append(button('Gramatinis indeksas','alphabet-link',()=>openGrammar()));
+   for(const [i,node] of trail.entries()){addSeparator();if(i===trail.length-1&&!prefix)here(node.label);else crumb.append(button(node.label,'alphabet-link',()=>openGrammar(node.key)));}
+  }
  }else if(prefix)crumb.append(button('Indeksas','alphabet-link',()=>openAlphabet('')));
  else here('Indeksas');
  for(let i=1;i<=prefix.length;i++){
@@ -967,7 +1015,7 @@ function renderIndexToolbar(prefix,tag,info){
   if(i===prefix.length)here(part);else crumb.append(button(part,'alphabet-link',()=>openLevel(part)));
  }
  toolbar.append(crumb);
- if(prefix||tag){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>prefix?openLevel(prefix.slice(0,-1)):openGrammar());up.setAttribute('aria-label','Grįžti į aukštesnį indekso lygį');toolbar.append(up);}
+ if(prefix||tag){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>prefix?openLevel(prefix.slice(0,-1)):openGrammar(dictionaryState==='ready'?(getSourceGrammar().node(tag)?.parent||''):''));up.setAttribute('aria-label','Grįžti į aukštesnį indekso lygį');toolbar.append(up);}
  if(info)toolbar.append(el('div','alphabet-count',info.total.toLocaleString('lt-LT')+' įrašų'));
  $results.append(toolbar);
 }
@@ -1004,14 +1052,19 @@ function renderGrammar(tag,prefix){
   else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));
   return;
  }
- if(tag===''){
+ const index=getSourceGrammar(),node=index.node(tag);
+ if(node?.children){
   renderIndexToolbar('',tag,null);
-  $results.append(el('div','grammar-intro','Straipsniai, kuriuose yra originalios gramatinės žymos.'));
-  for(const item of getSourceGrammar().categories){
-   const b=button('','result grammar-category',()=>openGrammar(item.label));b.dataset.grammarTag=item.label;
-   const title=el('div','result-title');title.append(el('span','word',item.label),el('span','alphabet-count',String(item.count)));b.append(title);$results.append(b);
+  if(!tag)$results.append(el('div','grammar-intro','Gramatinės žymos iš originalių žodyno straipsnių.'));
+  if(tag==='@group:nouns')$results.append(el('div','grammar-intro','Daiktavardžių grupės pagal originalių antraščių ir reikšmių gramatinę informaciją.'));
+  for(const key of node.children){
+   const item=index.node(key);
+   const b=button('','result grammar-category',()=>openGrammar(key));b.dataset.grammarTag=key;
+   const title=el('div','result-title'),labels=el('div','grammar-labels');
+   labels.append(el('span','word',item.label),el('span','grammar-gloss',item.gloss));
+   title.append(labels,el('span','alphabet-count',item.count.toLocaleString('lt-LT')));b.append(title);$results.append(b);
   }
-  $('resultCount').textContent=getSourceGrammar().categories.length+' gramatinės žymos';
+  $('resultCount').textContent='';
  }else{
   const info=getGrammarAlphabet(tag).browse(prefix);renderIndexToolbar(prefix,tag,info);
   renderIndexEntries(info,part=>openGrammar(tag,part));
@@ -1074,7 +1127,7 @@ function renderArticle(s){
   const source=el('div','welcome-source');source.append(el('div','welcome-source-label','Skaitmeninio leidimo šaltinis'));
   const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
   const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about,el('div','welcome-version','v1c12'));inner.append(source);
+  source.append(faculty,el('div','student-credit','Neoficiali VU studento programėlė'),about,el('div','welcome-version','v1c13'));inner.append(source);
   wrap.append(inner);$article.append(wrap);return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');

@@ -1,31 +1,72 @@
-/** Extract grammatical labels from the original dictionary's annotated HTML.
- * Do not infer word classes or import UniMorph analyses. Each label is an
- * article-level occurrence, not necessarily a property of the headword.
+/** Index original dictionary annotations, not UniMorph analyses. Exact tags
+ * describe article-level occurrences; noun filters use source-derived previews
+ * of headings and senses, confirmed against their original annotations.
  */
 const excludedSourceGlosses=new Set(['et ceteri','scilicet']);
-export function extractSourceGrammar(article){
- const labels=new Set();
- // The canonical dictionary uses quoted title attributes on <a> abbreviation
- // annotations, with a Latin term followed by a Lithuanian gloss.
+function sourceGrammarDetails(article){
+ const labels=new Map();
  const titles=/<a\b[^>]*\btitle\s*=\s*(?:'([^']*)'|"([^"]*)")[^>]*>/gi;
  for(const match of article.matchAll(titles)){
   const title=match[1]??match[2];
   const split=title.indexOf(' – ');if(split<0)continue;
   const label=title.slice(0,split).trim();
-  if(label&&!excludedSourceGlosses.has(label))labels.add(label);
+  const gloss=title.slice(split+3).trim().replace(/\s+/g,' ').toLocaleLowerCase('lt');
+  if(label&&!excludedSourceGlosses.has(label))labels.set(label,gloss);
  }
- return [...labels];
+ return labels;
 }
-export function createSourceGrammarIndex(articles){
- const byLabel=new Map();
+export function extractSourceGrammar(article){return [...sourceGrammarDetails(article).keys()];}
+const sourceGrammarGroups=[
+ ['verbs','Verba','veiksmažodžiai','verbum verbum_transitivum verbum_intransitivum deponens impersonale passivum'],
+ ['adjectives','Adjectiva','būdvardžiai ir laipsniai','adjectivum comparativus superlativus'],
+ ['verbal','Formae verbales','veiksmažodžių formos','participium infinitivus gerundivum'],
+ ['tense','Tempora et modi','laikai ir nuosakos','praesens imperfectum futurum perfectum plusquamperfectum futurum_II indicativus conjunctivus imperativus'],
+ ['cases','Casus','linksniai','nominativus genetivus dativus accusativus ablativus vocativus'],
+ ['gender','Genus et numerus','giminės ir skaičiai (visos kalbos dalys)','masculinum femininum neutrum singularis pluralis'],
+ ['parts','Aliae partes orationis','kitos kalbos dalys','adverbium pronomen numerale praepositio conjunctio interjectio particula'],
+ ['other','Aliae notae','kitos gramatinės žymos','']
+];
+export function createSourceGrammarIndex(articles,previews=[]){
+ const byLabel=new Map(),glosses=new Map();
+ const nouns=new Map([['all',[]],['masculinum',[]],['femininum',[]],['neutrum',[]]]);
+ const genders=[['masculinum','vyr. g.'],['femininum','mot. g.'],['neutrum','bev. g.']];
  for(let id=0;id<articles.length;id++){
-  for(const label of extractSourceGrammar(articles[id])){
+  const tags=sourceGrammarDetails(articles[id]);
+  for(const [label,gloss] of tags){
    if(!byLabel.has(label))byLabel.set(label,[]);
-   byLabel.get(label).push(id);
+   byLabel.get(label).push(id);glosses.set(label,gloss);
+  }
+  const grammar=previews[id]?.grammar||[];
+  if(grammar.some(g=>g.pos==='N'&&g.label==='daiktav.')&&
+     (tags.has('substantivum')||genders.some(([tag])=>tags.has(tag)))){
+   nouns.get('all').push(id);
+   for(const [tag,abbr] of genders){
+    if(tags.has(tag)&&grammar.some(g=>g.pos==='N'&&g.label===abbr))nouns.get(tag).push(id);
+   }
   }
  }
- return {
-  categories:[...byLabel].sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,ids])=>({label,count:ids.length})),
-  ids:label=>byLabel.get(label)||[]
- };
+ const categories=[...byLabel].sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,ids])=>({label,gloss:glosses.get(label),count:ids.length}));
+ const nodes=new Map(),members=new Map(byLabel);
+ const root={key:'',label:'Gramatinis indeksas',children:[]};nodes.set('',root);
+ function addGroup(id,label,gloss,children){
+  if(!children.length)return;
+  const key='@group:'+id,ids=[...new Set(children.flatMap(child=>members.get(child.key)||[]))].sort((a,b)=>a-b);
+  const group={key,label,gloss,count:ids.length,parent:'',children:children.map(child=>child.key)};
+  nodes.set(key,group);members.set(key,ids);root.children.push(key);
+  for(const child of children)nodes.set(child.key,{...child,parent:key});
+ }
+ const nounChildren=[...nouns].filter(([,ids])=>ids.length).map(([label,ids])=>{
+  const key='@noun:'+label;members.set(key,ids);
+  return {key,label:label==='all'?'Omnia':label,gloss:label==='all'?'visi daiktavardžiai':glosses.get(label),count:ids.length};
+ });
+ addGroup('nouns','Substantiva','daiktavardžiai',nounChildren);
+ const assigned=new Set();
+ for(const [id,label,gloss,list] of sourceGrammarGroups){
+  const wanted=list.split(' ').map(t=>t.replace(/_/g,' '));
+  const children=id==='other'?categories.filter(c=>!assigned.has(c.label)):
+     wanted.map(tag=>categories.find(c=>c.label===tag)).filter(Boolean);
+  for(const child of children)assigned.add(child.label);
+  addGroup(id,label,gloss,children.map(c=>({...c,key:c.label})));
+ }
+ return {categories,node:key=>nodes.get(key),ids:key=>members.get(key)||[]};
 }

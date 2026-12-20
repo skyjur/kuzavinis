@@ -16,7 +16,7 @@ const INDEX_PAGE_SIZE=20;
 const mkState=(query='',entryId=null,sense=0,panel='results',listScroll=0,articleScroll=0,limit=60,indexPrefix=null,grammarTag=null)=>({query,entryId,sense,panel,listScroll,articleScroll,limit,indexPrefix,grammarTag});
 let initial=mkState(),alphabet=null,sourceGrammar=null;
 const grammarAlphabet=new Map();
-const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles);
+const getSourceGrammar=()=>sourceGrammar??=createSourceGrammarIndex(data.articles,data.previews);
 function getGrammarAlphabet(tag){if(!grammarAlphabet.has(tag))grammarAlphabet.set(tag,createAlphabetIndex(keys,100,getSourceGrammar().ids(tag),false));return grammarAlphabet.get(tag);}
 const getAlphabet=()=>alphabet??=createAlphabetIndex(keys);
 try{const p=new URLSearchParams(location.hash.slice(1));const q=p.get('q')||'';const k=p.get('entry');const n=idMap.get(k);const grammarTag=!q&&p.has('grammar')?p.get('grammar'):null;const prefix=p.has('index')?alphabetKey(p.get('index')):grammarTag!==null?'':null;initial=mkState(q,n??null,Number(p.get('sense'))||0,n===undefined?'results':'article',0,0,prefix!==null&&!q?INDEX_PAGE_SIZE:60,!q&&prefix!==null&&(grammarTag!==null||prefix===''||getAlphabet().browse(prefix).total)?prefix:null,grammarTag);}catch{}
@@ -177,8 +177,13 @@ function renderIndexToolbar(prefix,tag,info){
  const openLevel=part=>tag===null?openAlphabet(part):openGrammar(tag,part);
  crumb.append(button('Pradžia','alphabet-link',()=>{capture();push(mkState());renderState();}));addSeparator();
  if(tag!==null){
-  if(tag==='')here('Gramatinis indeksas');
-  else{crumb.append(button('Gramatinis indeksas','alphabet-link',()=>openGrammar()));addSeparator();if(prefix)crumb.append(button(tag,'alphabet-link',()=>openGrammar(tag)));else here(tag);}
+  const trail=[];
+  if(dictionaryState==='ready'){let node=getSourceGrammar().node(tag);while(node&&node.key){trail.unshift(node);node=getSourceGrammar().node(node.parent);}}
+  if(!trail.length&&!tag)here('Gramatinis indeksas');
+  else{
+   crumb.append(button('Gramatinis indeksas','alphabet-link',()=>openGrammar()));
+   for(const [i,node] of trail.entries()){addSeparator();if(i===trail.length-1&&!prefix)here(node.label);else crumb.append(button(node.label,'alphabet-link',()=>openGrammar(node.key)));}
+  }
  }else if(prefix)crumb.append(button('Indeksas','alphabet-link',()=>openAlphabet('')));
  else here('Indeksas');
  for(let i=1;i<=prefix.length;i++){
@@ -186,7 +191,7 @@ function renderIndexToolbar(prefix,tag,info){
   if(i===prefix.length)here(part);else crumb.append(button(part,'alphabet-link',()=>openLevel(part)));
  }
  toolbar.append(crumb);
- if(prefix||tag){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>prefix?openLevel(prefix.slice(0,-1)):openGrammar());up.setAttribute('aria-label','Grįžti į aukštesnį indekso lygį');toolbar.append(up);}
+ if(prefix||tag){const up=button('↑ Aukštyn','smallbtn alphabet-up',()=>prefix?openLevel(prefix.slice(0,-1)):openGrammar(dictionaryState==='ready'?(getSourceGrammar().node(tag)?.parent||''):''));up.setAttribute('aria-label','Grįžti į aukštesnį indekso lygį');toolbar.append(up);}
  if(info)toolbar.append(el('div','alphabet-count',info.total.toLocaleString('lt-LT')+' įrašų'));
  $results.append(toolbar);
 }
@@ -223,14 +228,19 @@ function renderGrammar(tag,prefix){
   else $results.append(el('div','empty-copy','Įkeliami žodyno straipsniai…'));
   return;
  }
- if(tag===''){
+ const index=getSourceGrammar(),node=index.node(tag);
+ if(node?.children){
   renderIndexToolbar('',tag,null);
-  $results.append(el('div','grammar-intro','Straipsniai, kuriuose yra originalios gramatinės žymos.'));
-  for(const item of getSourceGrammar().categories){
-   const b=button('','result grammar-category',()=>openGrammar(item.label));b.dataset.grammarTag=item.label;
-   const title=el('div','result-title');title.append(el('span','word',item.label),el('span','alphabet-count',String(item.count)));b.append(title);$results.append(b);
+  if(!tag)$results.append(el('div','grammar-intro','Gramatinės žymos iš originalių žodyno straipsnių.'));
+  if(tag==='@group:nouns')$results.append(el('div','grammar-intro','Daiktavardžių grupės pagal originalių antraščių ir reikšmių gramatinę informaciją.'));
+  for(const key of node.children){
+   const item=index.node(key);
+   const b=button('','result grammar-category',()=>openGrammar(key));b.dataset.grammarTag=key;
+   const title=el('div','result-title'),labels=el('div','grammar-labels');
+   labels.append(el('span','word',item.label),el('span','grammar-gloss',item.gloss));
+   title.append(labels,el('span','alphabet-count',item.count.toLocaleString('lt-LT')));b.append(title);$results.append(b);
   }
-  $('resultCount').textContent=getSourceGrammar().categories.length+' gramatinės žymos';
+  $('resultCount').textContent='';
  }else{
   const info=getGrammarAlphabet(tag).browse(prefix);renderIndexToolbar(prefix,tag,info);
   renderIndexEntries(info,part=>openGrammar(tag,part));
