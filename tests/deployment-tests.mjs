@@ -29,3 +29,15 @@ test('deployment includes legal notices, manifest and original licence', () => {
   assert.equal(manifest.id, './');
   assert.equal(read('../docs/LICENSE'), read('../LICENSE'));
 });
+
+test('React runtime dependencies have distributed licence notices', () => {
+  const versions = readJson('../package.json').dependencies;
+  const notices = read('../docs/THIRD_PARTY_LICENSES.md');
+  for (const dependency of ['react', 'react-dom']) {
+    assert.ok(notices.includes(`## ${dependency} - ${versions[dependency]} (MIT)`));
+  }
+  assert.match(notices, /## scheduler - .+ \(MIT\)/);
+  assert.match(notices, /Permission is hereby granted/);
+  assert.match(read('../docs/app.js'), /Bundled React dependencies: see THIRD_PARTY_LICENSES\.md/);
+  assert.doesNotMatch(read('../docs/app.js'), /process\.env\.NODE_ENV/);
+});

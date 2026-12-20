@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the hosted app. Existing v1c3 data assets are intentionally unchanged. Source inputs live in src; deployment is docs."""
-import argparse, gzip, hashlib, html, json, pathlib, re, shutil
+import argparse, gzip, hashlib, html, json, pathlib, re, shutil, subprocess, tempfile
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'; (OUT/'data').mkdir(parents=True,exist_ok=True); SOURCE.mkdir(parents=True,exist_ok=True)
 BUNDLED_MODULES = ('search.mjs', 'navigation.mjs', 'grammar.mjs', 'alphabet.mjs', 'source-grammar.mjs')
@@ -18,7 +18,9 @@ def build_identity(assets):
     # Hash canonical build inputs, not Git refs, timestamps or generated files.
     # The validated asset manifest identifies both canonical dictionary blobs.
     sources = [
-        R/'VERSION', R/'LICENSE', P/'build_web.py', P/'template.html',
+        R/'VERSION', R/'LICENSE', R/'package.json', R/'package-lock.json',
+        R/'vite.config.mjs', P/'build_web.py', P/'template.html',
+        *sorted(file for file in (P/'ui').rglob('*') if file.suffix in ('.js', '.jsx', '.mjs')),
         P/'styles.css', P/'asset-manifest.json', P/'sw.js',
         P/'manifest.webmanifest', P/'pwa-install.js', P/'ui.js',
         P/'result-preview.js', P/'loader.js',
@@ -37,6 +39,19 @@ def build_identity(assets):
         fingerprints['src/'+info['path']] = info['compressedSha']
     canonical = json.dumps(fingerprints, sort_keys=True, separators=(',', ':'))
     return hashlib.sha256(canonical.encode('utf-8')).hexdigest()[:16]
+
+def build_react_ui():
+    # Keep the transient Vite output separate from canonical deployment files.
+    with tempfile.TemporaryDirectory(prefix='.react-build-', dir=R) as directory:
+        subprocess.run(
+            ['npm', 'run', 'build:react', '--', '--outDir', directory],
+            cwd=R, check=True,
+        )
+        output = pathlib.Path(directory)
+        bundle = (output/'react-ui.js').read_text(encoding='utf-8')
+        licenses = (output/'THIRD_PARTY_LICENSES.md').read_bytes()
+    (OUT/'THIRD_PARTY_LICENSES.md').write_bytes(licenses)
+    return '/* Bundled React dependencies: see THIRD_PARTY_LICENSES.md. */\n' + bundle
 
 def encoded(x):return json.dumps(x,ensure_ascii=False,separators=(',',':')).encode('utf-8')
 def new_asset(name,value):
@@ -66,6 +81,7 @@ build_info = {'version': version, 'displayVersion': display_version, 'buildId': 
 version_declaration = 'const APP_VERSION = ' + json.dumps(display_version) + ';'
 code = '\n'.join([
     version_declaration,
+    build_react_ui(),
     *(re.sub(r'^export\s+', '', read(name), flags=re.M) for name in BUNDLED_MODULES),
     read('pwa-install.js'),
     read('ui.js').replace('__RESULT_PREVIEW__', read('result-preview.js')),

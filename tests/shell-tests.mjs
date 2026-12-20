@@ -56,7 +56,13 @@ test('release label and build identity are separate and consistent across the sh
 test('identical build inputs reproduce the same identity; CSS changes do not bump the release', () => {
   withScratchDirectory((directory) => {
     cpSync(join(root, 'src'), join(directory, 'src'), { recursive: true });
-    for (const file of ['VERSION', 'LICENSE']) {
+    for (const file of [
+      'VERSION',
+      'LICENSE',
+      'package.json',
+      'package-lock.json',
+      'vite.config.mjs',
+    ]) {
       cpSync(join(root, file), join(directory, file));
     }
 
@@ -67,15 +73,21 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
 
     const initial = build();
     assert.deepEqual(initial, buildInfo);
+    assert.equal(readFileSync(join(directory, 'docs/app.js'), 'utf8'), read('docs/app.js'));
 
     writeFileSync(join(directory, 'README.md'), 'Documentation-only change');
     assert.deepEqual(build(), initial);
+
+    appendFileSync(join(directory, 'src/ui/Welcome.jsx'), '\n// React identity regression test\n');
+    const reactChange = build();
+    assert.notEqual(reactChange.buildId, initial.buildId);
+    assert.equal(reactChange.version, initial.version);
 
     appendFileSync(join(directory, 'src/styles.css'), '\n/* Shell identity regression test */\n');
     const changed = build();
     assert.equal(changed.version, initial.version);
     assert.equal(changed.displayVersion, initial.displayVersion);
-    assert.notEqual(changed.buildId, initial.buildId);
+    assert.notEqual(changed.buildId, reactChange.buildId);
     assert.ok(
       readFileSync(join(directory, 'docs/sw.js'), 'utf8').includes(
         `kuzavinis-shell-${initial.displayVersion}-${changed.buildId}`,

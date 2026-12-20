@@ -21,7 +21,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'python -m http.server 8766 --bind 127.0.0.1 --directory docs',
+    command: 'python tests/browser/serve.py',
     url: 'http://127.0.0.1:8766/',
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });

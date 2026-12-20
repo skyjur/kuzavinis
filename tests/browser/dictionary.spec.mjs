@@ -244,3 +244,40 @@ test('capture home and article baseline in both themes', async ({ page }, testIn
     await page.reload();
   }
 });
+
+test('React homepage works in a versioned preview, including offline navigation', async ({
+  page,
+  context,
+}) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await openReady(page);
+  await expect(page.locator('.welcome-version')).toHaveText(buildInfo.displayVersion);
+  // A main-only state value must not be visible in the preview.
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'zodynas-v1.word-lists',
+      JSON.stringify([{ name: 'Main only', words: ['amo'] }]),
+    );
+  });
+  await openReady(page, './pr-999/');
+  const previewVersion = `${buildInfo.displayVersion}-dev.${buildInfo.buildId.slice(0, 8)}`;
+  await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
+  await expect(page.getByRole('link', { name: 'Main only' })).toHaveCount(0);
+  await page.waitForFunction(() =>
+    navigator.serviceWorker.controller?.scriptURL.endsWith('/pr-999/sw.js'),
+  );
+  expect(await page.evaluate(() => caches.keys())).toEqual(
+    expect.arrayContaining(['kuzavinis-data-v1', 'preview-999-kuzavinis-data-v1']),
+  );
+  await context.setOffline(true);
+  await page.reload();
+  await expectStage(page, 'ready');
+  await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
+  await search(page, 'amo');
+  await result(page, 'amo').click();
+  await expectArticle(page, 'amo', 'myl');
+  await page.locator('#clear').click();
+  await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
+  expect(pageErrors).toEqual([]);
+});

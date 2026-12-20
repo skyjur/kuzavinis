@@ -3,6 +3,7 @@ function startApp(data,resources,boot) {
 const $=id=>document.getElementById(id);
 // The index is usable immediately; the article array is filled independently.
 let dictionaryState='loading',articleShown=null;
+let unmountWelcome=null;
 let loadAttempt=null;
 const engine=createSearch(data), keys=data.keys, aliasSet=new Set(data.aliases);
 const $input=$('query'), $results=$('results'), $pane=$('articlePane'), $article=$('article'), $workspace=$('workspace');
@@ -169,7 +170,6 @@ function renderSavedList(){
  for(const k of sortedWords(list)){const id=idMap.get(k),article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',k);article.append(safeArticle(id));const save=makeBookmark(k,()=>renderResults({keepScroll:true}));save.classList.add('saved-remove');article.classList.add('saved-entry');article.prepend(save);$results.append(article);}
  if(!list.words.length)$results.append(el('div','empty-copy','Sąrašas tuščias'));
 }
-function renderWordLists(){const section=el('section','word-lists');if(!wordLists.length){section.hidden=true;return section;}const links=el('div','word-list-home-links');for(const list of wordLists){const link=el('a','word-list-home-link',list.name);link.href='#';link.addEventListener('click',e=>{e.preventDefault();viewList(list);});links.append(link);}section.append(links);return section;}
 
 function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix==='@saved'){push(scopeState(q));return true;}return false;}
 function openEntry(id,{sense=0,fromSearch=false,query=draft}={}){
@@ -320,18 +320,19 @@ function safeArticle(id){
 }
 function renderArticle(s){
  articleShown={...s};
+ // React owns this subtree until its root is explicitly disposed.
+ if(unmountWelcome){unmountWelcome();unmountWelcome=null;}
  $article.replaceChildren();if(s.entryId===null){
   if(s.query.trim()||s.indexPrefix!==null){$article.append(el('div','empty-article','Pasirinkite žodį'));return;}
-  const wrap=el('div','welcome'),inner=el('div','welcome-inner');
-  const faculty=el('a','faculty-credit');faculty.href='https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas';faculty.target='_blank';faculty.rel='noopener noreferrer';faculty.title='Originalus žodynas';const logo=el('img','faculty-logo');logo.src='assets/flf-logo.svg';logo.alt='Vilniaus universitetas – Filologijos fakultetas';logo.width=900;logo.height=400;faculty.append(logo);
-  inner.append(faculty,el('h1','','Lotynų–lietuvių kalbų žodynas'),el('div','welcome-author','Kazimieras Kuzavinis'),el('div','welcome-edition','2-asis leidimas · 2007 m.'));
-  inner.append(button('Abėcėlinis indeksas','welcome-alphabet',()=>openAlphabet('')),button('Gramatinis indeksas','welcome-alphabet',()=>openGrammar()),renderWordLists(),el('p','','Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos išsaugo.'));
-  const install=button('Įdiegti programėlę','welcome-install');install.setAttribute('aria-haspopup','dialog');inner.append(install);
-  const source=el('div','welcome-source');
-  const about=button('© Autorių teisės ir licencijos','welcome-about',()=>$('aboutDialog').showModal());about.setAttribute('aria-haspopup','dialog');
-  const credit=el('div','student-credit');credit.append('Neoficiali VU studento programėlė · ',el('span','project-name','Kuzavinis'),' · ',el('span','welcome-version',APP_VERSION));
-  source.append(credit,about);inner.append(source);
-  wrap.append(inner);$article.append(wrap);return;
+  unmountWelcome=KuzavinisReact.mountWelcome($article,{
+   version:APP_VERSION,
+   wordLists,
+   onOpenAlphabet:()=>openAlphabet(''),
+   onOpenGrammar:()=>openGrammar(),
+   onOpenList:viewList,
+   onAbout:()=>$('aboutDialog').showModal(),
+  });
+  return;
  }
  const id=s.entryId,k=keys[id], reading=el('div','reading');
  if(s.query.trim()){

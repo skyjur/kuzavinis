@@ -36,13 +36,13 @@ Homepage focused on the dictionary, illustrated PWA installation help, Latin gra
 | --- | ---: | --- |
 | `docs/index.html` | about 12 KB uncompressed | HTML shell and boot UI |
 | `docs/app.css` | about 26 KB uncompressed | Application styles |
-| `docs/app.js` | about 90 KB uncompressed | UI, search engine, browser-native gzip loader |
+| `docs/app.js` | about 309 KB uncompressed | React homepage, legacy UI, search engine, browser-native gzip loader |
 | `docs/data/search-index-*.json.gz` | 1.83 MB | headwords, forms, grammar, reference paths and result previews |
 | `docs/data/dictionary-*.json.gz` | 2.29 MB | full 34,119 original articles |
 
 Search input accepts text immediately, and search results become available as soon as the index is installed. While articles are downloading, the search UI shows a small loading indicator; opening a word shows its heading and a loading state. The article fills in automatically. Both assets are verified and cached separately; the service worker caches the HTML shell, matching CSS and JavaScript, and faculty logo. Subsequent visits can reuse the cache and work offline after an initial successful load if browser storage is retained. For manual local use, serve the deployment directory using `python -m http.server 8000 --directory docs` and open `http://localhost:8000/` (not a file:// URL).
 
-Build sources and canonical runtime data are in `src/`; automated tests are in `tests/`. The `docs/` folder contains only generated deployment files. The repository build is `python src/build_web.py`. See [engineering notes](src/README.md) for reproduction. v1c2, v1c3 and v1c4 remain available in Git history. v1c4 adopts the burgundy/grey [VU visual identity palette](https://www.vu.lt/en/vu-brand-style-guidelines), with the original Lithuanian Faculty of Philology logo on the welcome screen, linked to the original dictionary page. The logo is from the [official FLF style guide](https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga) ([RGB PDF](https://www.flf.vu.lt/dokumentai/_dokumentai/FLF.pdf)), converted to SVG without redrawing or recoloring; its presence identifies the dictionary source, not institutional endorsement. The data assets are unchanged from v1c3, so existing data caches can be reused.
+Build sources and canonical runtime data are in `src/`; automated tests are in `tests/`. The `docs/` folder contains only generated deployment files. Install dependencies with `npm ci` (Node.js 22.12+ or 24 recommended), then build with `python src/build_web.py`. See [engineering notes](src/README.md) for reproduction. v1c2, v1c3 and v1c4 remain available in Git history. v1c4 adopts the burgundy/grey [VU visual identity palette](https://www.vu.lt/en/vu-brand-style-guidelines), with the original Lithuanian Faculty of Philology logo on the welcome screen, linked to the original dictionary page. The logo is from the [official FLF style guide](https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga) ([RGB PDF](https://www.flf.vu.lt/dokumentai/_dokumentai/FLF.pdf)), converted to SVG without redrawing or recoloring; its presence identifies the dictionary source, not institutional endorsement. The data assets are unchanged from v1c3, so existing data caches can be reused.
 
 ## Versioning
 
@@ -52,9 +52,9 @@ The build computes a deterministic source fingerprint and writes `docs/build-inf
 
 ## Developer formatting
 
-Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + Vite with a small custom design system; the existing vanilla app remains deployed until the staged migration is complete. See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
+Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + Vite with a small custom design system; the loaded homepage is now a React component, and the remaining views still use the legacy UI. See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
 
-Run `npm ci` to install the pinned development-only formatter, then `npm run format` to format the search engine and its tests. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The deployed app remains dependency-free.
+Run `npm ci` to install the pinned React runtime and development tools, then `npm run format` to format configured source and test files. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The dictionary core remains dependency-free; React is bundled locally with its [third-party licence notices](docs/THIRD_PARTY_LICENSES.md).
 
 ## Install as an app
 
