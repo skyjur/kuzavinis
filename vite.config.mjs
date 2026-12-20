@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 
-// Bundle the React presentation into the existing offline app.js.
+// Bundle the full application module graph into the existing offline app.js.
 // The Python builder supplies a temporary output directory and owns deployment.
 export default defineConfig({
   base: './',
@@ -10,10 +10,10 @@ export default defineConfig({
     target: 'es2020',
     minify: true,
     lib: {
-      entry: fileURLToPath(new URL('./src/ui/mountApp.jsx', import.meta.url)),
-      name: 'KuzavinisReact',
+      entry: fileURLToPath(new URL('./src/loader.js', import.meta.url)),
+      name: 'KuzavinisApp',
       formats: ['iife'],
-      fileName: () => 'react-ui.js',
+      fileName: () => 'application.js',
     },
     license: { fileName: 'THIRD_PARTY_LICENSES.md' },
   },

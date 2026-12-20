@@ -3,6 +3,7 @@ import { Welcome } from './Welcome.jsx';
 import { About } from './About.jsx';
 import { WordListDialog, PrintList, closeOutside } from './WordLists.jsx';
 import { InstallHelp } from './InstallHelp.jsx';
+import { useResponsiveLayout } from './useResponsiveLayout.mjs';
 
 const STATUS = {
   index: 'Įkeliamas paieškos indeksas',
@@ -214,9 +215,7 @@ export function AppShell({ model }) {
     showArticle,
     indexBook,
     home,
-    resizing,
     scope,
-    small,
     recent,
     onHistoryEntry,
     license,
@@ -227,19 +226,20 @@ export function AppShell({ model }) {
     version,
     installModel,
   } = model;
+  const layout = useResponsiveLayout(boot, model.small);
   const classes = [
     'workspace',
     showArticle && 'show-article',
     indexBook && 'index-book',
     home && 'home',
-    resizing && 'resizing',
+    layout.resizing && 'resizing',
   ]
     .filter(Boolean)
     .join(' ');
   return (
     <>
-      <div id="app">
-        <SearchDock {...model} />
+      <div id="app" style={layout.style}>
+        <SearchDock {...model} small={layout.small} />
         <div id="workspace" className={classes}>
           <aside id="resultsPane" className="results-pane" aria-label="Paieškos rezultatai">
             <span className="sr-only" id="resultCount" aria-live="polite">
@@ -250,15 +250,17 @@ export function AppShell({ model }) {
             </div>
           </aside>
           <div
+            ref={layout.sidebarRef}
             id="sidebarResize"
             className="sidebar-resize"
             role="separator"
             aria-label="Paieškos rezultatų plotis"
             aria-orientation="vertical"
             aria-controls="resultsPane"
-            aria-valuemin={250}
-            aria-valuemax={640}
-            aria-valuenow={360}
+            aria-valuemin={layout.bounds.min}
+            aria-valuemax={layout.bounds.max}
+            aria-valuenow={layout.width ?? 360}
+            aria-valuetext={layout.width === null ? undefined : layout.width + ' px'}
             tabIndex={0}
             title="Keisti rezultatų plotį (vilkite arba naudokite rodykles)"
           />
