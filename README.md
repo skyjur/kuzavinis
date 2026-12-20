@@ -2,7 +2,9 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c38-no-fuzzy — candidate, not an approved v1 release
+## v1c39-search-format — candidate, not an approved v1 release
+
+Search engine and search tests are formatted consistently with Prettier; no search behaviour changes.
 
 Search no longer guesses misspelled headwords or inflected forms. Exact, morphological, reference, prefix and substring matches are unchanged, including within the indexes.
 
@@ -33,6 +35,10 @@ Homepage focused on the dictionary, illustrated PWA installation help, Latin gra
 Search input accepts text immediately, and search results become available as soon as the index is installed. While articles are downloading, the search UI shows a small loading indicator; opening a word shows its heading and a loading state. The article fills in automatically. Both assets are verified and cached separately; the service worker caches the HTML shell and faculty logo. Subsequent visits can reuse the cache and work offline after an initial successful load if browser storage is retained. For manual local use, serve the deployment directory using `python -m http.server 8000 --directory docs` and open `http://localhost:8000/` (not a file:// URL).
 
 Build sources and canonical runtime data are in `src/`; automated tests are in `tests/`. The `docs/` folder contains only generated deployment files. The repository build is `python src/build_web.py`. See [engineering notes](src/README.md) for reproduction. v1c2, v1c3 and v1c4 remain available in Git history. v1c4 adopts the burgundy/grey [VU visual identity palette](https://www.vu.lt/en/vu-brand-style-guidelines), with the original Lithuanian Faculty of Philology logo on the welcome screen, linked to the original dictionary page. The logo is from the [official FLF style guide](https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga) ([RGB PDF](https://www.flf.vu.lt/dokumentai/_dokumentai/FLF.pdf)), converted to SVG without redrawing or recoloring; its presence identifies the dictionary source, not institutional endorsement. The data assets are unchanged from v1c3, so existing data caches can be reused.
+
+## Developer formatting
+
+Run `npm ci` to install the pinned development-only formatter, then `npm run format` to format the search engine and its tests. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The deployed app remains dependency-free.
 
 ## Install as an app
 
