@@ -52,7 +52,7 @@ The build computes a deterministic source fingerprint and writes `docs/build-inf
 
 ## Developer formatting
 
-Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes.
+Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + Vite with a small custom design system; the existing vanilla app remains deployed until the staged migration is complete. See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
 
 Run `npm ci` to install the pinned development-only formatter, then `npm run format` to format the search engine and its tests. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The deployed app remains dependency-free.
 
