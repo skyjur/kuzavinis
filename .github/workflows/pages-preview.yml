@@ -48,8 +48,10 @@ jobs:
           import pathlib, sys
           n = sys.argv[1]
           root = pathlib.Path('_site') / ('pr-' + n)
-          for name in ('index.html', 'sw.js'):
+          for name in ('index.html', 'app.js', 'sw.js'):
               p = root / name
+              if not p.is_file():
+                  continue
               s = p.read_text()
               s = s.replace('kuzavinis-shell-', 'preview-' + n + '-kuzavinis-shell-')
               s = s.replace('kuzavinis-data-', 'preview-' + n + '-kuzavinis-data-')
