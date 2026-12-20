@@ -214,7 +214,7 @@ third-party content or rights. See README.md for separate attributions.
 const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
 const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
-const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,fuzzy:6};
+const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,partialReference:6,fuzzy:7};
 function osaDistance(a,b,limit){
  if(Math.abs(a.length-b.length)>limit)return limit+1;
  let prevprev=null,prev=Array.from({length:b.length+1},(_,i)=>i);
@@ -286,6 +286,18 @@ function createSearch(data){
    const h=heads[i];if(h===q)continue;for(const id of byNorm.get(h))add(id,'prefix',{type:'prefix',matched:h});
   }
   if(q.length>=3)for(const h of heads){if(h!==q&&!h.startsWith(q)&&h.includes(q))for(const id of byNorm.get(h))add(id,'fragment',{type:'fragment',matched:h});}
+  // Expand explicit grammatical links of partial headword matches once.
+  // Never promote partial evidence above direct results, follow lexical links,
+  // or recursively expand another target. Short queries remain unchanged.
+  if(q.length>=3){
+   const partial=[...found.values()].filter(r=>r.kind==='prefix'||r.kind==='fragment');
+   const directIds=new Set(found.keys());
+   for(const r of partial)for(const l of links(r.id)){
+    const [target,grammar,tags,display,sense,context]=l;
+    if(!grammar||!tags?.length||target===r.id||directIds.has(target))continue;
+    add(target,'partialReference',{type:'partialReference',from:r.id,matchKind:r.kind,grammar:true,tags,display,sense,context});
+   }
+  }
   // Fuzzy only if there are no better results; scan length buckets using
   // bounded optimal string alignment (adjacent transpositions included).
   if(!found.size&&q.length>=4&&q.length<=40){
@@ -590,7 +602,7 @@ let loadAttempt=null;
 const engine=createSearch(data), keys=data.keys, aliasSet=new Set(data.aliases);
 const $input=$('query'), $results=$('results'), $pane=$('articlePane'), $article=$('article'), $workspace=$('workspace');
 const idMap=new Map(keys.map((k,i)=>[k,i]));
-const GROUPS={exact:'Tikslūs atitikmenys',reference:'Žodyno nuorodos',morphology:'Morfologiniai atitikmenys',chain:'Susiję per nuorodas',prefix:'Žodžio pradžia',fragment:'Žodžio dalis',fuzzy:'Panašios formos'};
+const GROUPS={exact:'Tikslūs atitikmenys',reference:'Žodyno nuorodos',morphology:'Morfologiniai atitikmenys',chain:'Susiję per nuorodas',prefix:'Žodžio pradžia',fragment:'Žodžio dalis',partialReference:'Gramatinės nuorodos iš dalinių atitikmenų',fuzzy:'Panašios formos'};
 const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
@@ -733,7 +745,7 @@ function showResults(){
 const sources=r=>r.flags===3?'Kuzavinis + UniMorph':r.flags===2?'UniMorph':r.flags===1?'Kuzavinis':'';
 function resultMeta(r){
  if(r.kind==='exact'&&r.alias){const tg=[...new Set(engine.links(r.id).map(l=>keys[l[0]]))];return tg.length?'Nuoroda → '+tg.join(', '):'Nuoroda';}
- if(r.kind==='reference'){let ref=r.reasons.find(x=>x.type==='reference');return (ref?keys[ref.from]+' → '+r.key:'')+(ref?.tags?.length?' · '+gt(ref.tags):'');}
+ if(r.kind==='reference'||r.kind==='partialReference'){let ref=r.reasons.find(x=>x.type===r.kind);return (ref?keys[ref.from]+' → '+r.key:'')+(ref?.tags?.length?' · '+gt(ref.tags):'');}
  if(r.kind==='chain'){let chain=r.reasons.find(x=>x.type==='chain');return chain?'per '+keys[chain.via]+(chain.tags.length?' · '+gt(chain.tags):''):'';}
  if(r.kind==='fuzzy'){let f=r.reasons.find(x=>x.type==='fuzzy');return f?'Galbūt „'+f.matched+'“'+(r.features.length?' · '+ft(r.features[0]):''):'';}
  if(r.features.length)return ft(r.features[0])+(r.features.length>1?' · +'+(r.features.length-1):'');
@@ -755,10 +767,10 @@ function featureLabel(features){
  return grammarLabel(text,first.split(';')[0],features.map(ft).join('\n'));
 }
 function scopedPreview(r){
- const reasons=r.reasons.filter(x=>x.type==='reference'||x.type==='chain');
+ const reasons=r.reasons.filter(x=>x.type==='reference'||x.type==='chain'||x.type==='partialReference');
  // Only narrow to a numbered homograph if every incoming reference agrees.
  const nums=[...new Set(reasons.map(x=>x.sense||0))];
- const n=(r.kind==='reference'||r.kind==='chain')&&nums.length===1?nums[0]:0;
+ const n=(r.kind==='reference'||r.kind==='chain'||r.kind==='partialReference')&&nums.length===1?nums[0]:0;
  return {row:(n&&data.scopedPreviews?.[r.id]?.[n])||data.previews?.[r.id],number:n};
 }
 function previewLine(parent,meaning,label=''){
@@ -809,6 +821,22 @@ function renderResultPreview(parent,r){
  if(!row)return false;
  const prefix=displayPrefix(r);
  const node={key:r.key,label:number?number+'. '+r.key:r.key,grammar:row.grammar};
+ // One target may be reached from multiple partially matched headwords.
+ // Show each documented source path, without claiming an exact match for the query.
+ if(r.kind==='partialReference'){
+  for(const reason of r.reasons.filter(x=>x.type==='partialReference')){
+   const target={...node,label:reason.sense?reason.sense+'. '+r.key:r.key,grammar:[]};
+   renderPath(parent,[target],[],{word:keys[reason.from],tags:reason.tags});
+  }
+  previewLine(parent,row.own);
+  for(const branch of row.branches){
+   renderPath(parent,branch.path,branch.steps);
+   previewLine(parent,branch.meaning);
+   for(const x of branch.intermediate)previewLine(parent,x.meaning,x.label);
+   if(branch.status!=='resolved')parent.append(el('div','result-status',STATUS[branch.status]||'Trumpas vertimas nerastas'));
+  }
+  return true;
+ }
  if(row.own){
   if(prefix&&!row.branches.length)renderPath(parent,[node],[],prefix);
   else if(row.grammar.length||r.features.length){const g=el('div','result-grammar');if(r.features.length&&!row.branches.length)g.append(featureLabel(r.features));appendGrammar(g,row.grammar);parent.append(g);}
@@ -840,7 +868,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  let src=r.kind==='reference'?'Nuoroda':r.kind==='chain'?'Susiję':r.kind==='exact'?'':sources(r);
+  let src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':r.kind==='exact'?'':sources(r);
   if(src)title.append(el('span','source-pill',src));b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }

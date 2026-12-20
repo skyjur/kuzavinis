@@ -2,7 +2,7 @@
 export const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ji/g,'i').replace(/j/g,'i').replace(/\s+/gu,' ');
 export const cleanQuery = s => String(s).trim().replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu,'') || String(s).trim();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
-const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,fuzzy:6};
+const RANK={exact:0,reference:1,morphology:2,chain:3,prefix:4,fragment:5,partialReference:6,fuzzy:7};
 export function osaDistance(a,b,limit){
  if(Math.abs(a.length-b.length)>limit)return limit+1;
  let prevprev=null,prev=Array.from({length:b.length+1},(_,i)=>i);
@@ -74,6 +74,18 @@ export function createSearch(data){
    const h=heads[i];if(h===q)continue;for(const id of byNorm.get(h))add(id,'prefix',{type:'prefix',matched:h});
   }
   if(q.length>=3)for(const h of heads){if(h!==q&&!h.startsWith(q)&&h.includes(q))for(const id of byNorm.get(h))add(id,'fragment',{type:'fragment',matched:h});}
+  // Expand explicit grammatical links of partial headword matches once.
+  // Never promote partial evidence above direct results, follow lexical links,
+  // or recursively expand another target. Short queries remain unchanged.
+  if(q.length>=3){
+   const partial=[...found.values()].filter(r=>r.kind==='prefix'||r.kind==='fragment');
+   const directIds=new Set(found.keys());
+   for(const r of partial)for(const l of links(r.id)){
+    const [target,grammar,tags,display,sense,context]=l;
+    if(!grammar||!tags?.length||target===r.id||directIds.has(target))continue;
+    add(target,'partialReference',{type:'partialReference',from:r.id,matchKind:r.kind,grammar:true,tags,display,sense,context});
+   }
+  }
   // Fuzzy only if there are no better results; scan length buckets using
   // bounded optimal string alignment (adjacent transpositions included).
   if(!found.size&&q.length>=4&&q.length<=40){

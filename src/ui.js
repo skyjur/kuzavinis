@@ -7,7 +7,7 @@ let loadAttempt=null;
 const engine=createSearch(data), keys=data.keys, aliasSet=new Set(data.aliases);
 const $input=$('query'), $results=$('results'), $pane=$('articlePane'), $article=$('article'), $workspace=$('workspace');
 const idMap=new Map(keys.map((k,i)=>[k,i]));
-const GROUPS={exact:'Tikslūs atitikmenys',reference:'Žodyno nuorodos',morphology:'Morfologiniai atitikmenys',chain:'Susiję per nuorodas',prefix:'Žodžio pradžia',fragment:'Žodžio dalis',fuzzy:'Panašios formos'};
+const GROUPS={exact:'Tikslūs atitikmenys',reference:'Žodyno nuorodos',morphology:'Morfologiniai atitikmenys',chain:'Susiję per nuorodas',prefix:'Žodžio pradžia',fragment:'Žodžio dalis',partialReference:'Gramatinės nuorodos iš dalinių atitikmenų',fuzzy:'Panašios formos'};
 const ft=formatLatinFeature, gt=formatLatinReference;
 const button=(text,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(fn)b.addEventListener('click',fn);return b;};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
@@ -150,7 +150,7 @@ function showResults(){
 const sources=r=>r.flags===3?'Kuzavinis + UniMorph':r.flags===2?'UniMorph':r.flags===1?'Kuzavinis':'';
 function resultMeta(r){
  if(r.kind==='exact'&&r.alias){const tg=[...new Set(engine.links(r.id).map(l=>keys[l[0]]))];return tg.length?'Nuoroda → '+tg.join(', '):'Nuoroda';}
- if(r.kind==='reference'){let ref=r.reasons.find(x=>x.type==='reference');return (ref?keys[ref.from]+' → '+r.key:'')+(ref?.tags?.length?' · '+gt(ref.tags):'');}
+ if(r.kind==='reference'||r.kind==='partialReference'){let ref=r.reasons.find(x=>x.type===r.kind);return (ref?keys[ref.from]+' → '+r.key:'')+(ref?.tags?.length?' · '+gt(ref.tags):'');}
  if(r.kind==='chain'){let chain=r.reasons.find(x=>x.type==='chain');return chain?'per '+keys[chain.via]+(chain.tags.length?' · '+gt(chain.tags):''):'';}
  if(r.kind==='fuzzy'){let f=r.reasons.find(x=>x.type==='fuzzy');return f?'Galbūt „'+f.matched+'“'+(r.features.length?' · '+ft(r.features[0]):''):'';}
  if(r.features.length)return ft(r.features[0])+(r.features.length>1?' · +'+(r.features.length-1):'');
@@ -171,7 +171,7 @@ function renderResults({keepScroll=false}={}){
   const b=button('','result',()=>openEntry(r.id,{fromSearch:true}));b.dataset.entryId=String(r.id);b.dataset.kind=r.kind;
   if(nav.current.entryId===r.id){b.classList.add('selected');b.setAttribute('aria-current','true');}
   const title=el('div','result-title');title.append(el('span','word',r.key));
-  let src=r.kind==='reference'?'Nuoroda':r.kind==='chain'?'Susiję':r.kind==='exact'?'':sources(r);
+  let src=r.kind==='reference'||r.kind==='partialReference'?'Nuoroda':r.kind==='chain'?'Susiję':r.kind==='exact'?'':sources(r);
   if(src)title.append(el('span','source-pill',src));b.append(title);
   const rendered=renderResultPreview(b,r);const meta=resultMeta(r);if(meta&&(!rendered||r.kind==='fuzzy'||(r.kind==='morphology'&&!r.features.length&&!displayPrefix(r))))b.append(el('div','result-meta',meta));$results.append(b);
  }
