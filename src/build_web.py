@@ -29,7 +29,9 @@ assert '</script' not in code.lower()
 (OUT/'index.html').write_text(read('template.html').replace('__MIT_LICENSE__',html.escape((R/'LICENSE').read_text(encoding='utf-8'))).replace('__CODE__',code),encoding='utf-8')
 shutil.copyfile(R/'LICENSE',OUT/'LICENSE')
 (OUT/'assets').mkdir(parents=True,exist_ok=True)
-shutil.copyfile(P/'assets/flf-logo.svg',OUT/'assets/flf-logo.svg')
+shutil.copyfile(P/'manifest.webmanifest',OUT/'manifest.webmanifest')
+for name in ('flf-logo.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'):
+ shutil.copyfile(P/'assets'/name,OUT/'assets'/name)
 (OUT/'sw.js').write_text(read('sw.js'),encoding='utf-8');(OUT/'.nojekyll').touch()
 # Remove only stale files matching this builder's generated naming convention.
 active={info['path'] for info in (assets['index'],assets['dictionary'])}

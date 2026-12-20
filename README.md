@@ -16,6 +16,10 @@ Search input accepts text immediately, and search results become available as so
 
 Build sources and canonical runtime data are in `src/`; automated tests are in `tests/`. The `docs/` folder contains only generated deployment files. The repository build is `python src/build_web.py`. See [engineering notes](src/README.md) for reproduction. v1c2 and v1c3 remain available in Git history. v1c4 adopts the burgundy/grey [VU visual identity palette](https://www.vu.lt/en/vu-brand-style-guidelines), with the original Lithuanian Faculty of Philology logo on the welcome screen, linked to the faculty website. The logo is from the [official FLF style guide](https://www.flf.vu.lt/apie-fakulteta/stiliaus-knyga) ([RGB PDF](https://www.flf.vu.lt/dokumentai/_dokumentai/FLF.pdf)), converted to SVG without redrawing or recoloring; its presence identifies the dictionary source, not institutional endorsement. The data assets are unchanged from v1c3, so existing data caches can be reused.
 
+## Install as an app
+
+Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported browser. On Android Chrome, use the browser menu → Install app (or Add to Home screen). On iOS Safari, use Share → Add to Home Screen. The PWA uses standalone mode with its own book icon, without reusing the VU logo as the application icon. Once both original data downloads finish, it can work offline subject to available browser storage.
+
 ## Licence and attribution
 
 The original ZodynasApp software code and original software documentation were developed with AI assistance and are released under the [MIT License](LICENSE), © 2026 ZodynasApp contributors, to the extent that the contributors hold applicable rights. This licence does not apply to the dictionary content, UniMorph data or derived data, VU/FLF logo or other third-party rights. The full MIT text and separate rights notices are available offline in the welcome-screen copyright and licensing dialog.

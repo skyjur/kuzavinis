@@ -16,4 +16,4 @@ From the repository root, run `python src/build_web.py` to generate the deployab
 - `node tests/loading-tests.cjs` (6 asynchronous loading and integrity cases using a DOM/cache harness)
 - `node tests/sw-tests.cjs` (simulated service worker lifecycle, cached shell and offline navigation)
 
-These are nonvisual harness tests. Real-browser and Android installation testing still needed; this candidate does not include an explicit Android PWA install manifest/icon.
+These are nonvisual harness tests. Real-browser and Android installation testing still needed; The PWA manifest now configures standalone installation, 192/512 px icons, a maskable Android icon and Apple touch icon; installation on physical devices remains to be verified. The optional generate_icons.py reproduces the original icons using Pillow; standard builds copy the existing PNGs and manifest.
