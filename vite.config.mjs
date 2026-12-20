@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 
-// During migration, bundle the React island into the existing offline app.js.
+// Bundle the React presentation into the existing offline app.js.
 // The Python builder supplies a temporary output directory and owns deployment.
 export default defineConfig({
   base: './',
@@ -10,7 +10,7 @@ export default defineConfig({
     target: 'es2020',
     minify: true,
     lib: {
-      entry: fileURLToPath(new URL('./src/ui/mountWelcome.jsx', import.meta.url)),
+      entry: fileURLToPath(new URL('./src/ui/mountApp.jsx', import.meta.url)),
       name: 'KuzavinisReact',
       formats: ['iife'],
       fileName: () => 'react-ui.js',

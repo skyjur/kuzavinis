@@ -8,6 +8,12 @@ React's established component ecosystem and conventions are attractive for AI-as
 
 No Next.js, Redux, class components, UI framework or Tailwind dependency is required. Add tooling or dependencies only after identifying a concrete need. React and React DOM are approved presentation dependencies; pin and lock the chosen supported versions when introducing the build.
 
+## Implementation status
+
+The homepage pilot was followed by the full presentation migration. All running app views are now JSX components under `src/ui/`, including the search dock, history and legal dialogs, result paths, dictionary articles, indexes, saved-word and print views, and installation help. The initial HTML is rendered at build time from the same component tree. The original HTML-to-DOM article renderer has been replaced by a React allowlist renderer that preserves safe reference and abbreviation handling without injecting source HTML.
+
+The plain JavaScript controller (`src/app-controller.js`) still owns search orchestration, navigation, data state and browser integrations. `mountApp.jsx` is its explicit rendering boundary; React owns the UI, including input and interaction callbacks. This preserves current behavior while making future controller decomposition and static checking a separate task. The independently reusable PWA installation helper remains available as a generated compatibility script, separate from the React application.
+
 ## Target structure
 
 This is illustrative, not a mandatory file-by-file decomposition.
@@ -42,7 +48,7 @@ Organize components by responsibility. Existing independent modules may retain t
 
 ## Phases and acceptance criteria
 
-1. **Standards (this PR).** Adopt [AGENTS.md](../AGENTS.md) rules for React, component composition, UI accessibility and styling. No runtime changes.
+1. **Standards.** Adopt [AGENTS.md](../AGENTS.md) rules for React, component composition, UI accessibility and styling. No runtime changes.
 2. **Regression baseline.** Replace or repair the stale DOM loading harness with a maintained test approach that exercises current behavior. Keep the existing core unit tests. Introduce focused browser regression tests for loading, search and navigation, error/retry states, offline reload, word lists, grammar/alphabet indexes and core PWA flows as needed. Record bundle size and representative desktop/mobile screens in both themes.
 3. **Build foundation and first component.** Install pinned React, React DOM and Vite with a committed lockfile; establish JSX and explicit ES modules. Integrate Vite with the existing canonical data preparation, deterministic build identity and generated `docs/` deployment. Use relative asset URLs so the same build works at the GitHub Pages project root and under `pr-N/`. Migrate one isolated, low-risk UI component as a working pilot with a clear DOM ownership boundary; leave the remaining workflow unchanged. Verify fresh install, stable rebuild, online and offline behavior, preview isolation and browser compatibility before expanding.
 4. **Shared controls and state.** Establish reusable accessible buttons, inputs, dialogs, result rows and other controls using the existing CSS tokens and visual identity. Extract state and browser integration contracts only where necessary. Replace imperative rendering in reviewable functional slices.

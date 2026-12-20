@@ -40,4 +40,6 @@ test('React runtime dependencies have distributed licence notices', () => {
   assert.match(notices, /Permission is hereby granted/);
   assert.match(read('../docs/app.js'), /Bundled React dependencies: see THIRD_PARTY_LICENSES\.md/);
   assert.doesNotMatch(read('../docs/app.js'), /process\.env\.NODE_ENV/);
+  assert.doesNotMatch(read('../docs/app.js'), /const PwaInstall =/);
+  assert.match(read('../docs/pwa-install.js'), /const PwaInstall =/);
 });
