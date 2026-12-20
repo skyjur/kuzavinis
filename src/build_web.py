@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the hosted app. Existing v1c3 data assets are intentionally unchanged. Source inputs live in src; deployment is docs."""
 import argparse, gzip, hashlib, html, json, pathlib, re, shutil
-APP_VERSION='v1c36'
+APP_VERSION='v1c37-context'
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'; (OUT/'data').mkdir(parents=True,exist_ok=True); SOURCE.mkdir(parents=True,exist_ok=True)
 def read(n):return (P/n).read_text(encoding='utf-8')
