@@ -162,7 +162,7 @@ function renderSavedList(){
  for(const k of sortedWords(list)){const id=idMap.get(k),article=el('article','index-entry article-body');article.dataset.entryId=String(id);article.setAttribute('aria-label',k);article.append(safeArticle(id));const save=makeBookmark(k,()=>renderResults({keepScroll:true}));save.classList.add('saved-remove');article.classList.add('saved-entry');article.prepend(save);$results.append(article);}
  if(!list.words.length)$results.append(el('div','empty-copy','Sąrašas tuščias'));
 }
-function renderWordLists(){const section=el('section','word-lists');if(!wordLists.length){section.hidden=true;return section;}section.append(el('h2','','Žodžių sąrašai'));const links=el('div','word-list-home-links');for(const list of wordLists){const link=el('a','word-list-home-link',list.name);link.href='#';link.addEventListener('click',e=>{e.preventDefault();viewList(list);});links.append(link);}section.append(links);return section;}
+function renderWordLists(){const section=el('section','word-lists');if(!wordLists.length){section.hidden=true;return section;}const links=el('div','word-list-home-links');for(const list of wordLists){const link=el('a','word-list-home-link',list.name);link.href='#';link.addEventListener('click',e=>{e.preventDefault();viewList(list);});links.append(link);}section.append(links);return section;}
 
 function commitSearch(q){capture();if(q!==nav.current.query||nav.current.indexPrefix!==null){push(mkState(q,null,0,'results',0,0,resultLimit));return true;}return false;}
 function openEntry(id,{sense=0,fromSearch=false,query=draft}={}){
