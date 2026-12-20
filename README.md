@@ -2,7 +2,7 @@
 
 Responsive Latin–Lithuanian dictionary for desktop and Android browsers: headword search, inflected-form lookup, grammar annotations, reference chains and navigation history.
 
-## v1c7 — candidate, not an approved v1 release
+## v1c8 — candidate, not an approved v1 release
 
 Renamed the application and project to KuzavinisDict. The existing GitHub repository, public URL, and PWA storage identifiers are retained for continuity.
 
