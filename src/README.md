@@ -35,3 +35,7 @@ Initialize once after the body exists and before the browser delivers its instal
 The dialog inherits the host theme; override CSS properties `--pwa-surface`, `--pwa-text`, `--pwa-border`, `--pwa-accent`, `--pwa-accent-text` and `--pwa-muted` as desired. Kuzavinis embeds the script directly into its generated offline HTML shell.
 
 Run `node --test tests/pwa-install-tests.cjs` to check detection and installation flow.
+
+## Latin grammatical terminology
+
+`grammar.mjs` formats UniMorph features, dictionary reference tags and precomputed preview labels in Latin. Compound tense codes are rendered as imperfectum, perfectum, plusquamperfectum and futurum exactum. Original dictionary article text, source abbreviations and the canonical search/index assets are unchanged. Run `node --test tests/grammar-tests.mjs` to validate all indexed grammatical labels and features.
