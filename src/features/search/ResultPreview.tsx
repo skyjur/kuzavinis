@@ -310,11 +310,8 @@ function ResultPreview({ r, context, meta, expanded }) {
     <>
       <div className="result-title">
         <span className="word">
-          {r.homonym
-            ? r.homonym.number
-              ? r.homonym.number + '. ' + r.homonym.label
-              : r.homonym.label
-            : r.key}
+          {r.homonym?.label ?? r.key}
+          {r.homonym?.number > 0 && <sup className="homonym-number">{r.homonym.number}</sup>}
         </span>
         {number > 0 && <span className="result-sense">{number}. reikšmė</span>}
         <GrammarLabels

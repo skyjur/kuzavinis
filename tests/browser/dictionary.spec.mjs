@@ -631,8 +631,13 @@ test('homonym search opens the specific original heading and preserves its selec
   await openReady(page);
   await search(page, 'liber');
   const results = page.locator('#results .result[data-homonym-id]');
-  const book = results.filter({ has: page.getByText('2. liber', { exact: true }) });
-  const free = results.filter({ has: page.getByText('1. līber', { exact: true }) });
+  const book = results.and(page.locator('[data-homonym-id="2"]'));
+  const free = results.and(page.locator('[data-homonym-id="1"]'));
+  await expect(book.locator('.word')).toHaveText('liber2');
+  await expect(book.locator('.word > sup')).toHaveText('2');
+  await expect(book.locator('.word > sup')).toHaveCSS('vertical-align', 'super');
+  await expect(free.locator('.word')).toHaveText('līber1');
+  await expect(free.locator('.word > sup')).toHaveText('1');
   await expect(free).toContainText('laisvas');
   await expect(book).toContainText('knyga');
   await expect(results.filter({ has: page.getByText('Līber', { exact: true }) })).toContainText(
@@ -654,11 +659,9 @@ test('confirmed object morphology appears separately from unresolved source evid
   await openReady(page);
   await search(page, 'librum');
   const unresolved = page
-    .locator('#results .result')
+    .locator('#results .result:not([data-homonym-id])')
     .filter({ has: page.getByText('liber', { exact: true }) });
-  const book = page
-    .locator('#results .result[data-homonym-id="2"]')
-    .filter({ has: page.getByText('2. liber', { exact: true }) });
+  const book = page.locator('#results .result[data-homonym-id="2"]');
   await expect(book).toContainText('librum');
   await expect(book).toContainText('knyga');
   await expect(unresolved).toContainText('Homonimas nenustatytas');
