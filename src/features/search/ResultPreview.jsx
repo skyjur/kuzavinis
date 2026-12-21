@@ -111,7 +111,7 @@ function ResultPath({ nodes, steps, prefix, formats }) {
   );
 }
 
-export function displayPrefix(r, { keys, draft, result, norm }) {
+function displayPrefix(r, { keys, draft, result, norm }) {
   if (r.kind === 'morphology') {
     const ch = r.reasons.find((x) => x.type === 'chain' && norm(keys[x.via]) !== norm(draft));
     if (ch && !r.features.length) {
@@ -165,7 +165,7 @@ function Branch({ branch, prefix, formats }) {
   );
 }
 
-export function ResultPreview({ r, context, meta }) {
+function ResultPreview({ r, context, meta }) {
   const { data, keys, formats } = context;
   const { row, number } = scopedPreview(r, data);
   const prefix = displayPrefix(r, context);

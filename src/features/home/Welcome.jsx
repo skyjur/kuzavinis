@@ -1,6 +1,5 @@
 import React from 'react';
 
-/** The loaded homepage. Application state and navigation remain owned by the legacy shell. */
 export function Welcome({
   version,
   wordLists,

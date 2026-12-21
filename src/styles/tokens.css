@@ -12,7 +12,6 @@
   --accent-strong: #58002e;
   --hover: #f1edef;
   --focus: #ad245d;
-  --rose: #e64164;
   --serif: Georgia, 'Times New Roman', serif;
   --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --shadow: 0 6px 24px #3b142218;
@@ -56,7 +55,6 @@
     --accent-strong: #ffd4e6;
     --hover: #342631;
     --focus: #e64164;
-    --rose: #e64164;
     --shadow: 0 6px 24px #0005;
     --pos-verb: #ffc09e;
     --pos-noun: #a6d0ff;

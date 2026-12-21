@@ -17,7 +17,6 @@ export function AppShell({ model }) {
     showArticle,
     indexBook,
     home,
-    scope,
     recent,
     onHistoryEntry,
     license,
