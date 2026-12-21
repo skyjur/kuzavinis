@@ -136,6 +136,32 @@ headwords. Stage 11 writes the runtime asset manifest and two payloads, and
 `--install` explicitly copies them to canonical application source. Run
 `python src/build_web.py` to refresh generated deployment files.
 
+## Inspect the installed search index
+
+Run from the repository root with Node.js 24. No package install is needed
+for these commands.
+
+```sh
+node morphology/inspect-index.mjs word librum
+node morphology/inspect-index.mjs word librum --articles
+node morphology/inspect-index.mjs article 17612
+node morphology/inspect-index.mjs article 17612 --html
+```
+
+`word` normalizes the form and does an exact lookup in the binary index
+named by `src/search-asset-manifest.json`. It prints every posting in index
+order, before the web search groups, filters, or ranks it. Postings include
+the article ID, object ordinal, grammar masks and decoded features, source
+mask and names, flags, and frequency counts when present. Source names
+describe the evidence retained in the binary; raw source records and the
+alignment rationale are in the pipeline's SQLite database and audit.
+
+Copy the zero-based `articleId` into `article` for the dictionary entry,
+its homonym metadata and original HTML. `--articles` includes those entries
+with the word report, once per article. `--html` returns the original
+dictionary HTML instead of JSON. An absent key returns empty postings and
+exit status 1; invalid input or unreadable assets return status 2.
+
 ## Object-level morphology (KZIX v2)
 
 Stage 06 aligns records to articles; stage 07 merges their morphology and
