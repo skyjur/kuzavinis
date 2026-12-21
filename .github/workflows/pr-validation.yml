@@ -34,10 +34,12 @@ jobs:
           node --check docs/app.js
       - name: Run unit and deployment tests
         run: npm run test:unit
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run browser regression tests
-        run: npm run test:browser
+      - name: Run browser regression tests with preinstalled Chrome
+        env:
+          PLAYWRIGHT_BROWSER_CHANNEL: chrome
+        run: |
+          google-chrome --version
+          npm run test:browser
       - name: Preserve browser screenshots and failure traces
         if: always()
         uses: actions/upload-artifact@v4

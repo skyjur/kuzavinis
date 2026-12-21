@@ -8,6 +8,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:8766/',
     browserName: 'chromium',
+    channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL || undefined,
     trace: 'retain-on-failure',
     launchOptions: {
       executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
