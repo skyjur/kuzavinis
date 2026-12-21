@@ -43,6 +43,7 @@ export function SafeArticle({
 }) {
   const scopes = engine.homonyms(id);
   const doc = new DOMParser().parseFromString(engine.articles[id], 'text/html');
+  const boldNodes = Array.from(doc.body.querySelectorAll('b'));
   function convert(node, key) {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
@@ -124,7 +125,12 @@ export function SafeArticle({
           {children}
         </abbr>
       );
-    const homonym = tag === 'b' && scopes.find((scope) => scope.anchor === node.textContent.trim());
+    const homonym =
+      tag === 'b' &&
+      scopes.find(
+        (scope) =>
+          boldNodes[scope.anchorIndex] === node && scope.anchor === node.textContent.trim(),
+      );
     const match = tag === 'b' && /^\s*(\d+)\.\s*\p{L}/u.exec(node.textContent);
     return React.createElement(
       tag,

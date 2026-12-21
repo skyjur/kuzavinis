@@ -8,11 +8,11 @@
   },
   "entryCount": 34119,
   "index": {
-    "compressedBytes": 839842,
-    "compressedSha": "ddcd914cde33cd288f5aefb223ec3a3784bde7104c4f0d593b0fdede5919c6ee",
-    "path": "data/dictionary-metadata-ddcd914cde33.json.gz",
-    "rawBytes": 6652902,
-    "rawSha": "4697273a174884ce5f8c6afb0725734a7625edb37612e6e8d712d6081d183a6a"
+    "compressedBytes": 1006288,
+    "compressedSha": "2088bd735b315f73c26dcef2e381caf924618a18f287ee045abbf851b71a55e8",
+    "path": "data/dictionary-metadata-2088bd735b31.json.gz",
+    "rawBytes": 8080793,
+    "rawSha": "da4286f297bec25c48411d87690f55f766ca609a31a0848486327849aa7f8218"
   },
   "schemaVersion": 1,
   "search": {

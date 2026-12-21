@@ -638,9 +638,6 @@ test('homonym search opens the specific original heading and preserves its selec
   await expect(results.filter({ has: page.getByText('Līber', { exact: true }) })).toContainText(
     'Liberis',
   );
-  await search(page, 'librum');
-  await expect(book).toContainText('librum');
-  await expect(free).toHaveCount(0);
   await book.click();
   await expect(page).toHaveURL(/homonym=2/);
   await expect(page.locator('.primary-article [data-homonym="2"]')).toBeVisible();
@@ -649,4 +646,14 @@ test('homonym search opens the specific original heading and preserves its selec
   await expectStage(page, 'ready');
   await expect(page).toHaveURL(/homonym=2/);
   await expectArticle(page, 'liber', 'knyga');
+});
+
+test('article-level morphology does not claim a homonym', async ({ page }) => {
+  await openReady(page);
+  await search(page, 'librum');
+  const unresolved = page
+    .locator('#results .result')
+    .filter({ has: page.getByText('liber', { exact: true }) });
+  await expect(unresolved).toContainText('Homonimas nenustatytas');
+  await expect(unresolved).not.toHaveAttribute('data-homonym-id', /.+/);
 });

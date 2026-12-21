@@ -3,7 +3,7 @@
 Inputs: src/asset-manifest.json and its index/dictionary gzip files. Verify both
 compressed and decompressed SHA-256 digests, and matching article/key counts.
 Outputs: data/01_kuzavinis/articles.jsonl.gz (id, headword, POS labels, alias);
-references.jsonl.gz (original source/target IDs, tags, display, sense, context);
+objects.jsonl.gz (article-local dictionary objects); references.jsonl.gz (original source/target IDs, tags, display, sense, context);
 records.jsonl.gz (original heading-derived forms); report.json with checksums.
 No article text is rewritten. Heading evidence does not borrow UniMorph tags.
 Run: python morphology/pipeline/01_extract_kuzavinis.py
@@ -11,6 +11,7 @@ Run: python morphology/pipeline/01_extract_kuzavinis.py
 import gzip
 import hashlib
 import json
+from dictionary_objects import homonym_metadata
 from common import ROOT, jsonl_writer, norm, pos_code, read_json, report, sha256, source_record, stage
 
 
@@ -33,12 +34,19 @@ def main():
         raise ValueError("Dictionary and search index identity mismatch")
     out = stage("kuzavinis")
     aliases = set(index["aliases"])
-    with jsonl_writer(out / "articles.jsonl.gz") as write:
+    homonyms = homonym_metadata(index, articles)
+    object_count = 0
+    with jsonl_writer(out / "articles.jsonl.gz") as write, jsonl_writer(out / "objects.jsonl.gz") as write_object:
         for article_id, key in enumerate(keys):
             labels = index["previews"][article_id].get("grammar", [])
+            objects = homonyms.get(str(article_id), [{"id": "0", "number": 0, "label": key, "preview": index["previews"][article_id]}])
+            for obj in objects:
+                write_object({"article_id": article_id, "normalized": norm(obj["label"]), **obj})
+                object_count += 1
             write({"id": article_id, "headword": key, "normalized": norm(key),
                    "pos": sorted({p for label in labels if (p := pos_code(label["pos"]))}),
-                   "grammar_labels": labels, "alias": article_id in aliases})
+                   "grammar_labels": labels, "alias": article_id in aliases,
+                   "object_ids": [obj["id"] for obj in objects]})
     reference_count = 0
     with jsonl_writer(out / "references.jsonl.gz") as write:
         for source_id, rows in index["refs"].items():
@@ -55,7 +63,7 @@ def main():
                     write(source_record("kuzavinis", f"heading:{article_id}:{form}", keys[article_id], form,
                                         None, [], metadata={"evidence": "original_heading", "grammar_unavailable": True}, article_id=article_id))
                     count += 1
-    report("kuzavinis", {"articles": len(keys), "references": reference_count, "heading_records": count},
+    report("kuzavinis", {"articles": len(keys), "objects": object_count, "homonym_groups": len(homonyms), "references": reference_count, "heading_records": count},
            input_manifest=manifest)
 
 

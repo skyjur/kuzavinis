@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the application shell, dictionary assets, or both for deployment."""
-import argparse, gzip, hashlib, html, json, pathlib, re, shutil, struct, subprocess, tempfile
+import argparse, gzip, hashlib, html, json, pathlib, re, shutil, struct, subprocess, tempfile, sys
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'
 STATIC_ASSETS = ('flf-logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png')
@@ -74,12 +74,14 @@ def validated_bytes(info):
 
 def validated_asset(info):return json.loads(validated_bytes(info))
 
-def runtime_assets(canonical, original):
+def runtime_assets(canonical, original, articles):
  runtime=json.loads(read('search-asset-manifest.json'))
  assert runtime['schemaVersion']==1 and runtime['entryCount']==canonical['entryCount']
  assert runtime['dictionary']==canonical['dictionary'], 'Recompile the binary index for the new dictionary'
  metadata=validated_asset(runtime['index'])
- assert metadata==dict({key:original[key] for key in ('keys','refs','aliases','previews','scopedPreviews')},schemaVersion=3)
+ sys.path.insert(0, str(R/'morphology'/'pipeline'))
+ from dictionary_objects import web_metadata
+ assert metadata==web_metadata(original, articles), 'Regenerate dictionary metadata from the canonical articles'
  binary=validated_bytes(runtime['search'])
  assert binary[:8]==struct.pack('<4sHH',b'KZIX',1,88)
  assert struct.unpack_from('<II',binary,8)==(len(binary),canonical['entryCount'])
@@ -103,7 +105,7 @@ def build_dictionary(runtime=None):
         articles = validated_asset(canonical['dictionary'])
         assert len(articles) == len(data['keys']) == canonical['entryCount'] == 34119
 
-    assets = runtime_assets(canonical, data)
+    assets = runtime_assets(canonical, data, articles)
     (OUT/'data').mkdir(parents=True, exist_ok=True)
     for info in (assets['index'], assets['search'], assets['dictionary']):
         shutil.copyfile(P/info['path'], OUT/info['path'])

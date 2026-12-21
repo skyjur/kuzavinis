@@ -60,6 +60,15 @@ test('release label and build identity are separate and consistent across the sh
 test('identical build inputs reproduce the same identity; CSS changes do not bump the release', () => {
   withScratchDirectory((directory) => {
     cpSync(join(root, 'src'), join(directory, 'src'), { recursive: true });
+    cpSync(
+      join(root, 'morphology', 'pipeline', 'dictionary_objects.py'),
+      join(directory, 'morphology', 'pipeline', 'dictionary_objects.py'),
+      { recursive: true },
+    );
+    cpSync(
+      join(root, 'morphology', 'pipeline', 'common.py'),
+      join(directory, 'morphology', 'pipeline', 'common.py'),
+    );
     for (const file of [
       'VERSION',
       'LICENSE',

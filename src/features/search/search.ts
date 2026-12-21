@@ -6,7 +6,7 @@ import {
   type BinaryAnalysis,
   type openBinaryIndex,
 } from './binary-index.ts';
-import { articleHomonyms, matchingHomonyms, headingHomonyms, type Homonym } from './homonyms.ts';
+import type { Homonym } from './homonyms.ts';
 
 export interface GrammarLabel {
   pos: string;
@@ -46,6 +46,7 @@ export interface DictionaryData {
   aliases: number[];
   previews?: ArticlePreview[];
   scopedPreviews?: Record<number, Record<number, ArticlePreview>>;
+  homonyms?: Record<number, Homonym[]>;
 }
 
 const MAX_QUERY_LENGTH = 128;
@@ -132,8 +133,6 @@ type SearchContext = {
 type Candidate = SearchMatch & {
   prefixHeadword: boolean;
   prefixGrammarId: number;
-  exactPostings: BinaryAnalysis[];
-  prefixPosting?: BinaryAnalysis;
 };
 
 const POS_CODES: Partial<Record<string, string>> = {
@@ -236,7 +235,6 @@ function newCandidate(context: SearchContext, id: number, kind: MatchKind): Cand
     reasons: [],
     prefixHeadword: false,
     prefixGrammarId: 0,
-    exactPostings: [],
   };
 }
 
@@ -298,7 +296,6 @@ function collectExact(
     exactIds.add(posting.articleId);
     addReason(match, { type: 'headword', rawExact: match.key === rawQuery });
   } else {
-    if (context.homonyms(posting.articleId).length) match.exactPostings.push(posting);
     addReason(match, { type: 'form', matched: word });
     const feature = displayGrammar(context.data.searchIndex, posting.grammarId);
     if (feature && !match.features.includes(feature)) match.features.push(feature);
@@ -328,7 +325,6 @@ function collectPrefix(
   }
   match.prefixHeadword = headword;
   match.prefixGrammarId = headword ? 0 : posting.grammarId;
-  match.prefixPosting = posting;
   match.flags = posting.flags;
   match.sourceMask = posting.sourceMask;
   match.frequencyTotal = frequency;
@@ -518,105 +514,63 @@ function compactSearchMatches(
   return sorted.filter((match) => !hidden.has(match.id));
 }
 
-/** Keep a separate result and evidence set for every lexical homonym. The
- * original KZIX posting is still article-level: only assign it when its
- * lexical and inflection evidence supports the scope. Unknown scopes are
- * explicitly marked rather than silently presented as certain. */
-function expandHomonyms(context: SearchContext, match: Candidate, query: string): Candidate[] {
+/** KZIX v1 has article IDs, not lexical object IDs. Never assign its
+ * morphology to a homonym. Only exact headwords and unambiguous original
+ * numbered reference targets can identify a lexical section. */
+function expandHomonyms(context: SearchContext, match: Candidate): Candidate[] {
   const scopes = context.homonyms(match.id);
   if (!scopes.length) return [match];
   const headword = match.kind === 'exact' || (match.kind === 'prefix' && match.prefixHeadword);
-  const rows = new Map<string, Candidate>();
-  function row(scope: Homonym | undefined) {
-    const key = scope?.id || '';
-    let candidate = rows.get(key);
-    if (!candidate) {
-      candidate = {
-        ...match,
-        homonym: scope,
-        uncertainHomonym: !scope,
-        features: [],
-        reasons: [],
-        flags: 0,
-        sourceMask: 0,
-        frequencyTotal: null,
-        prefixGrammarId: 0,
-      };
-      rows.set(key, candidate);
-    }
-    return candidate;
-  }
-  if (headword) {
-    for (const scope of scopes) {
-      const candidate = row(scope);
-      candidate.flags = analysisFlags.headword;
-      candidate.sourceMask = sourceBits.kuzavinis;
-      candidate.reasons = match.reasons.filter(
-        (reason) => reason.type === 'headword' || reason.type === 'prefix',
-      );
-    }
-  }
-  const prefix = match.kind === 'prefix' && !headword;
-  const word = prefix
-    ? match.reasons.find(
-        (reason): reason is Extract<SearchReason, { type: 'prefix' | 'form' }> =>
-          reason.type === 'prefix',
-      )?.matched || query
-    : query;
-  const postings = prefix && match.prefixPosting ? [match.prefixPosting] : match.exactPostings;
-  for (const posting of [...postings].sort((a, b) => Number(!a.grammarId) - Number(!b.grammarId))) {
-    const headingMatches = posting.grammarId ? [] : headingHomonyms(scopes, word);
-    if (!posting.grammarId && !headingMatches.length && rows.size) continue;
-    const grammar = decodeGrammar(context.data.searchIndex.grammarAt(posting.grammarId));
-    const compatible = headingMatches.length
-      ? headingMatches
-      : matchingHomonyms(scopes, word, grammar);
-    if (!compatible.length && headword) continue;
-    const destinations = compatible.length ? compatible : [undefined];
-    for (const scope of destinations) {
-      const candidate = row(scope);
-      if (compatible.length !== 1) candidate.uncertainHomonym = true;
-      const feature = displayGrammar(context.data.searchIndex, posting.grammarId);
-      if (feature && !candidate.features.includes(feature)) candidate.features.push(feature);
-      candidate.flags |= posting.flags;
-      candidate.sourceMask |= posting.sourceMask;
-      const frequency = postingFrequency(context, posting);
-      if (
-        frequency !== null &&
-        (candidate.frequencyTotal === null || frequency > candidate.frequencyTotal)
-      )
-        candidate.frequencyTotal = frequency;
-      addReason(candidate, { type: prefix ? 'prefix' : 'form', matched: word });
-    }
-  }
-  for (const reason of match.reasons) {
-    if (!('sense' in reason)) continue;
-    const specific = reason.sense ? scopes.filter((scope) => scope.number === reason.sense) : [];
-    const existing = scopes.filter((scope) => rows.has(scope.id));
-    const destinations = specific.length ? specific : existing.length ? existing : scopes;
-    for (const scope of destinations) {
-      const candidate = row(scope);
-      if (!specific.length && !existing.length && !headword) candidate.uncertainHomonym = true;
-      addReason(candidate, reason);
-    }
-  }
-  for (const candidate of rows.values()) {
-    if (headword) continue;
-    const kinds: MatchKind[] = candidate.reasons.map((reason) => {
-      if (reason.type === 'form') return 'morphology';
-      if (reason.type === 'headword') return 'exact';
-      return reason.type;
-    });
-    candidate.kind = kinds.reduce(
-      (best, kind) => (RANK[kind] < RANK[best] ? kind : best),
-      'partialReference',
+  const rows: Candidate[] = [];
+  const assigned = new Set<SearchReason>();
+
+  for (const scope of scopes) {
+    const references = match.reasons.filter(
+      (reason) =>
+        'sense' in reason &&
+        reason.sense > 0 &&
+        reason.sense === scope.number &&
+        scopes.filter((other) => other.number === reason.sense).length === 1,
     );
+    references.forEach((reason) => assigned.add(reason));
+    if (!headword && !references.length) continue;
+    const reasons = headword
+      ? [
+          ...match.reasons.filter(
+            (reason) => reason.type === 'headword' || reason.type === 'prefix',
+          ),
+          ...references,
+        ]
+      : references;
+    const kind = headword ? match.kind : bestReasonKind(reasons);
+    rows.push({
+      ...match,
+      kind,
+      homonym: scope,
+      flags: headword ? analysisFlags.headword : 0,
+      sourceMask: sourceBits.kuzavinis,
+      frequencyTotal: null,
+      features: [],
+      reasons,
+      prefixGrammarId: 0,
+    });
   }
-  return [...rows.values()].sort((left, right) => {
-    if (left.homonym && right.homonym)
-      return scopes.indexOf(left.homonym) - scopes.indexOf(right.homonym);
-    return Number(!left.homonym) - Number(!right.homonym);
-  });
+
+  if (!headword) {
+    const reasons = match.reasons.filter((reason) => !assigned.has(reason));
+    if (reasons.length) {
+      rows.push({ ...match, kind: bestReasonKind(reasons), reasons, uncertainHomonym: true });
+    }
+  }
+  return rows;
+}
+
+function bestReasonKind(reasons: SearchReason[]): MatchKind {
+  return reasons.reduce<MatchKind>((best, reason) => {
+    const kind =
+      reason.type === 'form' ? 'morphology' : reason.type === 'headword' ? 'exact' : reason.type;
+    return RANK[kind] < RANK[best] ? kind : best;
+  }, 'partialReference');
 }
 
 function summarize(
@@ -627,20 +581,18 @@ function summarize(
   limit: number,
 ): SearchResponse {
   matches = sortSearchMatches(
-    matches.flatMap((match) => expandHomonyms(context, match, query)),
+    matches.flatMap((match) => expandHomonyms(context, match)),
     rawQuery,
   );
   const counts: SearchResponse['counts'] = {};
   for (const match of matches) counts[match.kind] = (counts[match.kind] || 0) + 1;
-  const results = matches
-    .slice(0, limit)
-    .map(({ prefixHeadword, prefixGrammarId, exactPostings, prefixPosting, ...match }) => {
-      if (match.kind === 'prefix' && !prefixHeadword && prefixGrammarId) {
-        const feature = displayGrammar(context.data.searchIndex, prefixGrammarId);
-        if (feature) match.features = [feature];
-      }
-      return match;
-    });
+  const results = matches.slice(0, limit).map(({ prefixHeadword, prefixGrammarId, ...match }) => {
+    if (match.kind === 'prefix' && !prefixHeadword && prefixGrammarId) {
+      const feature = displayGrammar(context.data.searchIndex, prefixGrammarId);
+      if (feature) match.features = [feature];
+    }
+    return match;
+  });
   return {
     query: rawQuery,
     normalized: query,
@@ -675,16 +627,7 @@ export type SearchEngine = ReturnType<typeof createSearch>;
 export function createSearch(data: DictionaryData) {
   if (data.searchIndex.header.articleCount !== data.keys.length)
     throw new Error('Search index article count mismatch');
-  const homonymCache = new Map<number, Homonym[]>();
-  const homonyms = (id: number) => {
-    if (!data.scopedPreviews?.[id]) return [];
-    const cached = homonymCache.get(id);
-    if (cached) return cached;
-    const scopes = articleHomonyms(data, id);
-    // Do not cache a missing article during progressive loading.
-    if (data.articles[id]) homonymCache.set(id, scopes);
-    return scopes;
-  };
+  const homonyms = (id: number) => data.homonyms?.[id] || [];
   const context = { data, aliasIds: new Set(data.aliases), homonyms };
   return {
     search: (input: string, options?: { limit?: number; compact?: boolean }) =>

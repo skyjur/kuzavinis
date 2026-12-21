@@ -303,8 +303,9 @@ test('frequency ranking distinguishes positive, zero and missing', () => {
   );
 });
 
-test('numbered homonyms and unnumbered proper head retain separate previews', () => {
-  const matches = results('liber').filter((result) => result.key === 'liber');
+test('pipeline lexical objects separate exact headwords without requiring article HTML', () => {
+  const e = createSearch({ ...data, articles: [] });
+  const matches = e.search('liber').results.filter((result) => result.key === 'liber');
   assert.deepEqual(
     matches.map((result) => result.homonym.label),
     ['līber', 'liber', 'Līber'],
@@ -312,35 +313,56 @@ test('numbered homonyms and unnumbered proper head retain separate previews', ()
   assert.match(matches[0].homonym.preview.own, /laisvas/);
   assert.match(matches[1].homonym.preview.own, /knyga/);
   assert.match(matches[2].homonym.preview.own, /Liberis/);
-  assert.ok(matches[0].features.every((feature) => feature.startsWith('ADJ;')));
-  assert.ok(matches[1].features.every((feature) => feature.startsWith('N;')));
-  assert.ok(matches[2].features.every((feature) => feature.startsWith('PROPN;')));
+  assert.ok(matches.every((result) => result.features.length === 0));
+  const canis = e.search('canis').results.filter((result) => result.key === 'canis');
+  assert.deepEqual(
+    canis.map((result) => result.homonym.label),
+    ['canis', 'Canis'],
+  );
+  assert.match(canis[0].homonym.preview.own, /šuo/);
+  assert.match(canis[1].homonym.preview.own, /žvaigždynas/);
 });
 
-test('inflected matches resolve to specific homonyms rather than article-wide morphology', () => {
-  for (const [query, key, scope] of [
-    ['librum', 'liber', '2'],
-    ['legit', 'lego', '1'],
-    ['ossis', 'os', '2'],
-    ['oris', 'os', '1'],
+test('article-level inflections are not assigned to a guessed homonym', () => {
+  for (const [query, key] of [
+    ['liberum', 'liber'],
+    ['librum', 'liber'],
+    ['legit', 'lego'],
+    ['ossis', 'os'],
+    ['oris', 'os'],
   ]) {
-    const matches = results(query).filter((result) => result.key === key);
-    assert.deepEqual(
-      matches.map((result) => result.homonym.id),
-      [scope],
+    const matches = results(query).filter(
+      (result) => result.key === key && result.kind === 'morphology',
     );
-    assert.ok(matches[0].features.length);
-    assert.equal(matches[0].uncertainHomonym, false);
+    assert.equal(matches.length, 1, query);
+    assert.equal(matches[0].homonym, undefined, query);
+    assert.ok(matches[0].features.length, query);
+    assert.equal(matches[0].uncertainHomonym, true, query);
   }
-  const legat = results('legat').filter((result) => result.key === 'lego');
-  assert.equal(legat.length, 2);
-  assert.ok(legat[0].features.every((feature) => feature.includes('SBJV')));
-  assert.ok(legat[1].features.every((feature) => feature.includes('IND')));
+  const edo = results('esse').filter(
+    (result) => result.key === 'edo' && result.kind === 'reference',
+  );
+  assert.equal(edo.length, 1);
+  assert.equal(edo[0].homonym.id, '2');
+  assert.deepEqual(edo[0].features, []);
 });
 
-test('identical morphology remains explicitly ambiguous and ordinary sense numbers stay together', () => {
-  const matches = results('malum').filter((result) => result.key === 'malum');
-  assert.equal(matches.length, 2);
-  assert.ok(matches.every((result) => result.uncertainHomonym));
+test('source numbering collisions do not reuse object IDs or translation previews', () => {
+  const matches = results('capella').filter((result) => result.key === 'capella');
+  assert.equal(matches.length, 4);
+  assert.equal(new Set(matches.map((result) => result.homonym.id)).size, 4);
+  assert.deepEqual(
+    matches.map((result) => result.homonym.number),
+    [1, 2, 1, 2],
+  );
+  assert.match(matches[0].homonym.preview.own, /ožkelė/);
+  assert.match(matches[2].homonym.preview.own, /Kapela/);
   assert.equal(results('sum').filter((result) => result.key === 'sum').length, 1);
+});
+
+test('old metadata does not cause runtime reconstruction of missing objects', () => {
+  const e = createSearch({ ...data, homonyms: undefined });
+  const matches = e.search('liber').results.filter((result) => result.key === 'liber');
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].homonym, undefined);
 });

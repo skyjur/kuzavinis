@@ -264,6 +264,7 @@ function displayPrefix(r, { keys, draft, result, norm }) {
 
 function scopedPreview(r, data) {
   if (r.homonym) return { row: r.homonym.preview, number: 0 };
+  if (r.uncertainHomonym) return { row: undefined, number: 0 };
   const reasons = r.reasons.filter((x) =>
     ['reference', 'chain', 'partialReference'].includes(x.type),
   );
@@ -349,11 +350,7 @@ function ResultPreview({ r, context, meta, expanded }) {
           </div>
         )
       )}
-      {r.uncertainHomonym && (
-        <div className="result-status">
-          {r.homonym ? 'Galimas homonimo atitikmuo' : 'Homonimas nenustatytas'}
-        </div>
-      )}
+      {r.uncertainHomonym && <div className="result-status">Homonimas nenustatytas</div>}
       <PreviewLine meaning={row?.own} />
       {row?.branches.map((branch, index) => (
         <Branch key={index} branch={branch} formats={formats} baseGrammar={baseGrammar} />

@@ -148,22 +148,32 @@ published. See [KZIX](../morphology/BINARY_INDEX.md) and
 [the pipeline](../morphology/README.md). To update runtime assets, run stages
 10 and 11 with `11_prepare_web_assets.py --install`, then build as usual.
 
-### Numbered lexical homonyms in search
+### Lexical objects and homonyms
 
-Search uses the canonical `scopedPreviews` to distinguish numbered lexical
-headings from numbered translation senses. The original article ID remains
-stable; a result is identified by the article ID and optional homonym ID.
-Named headings appended to numbered articles retain their original unnumbered
-spelling. Visible results use only the selected heading's preview; article
-navigation preserves the original full article, and selects its heading.
+The Python dictionary extractor writes `objects.jsonl.gz` in stage 01.
+The object identity is the original article ID plus its article-local object ID
+(`0` for a single-entry article, a unique original number, or a section ID).
+Object metadata retains the printed spelling, heading, source annotation titles,
+anchor text and bold-node ordinal, and scope-specific preview. The original
+article text and article IDs are unchanged. Stage 11 uses the same extractor
+to compile the multi-object groups into the `homonyms` metadata field.
+Numbered translation senses are not separate lexical objects. Numbering that
+restarts within a name group is preserved, but never treated as an unambiguous
+reference target. Unnumbered previews are source excerpts, not generated translations.
 
-KZIX v1 postings are article-level and do not retain upstream lexeme identity.
-The search consumer assigns distinct grammar tuples to compatible homonyms using
-source POS, noun gender, explicit principal parts, and limited regular verb and
-full third-declension noun stem evidence. It does not claim a unique assignment
-where these cannot distinguish the possibilities: possible homonyms are marked,
-and incompatible evidence remains an explicitly unresolved article-level match.
-This is deliberately conservative, not a complete morphological re-alignment.
-The unchanged binary and dictionary assets remain compatible with older app
-versions. A future index format can preserve reviewed upstream lexeme mappings
-and extend coverage to unnumbered homonym groups without changing article IDs.
+Regenerate just the metadata without rebuilding the morphology index:
+
+```sh
+python morphology/pipeline/01_extract_kuzavinis.py
+python morphology/pipeline/11_prepare_web_assets.py --metadata-only --install
+python src/build_web.py --target data
+```
+
+Search reads these objects directly, even before article HTML has loaded.
+KZIX v1 postings still point to article IDs, not lexical objects. An exact or
+prefix headword displays the separate objects without assigning article-wide
+morphology; an unambiguous numbered original reference can select one object.
+Other inflection matches remain explicitly unassigned. No browser-side
+HTML parsing or grammatical guessing is used to classify homonyms. A future
+pipeline alignment and binary format can retain confirmed object IDs in each
+morphological posting. The unchanged binary and dictionary assets remain compatible.
