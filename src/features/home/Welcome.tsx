@@ -1,4 +1,5 @@
 import React from 'react';
+import type { LoadStage } from '../dictionary/dictionary.ts';
 import type { WordList } from '../word-lists/word-lists.ts';
 
 interface WelcomeProps {
@@ -9,7 +10,10 @@ interface WelcomeProps {
   onOpenList?: (list: WordList) => void;
   onAbout?: () => void;
   boot?: boolean;
-  bootError?: boolean;
+  stage?: LoadStage;
+  downloadBytes?: number;
+  downloadProgress?: number;
+  onDownload?: () => void;
 }
 
 export function Welcome({
@@ -20,8 +24,14 @@ export function Welcome({
   onOpenList,
   onAbout,
   boot = false,
-  bootError = false,
+  stage,
+  downloadBytes,
+  downloadProgress = 0,
+  onDownload,
 }: WelcomeProps) {
+  const size = new Intl.NumberFormat('lt-LT', { maximumFractionDigits: 1 }).format(
+    (downloadBytes ?? 0) / 1_000_000,
+  );
   return (
     <div className="welcome">
       <div className="welcome-inner">
@@ -71,14 +81,34 @@ export function Welcome({
             )}
           </section>
         )}
-        <p>
-          Atsisiuntus visus žodyno duomenis, galima naudotis ir be interneto, jei naršyklė juos
-          išsaugo.
-        </p>
-        {boot && (
-          <div className="boot-note" id="bootNote" role="status">
-            {bootError ? 'Nepavyko įkelti paieškos indekso.' : 'Įkeliamas paieškos indeksas…'}
-          </div>
+        {boot ? (
+          <section className="dictionary-download" aria-label="Žodyno failai">
+            {stage === 'checking' && <p role="status">Tikrinami išsaugoti žodyno failai…</p>}
+            {(stage === 'download' || stage === 'download-error') && (
+              <>
+                {stage === 'download-error' && (
+                  <p role="alert">Nepavyko atsisiųsti žodyno failų. Bandykite dar kartą.</p>
+                )}
+                <button type="button" className="welcome-download" onClick={onDownload}>
+                  {stage === 'download-error' ? 'Bandyti dar kartą' : 'Atsisiųsti žodyno failus'} (
+                  {size} MB)
+                </button>
+                <p>Atsisiuntus failus, žodynu galima naudotis ir be interneto.</p>
+              </>
+            )}
+            {stage === 'downloading' && (
+              <div role="status" className="download-progress">
+                <label htmlFor="dictionaryProgress">
+                  Atsisiunčiami žodyno failai… {downloadProgress} %
+                </label>
+                <progress id="dictionaryProgress" max={100} value={downloadProgress} />
+              </div>
+            )}
+          </section>
+        ) : (
+          <p className="dictionary-ready" role="status">
+            Žodynas paruoštas darbui!
+          </p>
         )}
         <button
           type="button"

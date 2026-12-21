@@ -62,6 +62,7 @@
   border-top: 1px solid var(--line);
   max-width: 400px;
 }
+.welcome-download,
 .welcome-install {
   display: block;
   max-width: 100%;
@@ -75,6 +76,7 @@
   font-size: var(--text-md);
   font-weight: 650;
 }
+.welcome-download:hover:not(:disabled),
 .welcome-install:hover:not(:disabled) {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
@@ -119,15 +121,25 @@
 .dialog-body a {
   color: var(--accent);
 }
-.boot-note {
+.dictionary-download {
+  margin: var(--space-4) auto;
+}
+.dictionary-download p {
+  margin-top: var(--space-2);
+}
+.download-progress {
+  display: grid;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 13px;
-  margin-top: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  font-size: var(--text-md);
+}
+.download-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.welcome .dictionary-ready {
+  color: var(--accent);
+  font-weight: 650;
 }
 .faculty-credit {
   display: inline-block;

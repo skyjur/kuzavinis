@@ -2,11 +2,10 @@ import '../styles/index.css';
 import { mountApp } from './mountApp.tsx';
 import { startApp } from './controller.ts';
 import type { LoadStage } from '../features/dictionary/dictionary.ts';
-import type { BootState } from '../features/navigation/browser-navigation.ts';
 import type { DictionaryData } from '../features/search/search.ts';
 import { openBinaryIndex } from '../features/search/binary-index.ts';
 
-// Versioned assets: the lightweight search index always completes first.
+// Content-addressed dictionary assets are cached independently of the shell.
 const DATA_CACHE = 'kuzavinis-data-v1';
 const sha256 = async (bytes) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
@@ -25,7 +24,46 @@ interface AssetManifest {
   dictionary: AssetInfo;
   search: AssetInfo;
 }
-async function readAsset<T>(asset: AssetInfo, interpret: (raw: ArrayBuffer) => T): Promise<T> {
+interface ReadOptions {
+  allowDownload: boolean;
+  onProgress: (bytes: number) => void;
+}
+
+async function downloadBytes(
+  response: Response,
+  asset: AssetInfo,
+  onProgress: ReadOptions['onProgress'],
+) {
+  if (!response.body) {
+    return response.arrayBuffer();
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let received = 0;
+  // Fetch exposes decoded bytes if the server applies HTTP gzip encoding.
+  const expected =
+    response.headers.get('Content-Encoding') === 'gzip' ? asset.rawBytes : asset.compressedBytes;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      chunks.push(value);
+      received += value.byteLength;
+      onProgress(Math.min(asset.compressedBytes, (received * asset.compressedBytes) / expected));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new Blob(chunks).arrayBuffer();
+}
+
+async function readAsset<T>(
+  asset: AssetInfo,
+  interpret: (raw: ArrayBuffer) => T,
+  { allowDownload, onProgress }: ReadOptions,
+): Promise<T> {
   const url = new URL(asset.path, location.href).href;
   let cache = null;
   try {
@@ -54,19 +92,26 @@ async function readAsset<T>(asset: AssetInfo, interpret: (raw: ArrayBuffer) => T
   if (cache) {
     try {
       const response = await cache.match(url);
-      if (response) return await decode(await response.arrayBuffer());
+      if (response) {
+        const value = await decode(await response.arrayBuffer());
+        onProgress(asset.compressedBytes);
+        return value;
+      }
     } catch (error) {
-      console.warn('Invalid cached data; will download again:', error);
+      console.warn('Invalid cached dictionary data:', error);
       try {
         await cache.delete(url);
       } catch {}
     }
   }
+  if (!allowDownload) {
+    throw new Error('Žodyno failas neišsaugotas.');
+  }
   const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok)
     throw new Error('Nepavyko atsisiųsti žodyno duomenų (' + response.status + ').');
-  const bytes = await response.arrayBuffer(),
-    value = await decode(bytes);
+  const bytes = await downloadBytes(response, asset, onProgress);
+  const value = await decode(bytes);
   if (cache)
     try {
       await cache.put(
@@ -76,125 +121,133 @@ async function readAsset<T>(asset: AssetInfo, interpret: (raw: ArrayBuffer) => T
     } catch (error) {
       console.warn('Data cache write failed:', error);
     }
+  onProgress(asset.compressedBytes);
   return value;
 }
-function readJsonAsset<T>(asset: AssetInfo, validate: (value: T) => boolean): Promise<T> {
-  return readAsset(asset, (raw) => {
-    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)) as T;
-    if (!validate(value)) throw new Error('Nesutampa žodyno duomenų versijos.');
-    return value;
-  });
+function readJsonAsset<T>(
+  asset: AssetInfo,
+  validate: (value: T) => boolean,
+  options: ReadOptions,
+): Promise<T> {
+  return readAsset(
+    asset,
+    (raw) => {
+      const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)) as T;
+      if (!validate(value)) throw new Error('Nesutampa žodyno duomenų versijos.');
+      return value;
+    },
+    options,
+  );
 }
 type ArticleMetadata = Omit<DictionaryData, 'articles' | 'searchIndex'> & { schemaVersion: number };
 
+async function loadAllAssets(
+  assets: AssetManifest,
+  allowDownload: boolean,
+  onProgress: (bytes: number) => void,
+): Promise<DictionaryData> {
+  let completed = 0;
+  function options(asset: AssetInfo): ReadOptions {
+    const previous = completed;
+    completed += asset.compressedBytes;
+    return { allowDownload, onProgress: (bytes) => onProgress(previous + bytes) };
+  }
+
+  const metadata = await readJsonAsset<ArticleMetadata>(
+    assets.index,
+    (x) =>
+      x.schemaVersion === 3 &&
+      Array.isArray(x.keys) &&
+      x.keys.length === assets.entryCount &&
+      Array.isArray(x.previews) &&
+      x.previews.length === x.keys.length &&
+      !!x.refs &&
+      Array.isArray(x.aliases),
+    options(assets.index),
+  );
+  const searchIndex = await readAsset(
+    assets.search,
+    (raw) => openBinaryIndex(raw, assets.dictionary.rawSha),
+    options(assets.search),
+  );
+  if (searchIndex.header.articleCount !== metadata.keys.length) {
+    throw new Error('Nesutampa žodyno duomenų versijos.');
+  }
+  const articles = await readJsonAsset<string[]>(
+    assets.dictionary,
+    (x) =>
+      Array.isArray(x) &&
+      x.length === metadata.keys.length &&
+      x.every((a) => typeof a === 'string'),
+    options(assets.dictionary),
+  );
+  return { ...metadata, searchIndex, articles };
+}
+
 export function bootstrap({ version, assets }: { version: string; assets: AssetManifest }) {
-  const $ = (id) => document.getElementById(id);
-  const license = $('aboutDialog').querySelector('.license-text').textContent;
-  const ui = mountApp($('react-root'), {
-    version,
-    license,
-  });
-  const input = $('query') as HTMLInputElement;
-  const boot: BootState = { changed: false, query: '', submit: false };
+  const license = document.querySelector('#aboutDialog .license-text').textContent;
+  const ui = mountApp(document.getElementById('react-root'), { version, license });
+  const totalBytes =
+    assets.index.compressedBytes +
+    assets.search.compressedBytes +
+    assets.dictionary.compressedBytes;
   let booting = false;
-  try {
-    boot.query = new URLSearchParams(location.hash.slice(1)).get('q') || '';
-  } catch {}
-  function status(state: LoadStage, tryAgain?: () => void) {
-    ui.update({ stage: state, retry: tryAgain || null });
+  function status(stage: LoadStage, retry?: () => void) {
+    ui.update({ stage, retry: retry || null });
   }
-  function paintBoot(error = false) {
-    ui.bootResults({ query: boot.query, error, onRetry: start });
-  }
-  function onInput(query) {
-    boot.changed = true;
-    boot.query = query;
-    boot.submit = false;
-    paintBoot($('dataStatus').dataset.stage === 'index-error');
-  }
-  function onSubmit(event) {
-    event.preventDefault();
-    boot.changed = true;
-    boot.submit = !!boot.query.trim();
-    paintBoot($('dataStatus').dataset.stage === 'index-error');
-  }
-  function onClear() {
-    onInput('');
-    input.focus();
-  }
-  function onShortcut(event) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      input.focus();
-      input.select();
-    }
+  function download() {
+    void start(true);
   }
   ui.update({
-    onInput,
-    onSubmit,
-    onClear,
-    onAbout: () => ($('aboutDialog') as HTMLDialogElement).showModal(),
+    downloadBytes: totalBytes,
+    onDownload: download,
+    onAbout: () => (document.getElementById('aboutDialog') as HTMLDialogElement).showModal(),
   });
-  document.addEventListener('keydown', onShortcut);
-  paintBoot();
-  async function start() {
-    if (booting) return;
-    booting = true;
-    status('index');
-    paintBoot();
-    let data: DictionaryData;
-    try {
-      const [metadata, searchIndex] = await Promise.all([
-        readJsonAsset<ArticleMetadata>(
-          assets.index,
-          (x) =>
-            x.schemaVersion === 3 &&
-            Array.isArray(x.keys) &&
-            x.keys.length === assets.entryCount &&
-            Array.isArray(x.previews) &&
-            x.previews.length === x.keys.length &&
-            !!x.refs &&
-            Array.isArray(x.aliases),
-        ),
-        readAsset(assets.search, (raw) => openBinaryIndex(raw, assets.dictionary.rawSha)),
-      ]);
-      if (searchIndex.header.articleCount !== metadata.keys.length)
-        throw new Error('Nesutampa žodyno duomenų versijos.');
-      data = { ...metadata, searchIndex, articles: [] };
-    } catch (error) {
-      console.warn('Index loading failed:', error);
-      booting = false;
-      status('index-error', start);
-      paintBoot(true);
+
+  async function start(allowDownload: boolean) {
+    if (booting) {
       return;
     }
-    document.removeEventListener('keydown', onShortcut);
-    ui.update({ boot: false });
-    status('dictionary');
+    booting = true;
+    let percent = 0;
+    if (allowDownload) {
+      ui.update({ stage: 'downloading', downloadProgress: 0 });
+    }
+    let data: DictionaryData;
+    try {
+      data = await loadAllAssets(assets, allowDownload, (bytes) => {
+        const next = Math.min(99, Math.floor((bytes / totalBytes) * 100));
+        if (allowDownload && next !== percent) {
+          percent = next;
+          ui.update({ downloadProgress: percent });
+        }
+      });
+    } catch (error) {
+      booting = false;
+      if (allowDownload) {
+        console.warn('Dictionary download failed:', error);
+        status('download-error');
+      } else {
+        status('download');
+      }
+      return;
+    }
+    // Only the explicit download action can access the network. Cached
+    // resources have passed the same integrity checks before enabling the UI.
+    ui.update({ boot: false, stage: 'ready' });
     startApp(
       data,
-      {
-        ui,
-        status,
-        loadDictionary: () =>
-          readJsonAsset<string[]>(
-            assets.dictionary,
-            (x) =>
-              Array.isArray(x) &&
-              x.length === data.keys.length &&
-              x.every((a) => typeof a === 'string'),
-          ),
-      },
-      boot,
+      { ui, status, loadDictionary: async () => data.articles },
+      { changed: false, query: '', submit: false },
       version,
     );
   }
-  start();
+  void start(false);
   // The service worker caches the application shell for offline reloads. Data
   // caching remains independent; a failure to register does not block search.
-  // The URL is relative to the deployed page, not this source module.
-  if ('serviceWorker' in navigator && location.protocol !== 'file:')
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker
       .register('./sw.js')
       .catch((error) => console.warn('Offline shell unavailable:', error));
+  }
 }

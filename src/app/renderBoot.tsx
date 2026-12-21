@@ -9,7 +9,7 @@ process.stdout.write(
         version: '__APP_VERSION__',
         license: '__MIT_LICENSE__',
         boot: true,
-        stage: 'index',
+        stage: 'checking',
         home: true,
         small: true,
         recent: [],
