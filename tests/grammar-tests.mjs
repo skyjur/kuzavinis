@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {formatLatinFeature,formatLatinReference,formatLatinPreview,formatLatinMatchedFeature} from '../src/features/dictionary/grammar.ts';
+import {formatLatinFeature,formatLatinReference,formatLatinPreview,formatLatinMatchedFeature,formatCompactLatinLabel,formatCompactLatinReadings} from '../src/features/dictionary/grammar.ts';
 const features={
  'N;GEN;PL':'nomen substantivum · genetivus · pluralis',
  'ADJ;NOM;MASC+FEM;SG':'nomen adiectivum · nominativus · masculinum / femininum · singularis',
@@ -65,4 +65,44 @@ test('matched forms omit only a redundant, unambiguous base part of speech', () 
   assert.equal(formatLatinMatchedFeature(present, noun), formatLatinFeature(present));
   assert.equal(formatLatinMatchedFeature(present, [...verb, ...noun]), formatLatinFeature(present));
   assert.equal(formatLatinMatchedFeature(present, []), formatLatinFeature(present));
+});
+
+
+test('compact Latin morphology uses traditional abbreviations and grammatical order', () => {
+  const format = (feature) => formatCompactLatinReadings([formatLatinFeature(feature)]);
+  assert.equal(format('V;PRS;IND;3;SG;ACT'), 'v. ind. praes. act. 3 sg.');
+  assert.equal(format('N;GEN;PL'), 'subst. gen. pl.');
+  assert.equal(format('V.PTCP;NOM;MASC;PRF;SG;PASS'), 'part. perf. pass. nom. sg. m.');
+  assert.equal(format('V;NFIN;PRS;PASS'), 'inf. praes. pass.');
+  assert.equal(format('V;IND;FUT;PRF;1;SG;ACT'), 'v. ind. fut. ex. act. 1 sg.');
+  assert.equal(formatCompactLatinLabel('verbum intransitivum'), 'v. intr.');
+  assert.equal(formatCompactLatinLabel('participium · perfectum'), 'part. perf.');
+  assert.equal(formatCompactLatinLabel('unrecognized'), 'unrecognized');
+});
+
+test('compact grouping preserves the relationship between case, number and gender', () => {
+  const noun = [{ pos: 'N', label: 'daiktav.' }, { pos: 'N', label: 'mot. g.' }];
+  const readings = [
+    'N;GEN;FEM;SG', 'N;DAT;FEM;SG', 'N;NOM;FEM;PL', 'N;VOC;FEM;PL',
+    'N;GEN+DAT;SG', 'N;NOM+VOC;PL',
+  ];
+  assert.equal(
+    formatCompactLatinReadings(readings.map((feature) => formatLatinMatchedFeature(feature, noun))),
+    'gen./dat. sg.; nom./voc. pl.'
+  );
+  const diagonal = ['nominativus · singularis · masculinum', 'accusativus · pluralis · femininum'];
+  assert.equal(formatCompactLatinReadings(diagonal), 'nom. sg. m.; acc. pl. f.');
+  assert.equal(
+    formatCompactLatinReadings([
+      'nominativus · singularis · masculinum',
+      'accusativus · singularis · masculinum',
+      'nominativus · pluralis · masculinum',
+    ]),
+    'nom./acc. sg. m.; nom. pl. m.'
+  );
+  assert.equal(
+    formatCompactLatinReadings(['nominativus', 'nominativus · singularis', 'nominativus']),
+    'nom.; nom. sg.'
+  );
+  assert.equal(formatCompactLatinReadings(['', '']), '');
 });

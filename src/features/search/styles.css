@@ -304,3 +304,32 @@
     border-right-color: var(--accent);
   }
 }
+
+.result-item {
+  display: flex;
+  align-items: flex-start;
+}
+.result-item .result {
+  flex: 1;
+  min-width: 0;
+}
+.result-grammar-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-touch-size);
+  min-height: var(--control-touch-size);
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-button);
+}
+.result-grammar-toggle:hover {
+  background: var(--hover);
+}
+.result-match .grammar-tag,
+.result-grammar .grammar-tag {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}

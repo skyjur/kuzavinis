@@ -83,3 +83,123 @@ export function formatLatinMatchedFeature(feature: string, baseGrammar: readonly
   // are meaningful distinctions and must remain visible.
   return details.filter((detail) => genders.length !== 1 || detail !== genders[0]).join(' · ');
 }
+
+/** Standard Latin abbreviations, grouped by grammatical category and display order. */
+const COMPACT_CATEGORIES: readonly Record<string, string>[] = [
+  {
+    'nomen substantivum': 'subst.',
+    'nomen adiectivum': 'adj.',
+    'nomen proprium': 'nom. propr.',
+    verbum: 'v.',
+    'verbum transitivum': 'v. tr.',
+    'verbum intransitivum': 'v. intr.',
+    'verbum deponens': 'v. dep.',
+    participium: 'part.',
+    gerundium: 'ger.',
+    gerundivum: 'gerundiv.',
+    supinum: 'supin.',
+    infinitivus: 'inf.',
+    'forma non finita': 'non fin.',
+    adverbium: 'adv.',
+    pronomen: 'pron.',
+    praepositio: 'praep.',
+    coniunctio: 'coniunct.',
+    interiectio: 'interj.',
+    particula: 'partic.',
+    numerale: 'num.',
+  },
+  { indicativus: 'ind.', coniunctivus: 'coni.', imperativus: 'imp.' },
+  {
+    praesens: 'praes.',
+    imperfectum: 'imperf.',
+    perfectum: 'perf.',
+    plusquamperfectum: 'plusq.',
+    futurum: 'fut.',
+    'futurum exactum': 'fut. ex.',
+    praeteritum: 'praet.',
+  },
+  { activum: 'act.', passivum: 'pass.' },
+  {
+    nominativus: 'nom.',
+    genetivus: 'gen.',
+    genitivus: 'gen.',
+    dativus: 'dat.',
+    accusativus: 'acc.',
+    ablativus: 'abl.',
+    vocativus: 'voc.',
+    locativus: 'loc.',
+  },
+  { 'persona prima': '1', 'persona secunda': '2', 'persona tertia': '3' },
+  { singularis: 'sg.', pluralis: 'pl.' },
+  { masculinum: 'm.', femininum: 'f.', neutrum: 'n.' },
+  { positivus: 'pos.', comparativus: 'comp.', superlativus: 'superl.' },
+];
+
+function compactCategory(label: string): number {
+  return COMPACT_CATEGORIES.findIndex((category) =>
+    Object.prototype.hasOwnProperty.call(category, label),
+  );
+}
+
+function compactReading(label: string): string[] {
+  return label
+    .split(' · ')
+    .filter(Boolean)
+    .map((part) =>
+      part
+        .split(' / ')
+        .map((term) => {
+          const category = compactCategory(term);
+          return category < 0 ? term : COMPACT_CATEGORIES[category][term];
+        })
+        .join('/'),
+    );
+}
+
+export function formatCompactLatinLabel(label: string): string {
+  return compactReading(label).join(' ');
+}
+
+/** Group only readings identical in every other category. This cannot create
+ * unattested case/number/gender combinations, even with multiple ambiguous dimensions.
+ */
+export function formatCompactLatinReadings(readings: readonly string[]): string {
+  const unique = [...new Set(readings.filter(Boolean))];
+  let rows = unique.map((reading) => {
+    const parts = reading.split(' · ');
+    const slots = COMPACT_CATEGORIES.map(() => '');
+    const other: string[] = [];
+    for (const part of parts) {
+      const categories = part.split(' / ').map(compactCategory);
+      const category = categories[0];
+      if (category >= 0 && categories.every((value) => value === category) && !slots[category]) {
+        slots[category] = compactReading(part)[0];
+      } else {
+        other.push(formatCompactLatinLabel(part));
+      }
+    }
+    return [...slots, other.join(' ')];
+  });
+
+  // Prefer grouping cases first, then other dimensions. Empty slots are not
+  // alternatives: a missing feature must not be conflated with a specified one.
+  const order = [4, 7, 5, 6, 1, 2, 3, 8];
+  for (const dimension of order) {
+    const groups = new Map<string, string[]>();
+    for (const row of rows) {
+      const key = JSON.stringify(
+        row.map((part, index) => (index === dimension && part ? '*' : part)),
+      );
+      const previous = groups.get(key);
+      if (previous && row[dimension]) {
+        previous[dimension] = [
+          ...new Set((previous[dimension] + '/' + row[dimension]).split('/')),
+        ].join('/');
+      } else if (!previous) {
+        groups.set(key, [...row]);
+      }
+    }
+    rows = [...groups.values()];
+  }
+  return [...new Set(rows.map((row) => row.filter(Boolean).join(' ')))].join('; ');
+}

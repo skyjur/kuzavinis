@@ -71,11 +71,32 @@ test('early input and Enter survive staged loading', async ({ page }) => {
   }
 });
 
+test('compact grammatical readings group alternatives and expand without navigating', async ({
+  page,
+}) => {
+  await openReady(page);
+  await search(page, 'puellae');
+  const puella = result(page, 'puella');
+  const morphology = puella.locator('.result-match .grammar-tag');
+  await expect(morphology).toHaveText('gen./dat. sg.; nom./voc. pl.');
+  const toggle = puella.locator('..').locator('.result-grammar-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(morphology).toContainText('genetivus');
+  await expect(morphology).toContainText('dativus');
+  await expect(morphology).toContainText('nominativus');
+  await expect(morphology).toContainText('vocativus');
+  await expect(page.locator('#query')).toHaveValue('puellae');
+  await puella.locator('..').getByRole('button', { name: 'Sutrumpinti gramatines formas' }).click();
+  await expect(morphology).toHaveText('gen./dat. sg.; nom./voc. pl.');
+});
+
 test('search previews, morphology, references, and navigation', async ({ page }) => {
   await openReady(page);
   await search(page, 'puellārum');
   await expect(result(page, 'puella')).toHaveAttribute('data-kind', 'morphology');
-  await expect(result(page, 'puella')).toContainText(/genetivus.*pluralis/);
+  await expect(result(page, 'puella').locator('.result-match .grammar-tag')).toHaveText('gen. pl.');
   await result(page, 'puella').click();
   await expectArticle(page, 'puella', 'merg');
   await page.locator('#back').click();
@@ -87,17 +108,17 @@ test('search previews, morphology, references, and navigation', async ({ page })
   await expect(result(page, 'sum')).toBeVisible();
   await search(page, 'est');
   await expect(result(page, 'sum')).toHaveAttribute('data-kind', 'morphology');
-  await expect(result(page, 'sum')).toContainText(/praesens.*indicativus/);
+  await expect(result(page, 'sum')).toContainText('ind. praes. act. 3 sg.');
   const sum = result(page, 'sum');
   await expect(sum.locator('.result-title .word')).toHaveText('sum');
-  await expect(sum.locator('.result-title .grammar-tag')).toHaveText('verbum intransitivum');
+  await expect(sum.locator('.result-title .grammar-tag')).toHaveText('v. intr.');
   await expect(sum.locator('.result-match .match-word')).toHaveText('est');
-  await expect(sum.locator('.result-match .grammar-tag')).not.toContainText('verbum');
+  await expect(sum.locator('.result-match .grammar-tag')).not.toContainText('v. ');
   await expect(sum.locator('.path-arrow')).toHaveCount(0);
   await expect(sum.getByText('sum', { exact: true })).toHaveCount(1);
   await search(page, 'eram');
   await expect(sum.locator('.result-match .match-word')).toHaveText('eram');
-  await expect(sum.locator('.result-match')).toContainText('imperfectum');
+  await expect(sum.locator('.result-match')).toContainText('ind. imperf. act. 1 sg.');
   await search(page, 'fui');
   await expect(sum.locator('.result-match .match-word')).toHaveText('fui');
   await expect(sum.locator('.path-arrow')).toHaveCount(0);
