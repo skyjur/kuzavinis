@@ -1,15 +1,19 @@
-import { norm, type DictionaryData } from '../features/search/search.ts';
+import { norm, type DictionaryData, type SearchResponse } from '../features/search/search.ts';
 import {
   formatLatinFeature as ft,
   formatLatinReference as gt,
   formatLatinPreview,
 } from '../features/dictionary/grammar.ts';
 import {
+  type BootState,
   createNavigationState,
   initialNavigation,
   createBrowserNavigation,
 } from '../features/navigation/browser-navigation.ts';
-import { createDictionarySession } from '../features/dictionary/dictionary.ts';
+import {
+  createDictionarySession,
+  type DictionaryResources,
+} from '../features/dictionary/dictionary.ts';
 import { createScopedSearch, searchScope } from '../features/search/scoped-search.ts';
 import { createRecentEntries } from '../features/navigation/recent-entries.ts';
 import { createWordLists } from '../features/word-lists/word-lists.ts';
@@ -17,7 +21,14 @@ import { createWordListView } from '../features/word-lists/word-list-view.ts';
 import { createIndexView } from '../features/indexes/index-view.ts';
 import { createArticleView } from '../features/dictionary/article-view.ts';
 
-export function startApp(data: DictionaryData, resources, boot, version: string) {
+import type { mountApp } from './mountApp.tsx';
+
+export function startApp(
+  data: DictionaryData,
+  resources: DictionaryResources & { ui: ReturnType<typeof mountApp> },
+  boot: BootState,
+  version: string,
+) {
   const $ = (id) => document.getElementById(id);
   const ui = resources.ui;
   const $input = $('query') as HTMLInputElement;
@@ -47,7 +58,7 @@ export function startApp(data: DictionaryData, resources, boot, version: string)
   });
   const { nav, push, direction } = browserNavigation;
   let draft = initial.query;
-  let result = null;
+  let result: SearchResponse | null = null;
   let resultLimit = 60;
   let searchTimer;
   let toastTimer;

@@ -2,22 +2,35 @@ import { createSearch, type DictionaryData } from '../search/search.ts';
 import { createAlphabetIndex } from '../indexes/alphabet.ts';
 import { createSourceGrammarIndex } from '../indexes/source-grammar.ts';
 
+export type DictionaryState = 'loading' | 'ready' | 'error';
+export type LoadStage = 'index' | 'dictionary' | 'ready' | 'index-error' | 'dictionary-error';
+export interface DictionaryResources {
+  status: (stage: LoadStage, retry?: () => void) => void;
+  loadDictionary: () => Promise<string[]>;
+}
+
 /** Progressive dictionary session: the index is available before articles are downloaded. */
-export function createDictionarySession(data: DictionaryData, resources, onChange) {
+export function createDictionarySession(
+  data: DictionaryData,
+  resources: DictionaryResources,
+  onChange: () => void,
+) {
   const keys = data.keys;
   const engine = createSearch(data);
   const idMap = new Map(keys.map((key, id) => [key, id]));
-  let dictionaryState = 'loading';
-  let loadAttempt = null;
-  let alphabet = null;
-  let sourceGrammar = null;
-  const grammarAlphabet = new Map();
+  let dictionaryState: DictionaryState = 'loading';
+  let loadAttempt: Promise<void> | null = null;
+  let alphabet: ReturnType<typeof createAlphabetIndex> | null = null;
+  let sourceGrammar: ReturnType<typeof createSourceGrammarIndex> | null = null;
+  const grammarAlphabet = new Map<string, ReturnType<typeof createAlphabetIndex>>();
   const getSourceGrammar = () =>
     (sourceGrammar ??= createSourceGrammarIndex(data.articles, data.previews));
-  function getGrammarAlphabet(tag) {
-    if (!grammarAlphabet.has(tag))
-      grammarAlphabet.set(tag, createAlphabetIndex(keys, 100, getSourceGrammar().ids(tag), false));
-    return grammarAlphabet.get(tag);
+  function getGrammarAlphabet(tag: string) {
+    const cached = grammarAlphabet.get(tag);
+    if (cached) return cached;
+    const index = createAlphabetIndex(keys, 100, getSourceGrammar().ids(tag), false);
+    grammarAlphabet.set(tag, index);
+    return index;
   }
   const getAlphabet = () => (alphabet ??= createAlphabetIndex(keys));
   function loadDictionary() {

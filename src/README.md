@@ -53,12 +53,13 @@ Vite resolves the explicit CSS imports and emits one minified `app.css`; the Pyt
 
 ## Build and tests
 
-Application modules use TypeScript (`.ts` / `.tsx`), with Vite handling transpilation and `npm run typecheck` checking the source independently. The initial compiler configuration is deliberately permissive (`strict: false`); tighten it incrementally. Node's native type stripping runs the existing JavaScript unit tests against TypeScript core modules. The service worker, build configuration, standalone PWA adapter and its shared guide remain JavaScript for compatibility.
+Application modules use TypeScript (`.ts` / `.tsx`), with Vite handling transpilation and `npm run typecheck` checking the source independently. The application-wide configuration remains permissive (`strict: false`) with stricter function and error checks. The core search, grammar, dictionary session, navigation and persisted-list modules use full strict mode via `tsconfig.core.json`. Both checks run in CI; extend strict coverage incrementally. Node's native type stripping runs the existing JavaScript unit tests against TypeScript core modules. The service worker, build configuration, standalone PWA adapter and its shared guide remain JavaScript for compatibility.
 
 From the repository root, install pinned dependencies with `npm ci` (Node.js 22.18+ or 24 recommended), then run `python src/build_web.py` to generate the deployable site in `docs/`. The canonical, independently validated gzip assets and manifest are under `src/data/` and `src/asset-manifest.json`. The build verifies SHA-256 integrity and copies the assets into `docs/data/`, so the deployment can be rebuilt even if the `docs` directory is missing. To introduce a new full runtime JSON input, use `python src/build_web.py --runtime /path/to/runtime-data.json`.
 
 - `npm ci` — install pinned runtime dependencies and development tooling.
 - `npm run format:check` — check the configured source and test files.
+- `npm run typecheck` — run application-wide and strict core checks.
 - `npm run test:unit` — search, grammar, navigation, deployment integrity, service worker and install helper tests.
 - `npx playwright install chromium` — install the browser once (`--with-deps` on Linux CI).
 - `npm run test:browser` — exercise the built app in Chromium at desktop and mobile viewport sizes. Playwright starts and stops a local HTTP server that stages the production build and a transformed PR preview in a temporary directory; each case uses a fresh browser context.

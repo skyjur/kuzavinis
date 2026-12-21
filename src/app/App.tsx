@@ -1,5 +1,6 @@
 import React, { useImperativeHandle, useState } from 'react';
 import { AppShell } from './AppShell.tsx';
+import type { RecentEntry } from '../features/navigation/recent-entries.ts';
 import type { SearchDockProps } from '../features/search/SearchDock.tsx';
 
 export interface AppHandle {
@@ -9,7 +10,7 @@ export interface AppModel extends SearchDockProps {
   version: string;
   license: string;
   home: boolean;
-  recent: { key: string; time: number }[];
+  recent: RecentEntry[];
   count: string;
   results: React.ReactNode;
   article: React.ReactNode;

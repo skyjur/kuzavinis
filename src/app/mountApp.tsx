@@ -15,7 +15,7 @@ import { copy, css, detectEnvironment, guideFor } from '../features/installation
 export function mountApp(container, { version, license }) {
   const installModel = { environment: detectEnvironment(), copy, css, guideFor };
   const root = createRoot(container);
-  const initialModel = {
+  const initialModel: AppModel = {
     version,
     license,
     installModel,

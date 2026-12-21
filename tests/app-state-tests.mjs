@@ -195,3 +195,49 @@ test('shared dialog helper closes only for clicks outside the dialog bounds', ()
   closeOutside({ currentTarget: dialog, target: dialog, clientX: 0, clientY: 50 });
   assert.equal(closes, 1);
 });
+
+test('persisted state validates unknown JSON values and ignores invalid entry IDs', () => {
+  const storage = memoryStorage({
+    'zodynas-v1.recent': JSON.stringify([
+      null,
+      { key: 'amo', time: 12 },
+      { key: 'missing', time: 13 },
+      { key: 'sum', time: 'invalid' },
+      { key: 0, time: 14 },
+    ]),
+    'zodynas-v1.word-lists': JSON.stringify([
+      null,
+      { name: 7, words: ['amo'] },
+      { name: 'Study', words: ['amo', 0, null, 'missing', 'amo', 'sum'] },
+      { name: 'Malformed', words: 'amo' },
+    ]),
+  });
+  const recent = createRecentEntries({ keys, idMap, storage });
+  recent.remember(500);
+  assert.deepEqual(recent.entries, [{ key: 'amo', time: 12 }]);
+  const lists = createWordLists({ idMap, storage, onSaveError: assert.fail });
+  assert.deepEqual(lists.lists, [{ name: 'Study', words: ['amo', 'sum'] }]);
+  lists.toggle(lists.lists[0], 'missing', true);
+  assert.deepEqual(lists.ids(lists.lists[0]), [0, 2]);
+});
+
+test('scoped search retries a failed query instead of returning a stale cached response', () => {
+  let fail = false;
+  const dictionary = {
+    state: 'ready',
+    keys,
+    engine: {
+      search: (query) => {
+        if (fail) throw new Error('test failure');
+        return { query };
+      },
+    },
+  };
+  const search = createScopedSearch(dictionary);
+  const scope = createNavigationState();
+  assert.deepEqual(search.getSearch('amo', 60, scope), { query: 'amo' });
+  fail = true;
+  assert.throws(() => search.getSearch('sum', 60, scope), /test failure/);
+  fail = false;
+  assert.deepEqual(search.getSearch('sum', 60, scope), { query: 'sum' });
+});

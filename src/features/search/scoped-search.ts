@@ -13,8 +13,7 @@ export function searchScope(state: NavigationState) {
 /** Cache scoped candidate sets separately from the most recent query. */
 export function createScopedSearch(dictionary: ReturnType<typeof createDictionarySession>) {
   const { engine, keys, getSourceGrammar } = dictionary;
-  let cacheKey = '',
-    cacheResult: SearchResponse = null;
+  let cached: { key: string; result: SearchResponse } | null = null;
   const scopeCache = new Map<string, Set<number>>();
   function scopeLabel(s: NavigationState) {
     const { prefix, tag } = searchScope(s);
@@ -33,8 +32,8 @@ export function createScopedSearch(dictionary: ReturnType<typeof createDictionar
     const { prefix, tag } = searchScope(state);
     const scope = JSON.stringify([prefix, tag, dictionary.state]);
     const k = JSON.stringify([q, limit, scope]);
-    if (k !== cacheKey) {
-      let allowedIds = null;
+    if (cached?.key !== k) {
+      let allowedIds: Set<number> | null = null;
       if (prefix || tag !== null) {
         if (!scopeCache.has(scope)) {
           const ids =
@@ -52,12 +51,11 @@ export function createScopedSearch(dictionary: ReturnType<typeof createDictionar
             ),
           );
         }
-        allowedIds = scopeCache.get(scope);
+        allowedIds = scopeCache.get(scope) ?? null;
       }
-      cacheKey = k;
-      cacheResult = engine.search(q, { limit, compact: true, allowedIds });
+      cached = { key: k, result: engine.search(q, { limit, compact: true, allowedIds }) };
     }
-    return cacheResult;
+    return cached.result;
   }
   function resultMeta(r: SearchMatch) {
     if (r.kind === 'exact' && r.alias) {
@@ -65,14 +63,17 @@ export function createScopedSearch(dictionary: ReturnType<typeof createDictionar
       return tg.length ? 'Nuoroda → ' + tg.join(', ') : 'Nuoroda';
     }
     if (r.kind === 'reference' || r.kind === 'partialReference') {
-      let ref = r.reasons.find((x) => x.type === r.kind);
+      const ref =
+        r.kind === 'reference'
+          ? r.reasons.find((x) => x.type === 'reference')
+          : r.reasons.find((x) => x.type === 'partialReference');
       return (
         (ref ? keys[ref.from] + ' → ' + r.key : '') +
         (ref?.tags?.length ? ' · ' + gt(ref.tags) : '')
       );
     }
     if (r.kind === 'chain') {
-      let chain = r.reasons.find((x) => x.type === 'chain');
+      const chain = r.reasons.find((x) => x.type === 'chain');
       return chain
         ? 'per ' + keys[chain.via] + (chain.tags.length ? ' · ' + gt(chain.tags) : '')
         : '';
