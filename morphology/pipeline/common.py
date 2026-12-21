@@ -17,7 +17,7 @@ STAGES = {
     "kuzavinis": "01_kuzavinis", "latincy": "02_latincy",
     "wiktextract": "03_wiktextract", "latinflexi": "04_latinflexi",
     "unimorph": "04b_unimorph", "normalized": "05_normalized",
-    "aligned": "06_aligned", "merged": "07_merged",
+    "aligned": "06_aligned", "merged": "07_merged", "object_aligned": "07b_objects",
     "validated": "08_validated", "exported": "09_exported", "binary": "10_binary", "web": "11_web",
 }
 VERSION = 1

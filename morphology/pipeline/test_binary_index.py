@@ -78,6 +78,9 @@ class AdapterTests(unittest.TestCase):
         merge = importlib.import_module("07_merge")
         with sqlite3.connect(":memory:") as db:
             db.executescript(merge.SCHEMA)
+            # The compiler consumes stage 07b, not the unscoped stage 07 schema.
+            db.execute("CREATE TABLE dictionary_object (article_id INTEGER, object_id TEXT, metadata TEXT)")
+            importlib.import_module("07b_align_objects").ensure_scope_columns(db)
             db.execute("INSERT INTO article VALUES (0,'sum','sum','[]','[]',0)")
             db.execute("INSERT INTO article VALUES (1,'era','era','[]','[]',0)")
             db.execute("INSERT INTO analysis VALUES (1,0,'est','est','{}')")

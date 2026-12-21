@@ -1,7 +1,5 @@
 import unittest
 from object_alignment import align_object, reviewed_mappings
-from upgrade_legacy_index import upgraded_postings
-from binary_index import SOURCES, EXTERNAL
 
 class ObjectAlignmentTests(unittest.TestCase):
     def setUp(self):
@@ -28,9 +26,3 @@ class ObjectAlignmentTests(unittest.TestCase):
         self.assertEqual(align_object({**self.row,"lemma":"liber","lexical_pos":"NOUN"},self.objects,rules)[0],"2")
         with self.assertRaises(ValueError):
             reviewed_mappings(config,{17612:self.objects},{("liber","NOUN"):{"librī","liberī"}})
-
-    def test_migration_splits_source_bits_and_preserves_only_unassigned_frequency(self):
-        mask = SOURCES["latinflexi"] | SOURCES["unimorph"]
-        postings = list(upgraded_postings(17612,9,7,mask,EXTERNAL,self.objects,[17612,9,["2"],SOURCES["latinflexi"]]))
-        self.assertEqual(postings, [(17612,9,-1,SOURCES["unimorph"],EXTERNAL,2),
-                                    (17612,9,7,SOURCES["latinflexi"],EXTERNAL,0)])

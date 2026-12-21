@@ -177,22 +177,21 @@ Exact headwords remain article-level, with independent lexical objects displayed
 from metadata. Morphological evidence is attached only to its encoded object;
 the consumer never infers a homonym from grammar or HTML.
 
-Stage 06 assigns the nullable object ID to each source evidence record. Stage 07
-retains that ID in SQLite; stage 10 groups evidence by article, form, grammar and
-object, keeping source masks and frequencies separate. UniMorph is the first
-audited source for multi-object articles: unique compatible POS plus exact source
-spelling, or a reviewed mapping checked against source genitives. Other sources
-and indistinguishable UniMorph lexemes remain unassigned.
+Stage 07b independently assigns nullable object IDs using the existing
+stage 07 SQLite evidence and source lexeme paradigms. Stage 10 groups
+evidence by article, form, grammar and object, keeping source masks and
+frequencies separate. Ambiguous source lexemes remain unassigned.
 
-For the initial v1→v2 migration of the existing binary, with the exact source
-snapshot from the lock present in `data/00_sources/unimorph.tsv`:
+To build new v2 data, run the morphology pipeline and install the compiled
+assets, then refresh deployment data:
 
 ```sh
-python morphology/pipeline/11_prepare_web_assets.py --upgrade-legacy --install
+python morphology/pipeline/run.py
+python morphology/pipeline/11_prepare_web_assets.py --install
 python src/build_web.py --target data
-python src/build_web.py --target app
 ```
 
-Later complete builds use stages 06–11 directly. The new reader can still open
-v1 data (no object-level morphology); an older v1-only app needs to update before
-opening the new data.
+For reusing an existing SQLite archive without downloading sources, see
+[morphology/README.md](../morphology/README.md#object-level-morphology-kzix-v2).
+The reader retains v1 compatibility; new data is generated directly from
+SQLite as v2.

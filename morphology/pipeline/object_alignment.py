@@ -2,8 +2,8 @@
 
 UniMorph retains lemma spelling (including quantity and case) and native POS.
 It does not retain an etymology ID: identical lemma/POS homonyms cannot be
-separated by this source alone. All other sources remain unassigned until
-their own lexeme mappings have been audited.
+separated by this source alone. These reviewed UniMorph mappings supplement
+the general source-lexeme pass in paradigm_alignment.py.
 """
 from collections import defaultdict
 from unicodedata import normalize

@@ -7,8 +7,7 @@ The metadata contains article IDs, lexical objects, previews and reference edges
 no old forms or feature table is shipped. --install copies the exact outputs
 into src/ for the application builder. Earlier stages are never overwritten.
 Use --metadata-only to retain the installed, verified binary unchanged.
-Use --upgrade-legacy to migrate the verified v1 binary using the locked UniMorph source.
-Run: python morphology/pipeline/11_prepare_web_assets.py [--metadata-only | --upgrade-legacy] [--install]
+Run: python morphology/pipeline/11_prepare_web_assets.py [--metadata-only] [--install]
 """
 import argparse
 import gzip
@@ -17,7 +16,6 @@ import json
 import shutil
 import struct
 from dictionary_objects import web_metadata
-from upgrade_legacy_index import upgrade
 from common import ROOT, canonical, read_json, report, sha256, stage, write_json
 
 
@@ -41,16 +39,13 @@ def verified_bytes(info):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--metadata-only", action="store_true")
-    mode.add_argument("--upgrade-legacy", action="store_true", help="migrate a verified installed v1 index to v2")
+    parser.add_argument("--metadata-only", action="store_true")
     args = parser.parse_args()
     canonical_manifest = read_json(ROOT / "src/asset-manifest.json")
     original = json.loads(verified_bytes(canonical_manifest["index"])[0])
     articles = json.loads(verified_bytes(canonical_manifest["dictionary"])[0])
     metadata = web_metadata(original, articles)
-    scope_counts = {}
-    if args.metadata_only or args.upgrade_legacy:
+    if args.metadata_only:
         installed = read_json(ROOT / "src/search-asset-manifest.json")
         raw, compressed = verified_bytes(installed["search"])
     else:
@@ -62,14 +57,11 @@ def main():
             raise ValueError("Binary gzip does not match the compiled index")
         if binary_report["dictionary_raw_sha256"] != canonical_manifest["dictionary"]["rawSha"]:
             raise ValueError("Binary index does not match dictionary identity")
-    if (raw[:8] not in (struct.pack("<4sHH", b"KZIX", 1, 88), struct.pack("<4sHH", b"KZIX", 2, 120))
+    if (raw[:8] != struct.pack("<4sHH", b"KZIX", 2, 120)
             or struct.unpack_from("<II", raw, 8) != (len(raw), canonical_manifest["entryCount"])
             or raw[56:88].hex() != canonical_manifest["dictionary"]["rawSha"]):
         raise ValueError("Binary index does not match canonical dictionary identity")
-    if args.upgrade_legacy:
-        raw, scope_counts = upgrade(raw, metadata)
-        compressed = gzip.compress(raw, compresslevel=6, mtime=0)
-    if raw[:8] == struct.pack("<4sHH", b"KZIX", 2, 120) and raw[88:120].hex() != metadata["objectIdentity"]:
+    if raw[88:120].hex() != metadata["objectIdentity"]:
         raise ValueError("Binary index does not match dictionary object identity")
     metadata_raw = canonical(metadata).encode("utf-8")
     metadata_gzip = gzip.compress(metadata_raw, compresslevel=9, mtime=0)
@@ -87,7 +79,7 @@ def main():
         (out / manifest[kind]["path"].split("/")[-1]).write_bytes(blob)
     write_json(out / "search-asset-manifest.json", manifest)
     report("web", {"articles": manifest["entryCount"], "metadata_bytes": len(metadata_gzip),
-                   "search_bytes": len(compressed)}, object_alignment=scope_counts, input_binary_sha256=manifest["search"]["rawSha"])
+                   "search_bytes": len(compressed)}, input_binary_sha256=manifest["search"]["rawSha"])
     if args.install:
         for pattern in ("dictionary-metadata-*.json.gz", "search-index-*.bin.gz"):
             for stale in (ROOT / "src/data").glob(pattern):

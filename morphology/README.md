@@ -31,8 +31,9 @@ for exact versions, URLs, source byte sizes and SHA-256 digests.
 | 04 | 04_latinflexi | LatInfLexi paradigms, lexeme/cell IDs, period frequencies, rejects |
 | 04b | 04b_unimorph | UniMorph source records (not the old merged mappings) |
 | 05 | 05_normalized | Canonical grammatical features + original tags, rejects |
-| 06 | 06_aligned | Accepted article IDs + nullable object IDs and alignment reasons, rejects with candidates |
+| 06 | 06_aligned | Accepted article IDs and alignment reasons, rejects with candidates |
 | 07 | 07_merged | Relational, indexed SQLite database |
+| 07b | 07b_objects | Independent lexical-object alignment, scoped SQLite copy and per-lexeme audit |
 | 08 | 08_validated | Regression checks and source coverage |
 | 09 | 09_exported | Portable gzip database and checksums |
 | 10 | 10_binary | Compact versioned binary prefix index, gzip and report |
@@ -97,7 +98,7 @@ foreign keys are validated. The complete SQLite database is a development-time
 source for the compact KZIX search asset, not a proposed browser download.
 The binary reader is integrated into the application; original dictionary references and previews are a separate non-searchable metadata asset.
 
-Example (after decompressing the portable database or using 07_merged):
+Example (after decompressing the portable database or using 07b_objects):
 
 ```sql
 SELECT k.headword, a.grammar, e.source_id, e.original_form,
@@ -137,24 +138,39 @@ headwords. Stage 11 writes the runtime asset manifest and two payloads, and
 
 ## Object-level morphology (KZIX v2)
 
-For a single-object article, every accepted analysis belongs to its implicit
-object `0`. For multi-object articles, stage 06 preserves a nullable
-`object_id` and an explicit `object_alignment_method` on each source record.
-UniMorph is the first audited source for this association. Its exact source
-lemma (quantity and capitalization preserved) and lexical POS may identify
-one compatible source object; a competing object with unknown POS prevents
-automatic assignment. Same-POS cases such as `liber` and `os` need reviewed
-lexeme mappings checked against the actual source genitive sets. All other
-sources remain article-level until their lexeme identities are reviewed.
+Stage 06 aligns records to articles; stage 07 merges their morphology and
+retains source evidence. Stage 07b independently resolves that evidence to
+lexical objects from stage 01. It copies the stage 07 database, preserving
+its analysis IDs, source records and raw morphology. No source download or
+binary migration is needed for this pass.
 
-Stage 07 stores the object catalog and those nullable evidence IDs. Stage 10
-compiles separate analysis postings by object: the source mask and frequency
-belong to that group, not all homonyms combined. KZIX v2 adds a uint16 ordinal
-and verifies the object catalog identity. Neither the browser nor the binary
-compiler guesses a homonym from a surface form.
+Single-object articles use object `0`. Multi-object articles group source
+evidence by native lexeme ID: LatinCy entry ID, LatInfLexi lexeme ID,
+Wiktextract table entry line, or UniMorph's exact lemma and POS (which has
+no separate etymology ID). Wiktextract form-of records do not establish a
+shared etymology and are handled individually. The resolver uses compatible
+lexical POS and explicit printed diagnostic cells (singular genitive or
+present active infinitive), when all competing signatures are known.
+Quantity is used only when explicitly available. Reviewed UniMorph mappings
+are checked against observed genitives. Unknown or ambiguous groups stay
+unassigned; the pass never copies evidence to every homonym.
 
-For the one-time upgrade of a verified installed v1 index using the locked
-UniMorph TSV, stage 11 also supports `--upgrade-legacy --install`. It partitions
-only the verified source evidence and preserves the original grammar/frequency
-tables. It is not a full pipeline rebuild. Subsequent full builds generate v2
-directly from the SQLite evidence.
+Stage 07b writes nullable `object_id` and `object_alignment_method` on
+evidence, a per-group `lexemes.jsonl.gz` audit and counts by source in
+`report.json`. Stage 10 groups postings by object, keeping source masks and
+frequencies separate. KZIX v2 binds ordinal order to the object catalog hash.
+
+To reuse an archived stage 07 database from the same locked source and
+dictionary snapshot, run:
+
+```sh
+python morphology/pipeline/01_extract_kuzavinis.py
+python morphology/pipeline/07b_align_objects.py --database /path/to/index.sqlite --database-sha EXPECTED_SHA256
+python morphology/pipeline/08_validate.py
+python morphology/pipeline/10_compile_binary_index.py
+python morphology/pipeline/11_prepare_web_assets.py --install
+python src/build_web.py --target data
+```
+
+The archive checksum, source lock and article catalog must match. The
+original archive is not modified. Ordinary full builds use run.py.

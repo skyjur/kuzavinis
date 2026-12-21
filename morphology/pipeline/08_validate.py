@@ -1,6 +1,6 @@
 """Independently verify index integrity, exact dictionary identity and key forms.
 
-Inputs: 07_merged/index.sqlite, 01_kuzavinis/articles.jsonl.gz and references.
+Inputs: 07b_objects/index.sqlite, 01_kuzavinis/articles.jsonl.gz and references.
 Outputs: 08_validated/report.json plus checks.json (individual assertions and
 source-level coverage). Validation requires zero orphan foreign keys, exact
 article/reference parity, source on every analysis and known Latin regressions.
@@ -13,7 +13,7 @@ from common import canonical, catalog, read_jsonl, report, stage, write_json
 
 
 def main():
-    db_path = stage("merged") / "index.sqlite"
+    db_path = stage("object_aligned") / "index.sqlite"
     results = {}
     with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as db:
         def check(name, actual, expected):
@@ -38,9 +38,11 @@ def main():
             WHERE e.object_id IS NOT NULL AND NOT EXISTS (
                 SELECT 1 FROM dictionary_object o WHERE o.article_id=a.article_id AND o.object_id=e.object_id
             )"""), 0)
-        check("no_unreviewed_source_scope", scalar("""
+        check("assigned_object_methods", scalar("""
             SELECT COUNT(*) FROM evidence
-            WHERE object_id IS NOT NULL AND object_id != '0' AND source_id != 'unimorph'
+            WHERE object_id IS NOT NULL AND object_id != '0' AND object_alignment_method NOT IN
+                ('reviewed_lexeme','unique_pos_and_exact_spelling','unique_lexical_pos',
+                 'unique_printed_paradigm','unique_quantity_paradigm','explicit_proper_name')
             """), 0)
         check("librum_book_scope", scalar("""
             SELECT EXISTS(SELECT 1 FROM evidence e JOIN analysis a ON a.id=e.analysis_id

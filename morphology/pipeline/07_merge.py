@@ -23,12 +23,6 @@ CREATE TABLE article (
     lexical_pos TEXT NOT NULL,
     is_alias INTEGER NOT NULL CHECK(is_alias IN (0, 1))
 );
-CREATE TABLE dictionary_object (
-    article_id INTEGER NOT NULL REFERENCES article(id),
-    object_id TEXT NOT NULL,
-    metadata TEXT NOT NULL,
-    PRIMARY KEY (article_id, object_id)
-);
 CREATE TABLE reference_edge (
     source_article_id INTEGER NOT NULL REFERENCES article(id),
     ordinal INTEGER NOT NULL,
@@ -66,8 +60,6 @@ CREATE TABLE evidence (
     source_lemma_pos TEXT,
     native_tags TEXT NOT NULL,
     alignment_method TEXT NOT NULL,
-    object_id TEXT,
-    object_alignment_method TEXT NOT NULL DEFAULT 'unassigned',
     frequency_total INTEGER CHECK(frequency_total >= 0),
     frequency_antiquitas INTEGER CHECK(frequency_antiquitas >= 0),
     frequency_aetas_patrum INTEGER CHECK(frequency_aetas_patrum >= 0),
@@ -91,9 +83,6 @@ def populate_catalog(db):
     db.executemany("INSERT INTO article VALUES (?, ?, ?, ?, ?, ?)",
                    ((a["id"], a["headword"], a["normalized"], canonical(a["grammar_labels"]),
                      canonical(a["pos"]), a["alias"]) for a in catalog()))
-    db.executemany("INSERT INTO dictionary_object VALUES (?, ?, ?)",
-                   ((obj["article_id"], obj["id"], canonical(obj))
-                    for obj in read_jsonl(stage("kuzavinis") / "objects.jsonl.gz")))
     for r in read_jsonl(stage("kuzavinis") / "references.jsonl.gz"):
         db.execute("INSERT INTO reference_edge VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                    (r["source_id"], r["ordinal"], r["target_id"], r["grammatical"],
@@ -102,13 +91,13 @@ def populate_catalog(db):
     for name, s in lock["sources"].items():
         db.execute("INSERT INTO source VALUES (?, ?, ?, ?, ?, ?)",
                    (name, s["version"], s["url"], s["license"], s["family"], canonical(s)))
-    db.execute("INSERT INTO build_metadata VALUES (?, ?)", ("schema_version", "2"))
+    db.execute("INSERT INTO build_metadata VALUES (?, ?)", ("schema_version", "1"))
 
 
 def evidence_values(row, analysis_id):
     frequency = row["frequency"] or {}
     return (analysis_id, row["source"], row["record_id"], row["form"], row["lemma"], row["lemma_pos"],
-            canonical(row["tags"]), row["alignment_method"], row["object_id"], row["object_alignment_method"],
+            canonical(row["tags"]), row["alignment_method"],
             *(frequency.get(p) for p in ("total", "antiquitas", "aetas_patrum", "medium_aevum", "recentior_latinitas")),
             canonical(row["metadata"]))
 
@@ -135,15 +124,13 @@ def main():
             else:
                 analysis_id = db.execute("SELECT id FROM analysis WHERE article_id=? AND form=? AND grammar=?", key).fetchone()[0]
             db.execute("""INSERT INTO evidence(analysis_id, source_id, source_record_id, original_form,
-                         source_lemma, source_lemma_pos, native_tags, alignment_method, object_id, object_alignment_method, frequency_total,
+                         source_lemma, source_lemma_pos, native_tags, alignment_method, frequency_total,
                          frequency_antiquitas, frequency_aetas_patrum, frequency_medium_aevum,
-                         frequency_recentior_latinitas, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                         frequency_recentior_latinitas, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                        evidence_values(row, analysis_id))
             counts[f"evidence:{row['source']}"] += 1
         db.executescript(INDEXES)
         db.execute("ANALYZE")
-        counts["object_analyses"] = db.execute("SELECT COUNT(*) FROM (SELECT analysis_id, object_id FROM evidence GROUP BY analysis_id, object_id)").fetchone()[0]
-        counts["objects"] = db.execute("SELECT COUNT(*) FROM dictionary_object").fetchone()[0]
         counts["articles"] = db.execute("SELECT COUNT(*) FROM article").fetchone()[0]
         counts["references"] = db.execute("SELECT COUNT(*) FROM reference_edge").fetchone()[0]
         counts["distinct_forms"] = db.execute("SELECT COUNT(DISTINCT form) FROM analysis").fetchone()[0]

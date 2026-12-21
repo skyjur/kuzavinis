@@ -1,6 +1,6 @@
 """Compile the validated SQLite morphology database using the reusable KZIX encoder.
 
-Inputs: 07_merged/index.sqlite, 07_merged/report.json, 08_validated/report.json,
+Inputs: 07b_objects/index.sqlite, 07b_objects/report.json, 08_validated/report.json,
 source lock dictionary identity. Outputs: 10_binary/search.bin, search.bin.gz,
 report.json. Read SQLite in lexical order, merge original headwords (including
 aliases and headings not represented in morphology), retain all grammar tuples
@@ -155,8 +155,8 @@ def compile_records(db, counts, exclusions=None, reject=lambda row: None):
 
 
 def main():
-    source = stage("merged") / "index.sqlite"
-    merged = read_json(stage("merged") / "report.json")
+    source = stage("object_aligned") / "index.sqlite"
+    merged = read_json(stage("object_aligned") / "report.json")
     validated = read_json(stage("validated") / "report.json")
     if validated["counts"]["failed"] or sha256(source) != merged["outputs"]["index.sqlite"]["sha256"]:
         raise ValueError("Database is not validated or has changed; rerun stages 07–08")

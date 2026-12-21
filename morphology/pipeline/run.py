@@ -22,6 +22,7 @@ STEPS = [
     ("05", "05_normalize.py", "normalized"),
     ("06", "06_align.py", "aligned"),
     ("07", "07_merge.py", "merged"),
+    ("07b", "07b_align_objects.py", "object_aligned"),
     ("08", "08_validate.py", "validated"),
     ("09", "09_export.py", "exported"),
     ("10", "10_compile_binary_index.py", "binary"),

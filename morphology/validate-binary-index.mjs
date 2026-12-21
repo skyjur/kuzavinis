@@ -68,7 +68,12 @@ for (const [word, tense, person, total] of [
 }
 const liber = original.keys.indexOf('liber');
 const librum = [...index.analyses(index.exact('librum'))].filter((row) => row.articleId === liber);
-assert.ok(librum.some((row) => row.objectOrdinal === 2 && row.sourceMask === sourceBits.unimorph));
+const bookSources = librum
+  .filter((row) => row.objectOrdinal === 2)
+  .reduce((mask, row) => mask | row.sourceMask, 0);
+const requiredBookSources =
+  sourceBits.unimorph | sourceBits.latincy | sourceBits.latinflexi | sourceBits.wiktextract;
+assert.equal(bookSources & requiredBookSources, requiredBookSources);
 assert.ok(
   [...index.analyses(index.exact('liberum'))].every(
     (row) => row.articleId !== liber || row.objectOrdinal !== 2,

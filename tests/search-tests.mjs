@@ -337,8 +337,13 @@ test('binary object postings preserve exact source-specific morphology and unres
     const matches = results(query).filter((r) => r.key === key && r.kind === 'morphology');
     const scoped = matches.find((r) => r.objectId === objectId);
     assert.ok(scoped, query);
-    assert.equal(scoped.sourceMask, sourceBits.unimorph);
-    assert.equal(scoped.frequencyTotal, null);
+    const required =
+      sourceBits.unimorph |
+      sourceBits.latincy |
+      sourceBits.wiktextract |
+      (query === 'librum' ? sourceBits.latinflexi : 0);
+    assert.equal(scoped.sourceMask & required, required);
+    assert.equal(scoped.frequencyTotal, query === 'librum' ? 3321 : null);
     assert.ok(scoped.features.length, query);
     assert.ok(
       matches.some((r) => r.objectId === null && r.uncertainHomonym),
@@ -354,8 +359,12 @@ test('binary object postings preserve exact source-specific morphology and unres
   assert.ok(liberum[1].features.every((f) => f.startsWith('PROPN;')));
   assert.ok(liberum[2].uncertainHomonym);
   const legit = results('legit').filter((r) => r.key === 'lego');
-  assert.equal(legit.length, 1);
-  assert.equal(legit[0].objectId, null);
+  const reading = legit.find((r) => r.objectId === '1');
+  assert.ok(reading);
+  assert.ok(reading.sourceMask & sourceBits.latincy);
+  assert.ok(reading.sourceMask & sourceBits.wiktextract);
+  assert.ok(legit.some((r) => r.objectId === null && r.uncertainHomonym));
+  assert.ok(!legit.some((r) => r.objectId === '2'));
   const edo = results('esse').filter((r) => r.key === 'edo' && r.kind === 'reference');
   assert.equal(edo.length, 1);
   assert.equal(edo[0].objectId, '2');
