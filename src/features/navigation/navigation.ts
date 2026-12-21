@@ -3,6 +3,7 @@ export interface NavigationState {
   query: string;
   entryId: number | null;
   sense: number;
+  homonym?: string;
   panel: 'results' | 'article';
   listScroll: number;
   articleScroll: number;
@@ -10,7 +11,7 @@ export interface NavigationState {
   indexPrefix: string | null;
   grammarTag: string | null;
 }
-const identityFields: (keyof NavigationState)[] = ['query','entryId','sense','panel','indexPrefix','grammarTag'];
+const identityFields: (keyof NavigationState)[] = ['query','entryId','sense','homonym','panel','indexPrefix','grammarTag'];
 const copy=(s: NavigationState)=>({...s});
 export class Navigation {
  declare states: NavigationState[];

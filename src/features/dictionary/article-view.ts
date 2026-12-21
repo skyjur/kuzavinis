@@ -45,10 +45,13 @@ export function createArticleView({
     });
   }
   function scrollToSense(s) {
-    if (!s.sense) return;
-    const target = [...articleElement.querySelectorAll('.primary-article b')].find((x) =>
-      new RegExp('^\\s*' + s.sense + '\\.\\s*\\p{L}', 'u').test(x.textContent),
-    );
+    if (!s.sense && !s.homonym) return;
+    const headings = [...articleElement.querySelectorAll('.primary-article b')];
+    const target = s.homonym
+      ? headings.find((node) => node.dataset.homonym === s.homonym)
+      : headings.find((node) =>
+          new RegExp('^\\s*' + s.sense + '\\.\\s*\\p{L}', 'u').test(node.textContent),
+        );
     if (target)
       pane.scrollTop =
         target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 20;
@@ -62,7 +65,7 @@ export function createArticleView({
       requestAnimationFrame(() => {
         if (articleShown?.entryId === state.entryId) {
           pane.scrollTop = scroll;
-          if (state.sense) scrollToSense(state);
+          if (state.sense || state.homonym) scrollToSense(state);
         }
       });
   }

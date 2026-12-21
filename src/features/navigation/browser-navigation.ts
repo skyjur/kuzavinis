@@ -47,6 +47,7 @@ export function initialNavigation({
       query: q,
       entryId: n ?? null,
       sense: Number(p.get('sense')) || 0,
+      ...(p.has('homonym') ? { homonym: p.get('homonym') || undefined } : {}),
       panel: n === undefined ? 'results' : 'article',
       indexPrefix:
         prefix !== null &&
@@ -88,6 +89,7 @@ export function createBrowserNavigation({
     if (s.grammarTag !== null) p.set('grammar', s.grammarTag);
     if (s.entryId !== null) p.set('entry', keys[s.entryId]);
     if (s.sense) p.set('sense', String(s.sense));
+    if (s.homonym) p.set('homonym', s.homonym);
     return '#' + p.toString();
   };
   try {

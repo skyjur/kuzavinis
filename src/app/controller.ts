@@ -170,7 +170,10 @@ export function startApp(
     }
     return false;
   }
-  function openEntry(id, { sense = 0, fromSearch = false, query = draft } = {}) {
+  function openEntry(
+    id,
+    { sense = 0, homonym = undefined, fromSearch = false, query = draft } = {},
+  ) {
     if (!Number.isInteger(id) || !keys[id]) return;
     clearTimeout(searchTimer);
     if (fromSearch) {
@@ -182,6 +185,7 @@ export function startApp(
         ...current,
         entryId: id,
         sense,
+        homonym,
         panel: 'article',
         articleScroll: 0,
         limit: current.limit || 60,
@@ -189,7 +193,7 @@ export function startApp(
     );
     recent.remember(id);
     if (mobile()) $input.blur?.();
-    renderState({ focusEntry: true, scrollSense: !!sense });
+    renderState({ focusEntry: true, scrollSense: !!sense || !!homonym });
   }
 
   function showResults() {
@@ -252,8 +256,9 @@ export function startApp(
         {
           context,
           selectedId: nav.current.entryId,
+          selectedHomonym: nav.current.homonym,
           resultMeta: search.resultMeta,
-          onEntry: (id) => openEntry(id, { fromSearch: true }),
+          onEntry: (id, homonym) => openEntry(id, { fromSearch: true, homonym }),
           onMore: () => {
             resultLimit += 80;
             renderResults({ keepScroll: true });
@@ -276,7 +281,7 @@ export function startApp(
     requestAnimationFrame(() => {
       $results.scrollTop = s.listScroll || 0;
       $pane.scrollTop = s.articleScroll || 0;
-      if (scrollSense) scrollToSense(s);
+      if (scrollSense || (s.homonym && !s.articleScroll)) scrollToSense(s);
       if (focusEntry && mobile()) $('entryHeading')?.focus({ preventScroll: true });
     });
   }
@@ -321,7 +326,8 @@ export function startApp(
     clearTimeout(searchTimer);
     if (!draft.trim() && nav.current.indexPrefix !== null) return;
     renderResults();
-    if (result.results.length) openEntry(result.results[0].id, { fromSearch: true });
+    if (result.results.length)
+      openEntry(result.results[0].id, { fromSearch: true, homonym: result.results[0].homonym?.id });
     else {
       commitSearch(draft);
       renderState();
@@ -411,6 +417,6 @@ export function startApp(
   renderHistory();
   renderState();
   if (boot.submit && draft.trim() && result.results.length)
-    openEntry(result.results[0].id, { fromSearch: true });
+    openEntry(result.results[0].id, { fromSearch: true, homonym: result.results[0].homonym?.id });
   loadDictionary();
 }

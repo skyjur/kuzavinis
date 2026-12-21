@@ -263,6 +263,7 @@ function displayPrefix(r, { keys, draft, result, norm }) {
 }
 
 function scopedPreview(r, data) {
+  if (r.homonym) return { row: r.homonym.preview, number: 0 };
   const reasons = r.reasons.filter((x) =>
     ['reference', 'chain', 'partialReference'].includes(x.type),
   );
@@ -307,7 +308,13 @@ function ResultPreview({ r, context, meta, expanded }) {
   return (
     <>
       <div className="result-title">
-        <span className="word">{r.key}</span>
+        <span className="word">
+          {r.homonym
+            ? r.homonym.number
+              ? r.homonym.number + '. ' + r.homonym.label
+              : r.homonym.label
+            : r.key}
+        </span>
         {number > 0 && <span className="result-sense">{number}. reikšmė</span>}
         <GrammarLabels
           labels={baseGrammar}
@@ -342,6 +349,11 @@ function ResultPreview({ r, context, meta, expanded }) {
           </div>
         )
       )}
+      {r.uncertainHomonym && (
+        <div className="result-status">
+          {r.homonym ? 'Galimas homonimo atitikmuo' : 'Homonimas nenustatytas'}
+        </div>
+      )}
       <PreviewLine meaning={row?.own} />
       {row?.branches.map((branch, index) => (
         <Branch key={index} branch={branch} formats={formats} baseGrammar={baseGrammar} />
@@ -368,17 +380,20 @@ function SearchResult({
   r,
   context,
   selectedId,
+  selectedHomonym,
   onEntry,
   meta,
 }: {
   r: SearchMatch;
   context: SearchResultContext;
   selectedId: number | null;
-  onEntry: (id: number) => void;
+  selectedHomonym?: string;
+  onEntry: (id: number, homonym?: string) => void;
   meta: string;
 }) {
   const [expanded, setExpanded] = React.useState(false);
   const previewId = React.useId();
+  const selected = selectedId === r.id && selectedHomonym === r.homonym?.id;
   const { row } = scopedPreview(r, context.data);
   const hasGrammar =
     r.features.length > 0 ||
@@ -394,11 +409,12 @@ function SearchResult({
       <button
         type="button"
         id={previewId}
-        className={'result' + (selectedId === r.id ? ' selected' : '')}
+        className={'result' + (selected ? ' selected' : '')}
         data-entry-id={r.id}
         data-kind={r.kind}
-        aria-current={selectedId === r.id ? 'true' : undefined}
-        onClick={() => onEntry(r.id)}
+        data-homonym-id={r.homonym?.id}
+        aria-current={selected ? 'true' : undefined}
+        onClick={() => onEntry(r.id, r.homonym?.id)}
       >
         <ResultPreview r={r} context={context} meta={meta} expanded={expanded} />
       </button>
@@ -430,7 +446,14 @@ function SearchResult({
   );
 }
 
-export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta }) {
+export function SearchResults({
+  context,
+  selectedId,
+  selectedHomonym,
+  onEntry,
+  onMore,
+  resultMeta,
+}) {
   const { result } = context;
   if (!result.total)
     return (
@@ -442,10 +465,11 @@ export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta
     <>
       {result.results.map((r) => (
         <SearchResult
-          key={context.draft + ':' + r.id}
+          key={context.draft + ':' + r.id + ':' + (r.homonym?.id || '')}
           r={r}
           context={context}
           selectedId={selectedId}
+          selectedHomonym={selectedHomonym}
           onEntry={onEntry}
           meta={resultMeta(r)}
         />

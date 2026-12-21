@@ -11,3 +11,5 @@ test('snapshot copies are isolated',()=>{let n=new Navigation(state('ami',1));le
 test('back/forward can jump to browser history index',()=>{let n=new Navigation(state());n.push(state('amo',1));n.push(state('fui',2));assert.equal(n.goTo(0).query,'');assert.equal(n.goTo(2).entryId,2);assert.equal(n.goTo(99),null);});
 
 test('index levels and article selections are distinct history states',()=>{let n=new Navigation({...state(),indexPrefix:null});assert.ok(n.push({...state(),indexPrefix:''}));assert.ok(n.push({...state(),indexPrefix:'A'}));assert.ok(n.push({...state(),indexPrefix:'AB'}));n.update({listScroll:200});n.push({...state('',2,0,'article'),indexPrefix:'AB'});assert.equal(n.back().indexPrefix,'AB');assert.equal(n.current.listScroll,200);assert.equal(n.back().indexPrefix,'A');assert.equal(n.forward().indexPrefix,'AB');});
+
+test('two homonyms in one article are distinct history states',()=>{const n=new Navigation({...state('liber',1,0,'article'),homonym:'1'});assert.ok(n.push({...state('liber',1,0,'article'),homonym:'2'}));assert.equal(n.back().homonym,'1');assert.equal(n.forward().homonym,'2');});

@@ -147,3 +147,23 @@ identity, then loads text progressively. No legacy JSON forms/features are
 published. See [KZIX](../morphology/BINARY_INDEX.md) and
 [the pipeline](../morphology/README.md). To update runtime assets, run stages
 10 and 11 with `11_prepare_web_assets.py --install`, then build as usual.
+
+### Numbered lexical homonyms in search
+
+Search uses the canonical `scopedPreviews` to distinguish numbered lexical
+headings from numbered translation senses. The original article ID remains
+stable; a result is identified by the article ID and optional homonym ID.
+Named headings appended to numbered articles retain their original unnumbered
+spelling. Visible results use only the selected heading's preview; article
+navigation preserves the original full article, and selects its heading.
+
+KZIX v1 postings are article-level and do not retain upstream lexeme identity.
+The search consumer assigns distinct grammar tuples to compatible homonyms using
+source POS, noun gender, explicit principal parts, and limited regular verb and
+full third-declension noun stem evidence. It does not claim a unique assignment
+where these cannot distinguish the possibilities: possible homonyms are marked,
+and incompatible evidence remains an explicitly unresolved article-level match.
+This is deliberately conservative, not a complete morphological re-alignment.
+The unchanged binary and dictionary assets remain compatible with older app
+versions. A future index format can preserve reviewed upstream lexeme mappings
+and extend coverage to unnumbered homonym groups without changing article IDs.

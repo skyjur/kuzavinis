@@ -208,10 +208,10 @@ test('cap and counts consistent, full result stable', () => {
   );
   assert.deepEqual(engine.search('a', { limit: 5 }), r);
 });
-test('no duplicated target entries', () => {
+test('no duplicated target homonyms', () => {
   for (let q of ['abditum', 'esse', 'puellae', 'a', 'amare']) {
     let r = results(q);
-    assert.equal(new Set(r.map((x) => x.id)).size, r.length);
+    assert.equal(new Set(r.map((x) => `${x.id}:${x.homonym?.id || ''}`)).size, r.length);
   }
 });
 test('all data references point to original articles', () => {
@@ -301,4 +301,46 @@ test('frequency ranking distinguishes positive, zero and missing', () => {
       ['alpha', 0],
     ],
   );
+});
+
+test('numbered homonyms and unnumbered proper head retain separate previews', () => {
+  const matches = results('liber').filter((result) => result.key === 'liber');
+  assert.deepEqual(
+    matches.map((result) => result.homonym.label),
+    ['līber', 'liber', 'Līber'],
+  );
+  assert.match(matches[0].homonym.preview.own, /laisvas/);
+  assert.match(matches[1].homonym.preview.own, /knyga/);
+  assert.match(matches[2].homonym.preview.own, /Liberis/);
+  assert.ok(matches[0].features.every((feature) => feature.startsWith('ADJ;')));
+  assert.ok(matches[1].features.every((feature) => feature.startsWith('N;')));
+  assert.ok(matches[2].features.every((feature) => feature.startsWith('PROPN;')));
+});
+
+test('inflected matches resolve to specific homonyms rather than article-wide morphology', () => {
+  for (const [query, key, scope] of [
+    ['librum', 'liber', '2'],
+    ['legit', 'lego', '1'],
+    ['ossis', 'os', '2'],
+    ['oris', 'os', '1'],
+  ]) {
+    const matches = results(query).filter((result) => result.key === key);
+    assert.deepEqual(
+      matches.map((result) => result.homonym.id),
+      [scope],
+    );
+    assert.ok(matches[0].features.length);
+    assert.equal(matches[0].uncertainHomonym, false);
+  }
+  const legat = results('legat').filter((result) => result.key === 'lego');
+  assert.equal(legat.length, 2);
+  assert.ok(legat[0].features.every((feature) => feature.includes('SBJV')));
+  assert.ok(legat[1].features.every((feature) => feature.includes('IND')));
+});
+
+test('identical morphology remains explicitly ambiguous and ordinary sense numbers stay together', () => {
+  const matches = results('malum').filter((result) => result.key === 'malum');
+  assert.equal(matches.length, 2);
+  assert.ok(matches.every((result) => result.uncertainHomonym));
+  assert.equal(results('sum').filter((result) => result.key === 'sum').length, 1);
 });
