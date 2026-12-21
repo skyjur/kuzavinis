@@ -14,7 +14,7 @@ import {
   createDictionarySession,
   type DictionaryResources,
 } from '../features/dictionary/dictionary.ts';
-import { createScopedSearch, searchScope } from '../features/search/scoped-search.ts';
+import { createSearchSession } from '../features/search/search-session.ts';
 import { createRecentEntries } from '../features/navigation/recent-entries.ts';
 import { createWordLists } from '../features/word-lists/word-lists.ts';
 import { createWordListView } from '../features/word-lists/word-list-view.ts';
@@ -39,12 +39,12 @@ export function startApp(
   const mobile = () => matchMedia('(max-width:820px)').matches;
   const dictionary = createDictionarySession(data, resources, () => {
     refreshArticle();
-    if (nav.current.indexPrefix !== null && (dictionary.state === 'loading' || !draft.trim())) {
+    if (nav.current.indexPrefix !== null && !draft.trim()) {
       renderResults({ keepScroll: true });
     }
   });
   const { engine, keys, idMap, loadDictionary, getAlphabet } = dictionary;
-  const search = createScopedSearch(dictionary);
+  const search = createSearchSession(engine);
   const initial = initialNavigation({ boot, idMap, getAlphabet, hash: location.hash });
   const browserNavigation = createBrowserNavigation({
     initial,
@@ -110,26 +110,6 @@ export function startApp(
     openAlphabet,
     openGrammar,
   });
-  function scopeState(q = '') {
-    const { prefix, tag } = searchScope(nav.current);
-    return createNavigationState({
-      query: q,
-      limit: resultLimit,
-      indexPrefix: prefix,
-      grammarTag: tag,
-    });
-  }
-  function renderScope() {
-    ui.update({
-      scope: search.scopeLabel(nav.current),
-      onClearScope: () => {
-        capture();
-        clearTimeout(searchTimer);
-        push(createNavigationState({ query: draft }));
-        renderState();
-      },
-    });
-  }
   function capture() {
     const s = nav.current,
       showingArticle = $workspace.classList.contains('show-article');
@@ -152,7 +132,6 @@ export function startApp(
     });
   }
   function updateSearchControls() {
-    renderScope();
     ui.update({ query: draft });
   }
   function notify(text) {
@@ -185,8 +164,8 @@ export function startApp(
   }
   function commitSearch(q) {
     capture();
-    if (q !== nav.current.query || nav.current.indexPrefix === '@saved') {
-      push(scopeState(q));
+    if (q !== nav.current.query || nav.current.indexPrefix !== null) {
+      push(createNavigationState({ query: q, limit: resultLimit }));
       return true;
     }
     return false;
@@ -254,7 +233,7 @@ export function startApp(
   function renderResults({ keepScroll = false } = {}) {
     const old = $results.scrollTop;
     updateSearchControls();
-    result = search.getSearch(draft, resultLimit, nav.current);
+    result = search.getSearch(draft, resultLimit);
     if (!draft.trim()) {
       if (!$workspace.classList.contains('show-article') && nav.current.indexPrefix !== null) {
         if (nav.current.indexPrefix === '@saved') wordListView.renderSavedList();
@@ -310,7 +289,7 @@ export function startApp(
     renderArticle({ ...nav.current, entryId: null, query: draft });
   }
   function liveSearch(query) {
-    if ($workspace.classList.contains('show-article')) capture();
+    if (draft === nav.current.query) capture();
     draft = query;
     resultLimit = 60;
     setView(false);
@@ -318,8 +297,7 @@ export function startApp(
     clearTimeout(searchTimer);
     // The empty state is immediate, including deletion with the mobile keyboard.
     if (!draft.trim()) {
-      capture();
-      push(scopeState());
+      push(createNavigationState());
       renderState();
       return;
     }
@@ -334,7 +312,7 @@ export function startApp(
   function clearSearch() {
     clearTimeout(searchTimer);
     capture();
-    push(scopeState());
+    push(createNavigationState());
     renderState();
     $input.focus();
   }

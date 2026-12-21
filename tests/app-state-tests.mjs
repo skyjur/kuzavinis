@@ -7,7 +7,7 @@ import {
 } from '../src/features/navigation/browser-navigation.ts';
 import { createAlphabetIndex } from '../src/features/indexes/alphabet.ts';
 import { createDictionarySession } from '../src/features/dictionary/dictionary.ts';
-import { createScopedSearch, searchScope } from '../src/features/search/scoped-search.ts';
+import { createSearchSession } from '../src/features/search/search-session.ts';
 import { createRecentEntries } from '../src/features/navigation/recent-entries.ts';
 import { createWordLists } from '../src/features/word-lists/word-lists.ts';
 import { fitSidebarWidth } from '../src/app/useResponsiveLayout.ts';
@@ -35,10 +35,14 @@ test('navigation parses deep links and preserves user input during boot', () => 
       entryId: 0,
       sense: 2,
       panel: 'article',
-      indexPrefix: 'A',
     }),
   );
   assert.equal(initialNavigation({ ...options, hash: '#index=ZZ' }).indexPrefix, null);
+  assert.equal(initialNavigation({ ...options, hash: '#index=a' }).indexPrefix, 'A');
+  assert.deepEqual(
+    initialNavigation({ ...options, hash: '#q=sum&index=A&grammar=verbs' }),
+    createNavigationState({ query: 'sum' }),
+  );
   assert.deepEqual(
     initialNavigation({ ...options, hash: '#entry=amo', boot: { changed: true, query: 'sum' } }),
     createNavigationState({ query: 'sum' }),
@@ -118,24 +122,25 @@ test('dictionary loads independently, deduplicates concurrent loads, and recover
   assert.equal(loads, 2);
 });
 
-test('scoped search uses grammar readiness in its cache identity', () => {
-  const allowed = [0];
-  const dictionary = {
-    state: 'loading',
+test('global search is cached by query and result limit only', () => {
+  const calls = [];
+  const engine = {
     keys,
-    engine: { search: (_, { allowedIds }) => [...allowedIds] },
-    getSourceGrammar: () => ({ ids: () => allowed, node: () => ({ label: 'Verba' }) }),
+    search: (query, options) => {
+      calls.push({ query, options });
+      return { results: [query] };
+    },
   };
-  const search = createScopedSearch(dictionary);
-  const scope = createNavigationState({ grammarTag: 'verbs', indexPrefix: 'A' });
-  assert.deepEqual(search.getSearch('amo', 60, scope), []);
-  dictionary.state = 'ready';
-  assert.deepEqual(search.getSearch('amo', 60, scope), [0]);
-  assert.equal(search.scopeLabel(scope), 'Verba › A');
-  assert.deepEqual(searchScope(createNavigationState({ indexPrefix: '@saved' })), {
-    prefix: null,
-    tag: null,
-  });
+  const search = createSearchSession(engine);
+  const first = search.getSearch('amo', 60);
+  assert.equal(search.getSearch('amo', 60), first);
+  search.getSearch('amo', 140);
+  search.getSearch('sum', 140);
+  assert.deepEqual(calls, [
+    { query: 'amo', options: { limit: 60, compact: true } },
+    { query: 'amo', options: { limit: 140, compact: true } },
+    { query: 'sum', options: { limit: 140, compact: true } },
+  ]);
 });
 
 test('recent history deduplicates and word lists preserve identity and persistence', () => {
@@ -221,23 +226,19 @@ test('persisted state validates unknown JSON values and ignores invalid entry ID
   assert.deepEqual(lists.ids(lists.lists[0]), [0, 2]);
 });
 
-test('scoped search retries a failed query instead of returning a stale cached response', () => {
+test('global search retries a failed query instead of returning a stale cached response', () => {
   let fail = false;
-  const dictionary = {
-    state: 'ready',
+  const engine = {
     keys,
-    engine: {
-      search: (query) => {
-        if (fail) throw new Error('test failure');
-        return { query };
-      },
+    search: (query) => {
+      if (fail) throw new Error('test failure');
+      return { query };
     },
   };
-  const search = createScopedSearch(dictionary);
-  const scope = createNavigationState();
-  assert.deepEqual(search.getSearch('amo', 60, scope), { query: 'amo' });
+  const search = createSearchSession(engine);
+  assert.deepEqual(search.getSearch('amo', 60), { query: 'amo' });
   fail = true;
-  assert.throws(() => search.getSearch('sum', 60, scope), /test failure/);
+  assert.throws(() => search.getSearch('sum', 60), /test failure/);
   fail = false;
-  assert.deepEqual(search.getSearch('sum', 60, scope), { query: 'sum' });
+  assert.deepEqual(search.getSearch('sum', 60), { query: 'sum' });
 });

@@ -5,7 +5,7 @@
   },
   "include": [
     "src/features/search/search.ts",
-    "src/features/search/scoped-search.ts",
+    "src/features/search/search-session.ts",
     "src/features/indexes/alphabet.ts",
     "src/features/indexes/source-grammar.ts",
     "src/features/dictionary/grammar.ts",

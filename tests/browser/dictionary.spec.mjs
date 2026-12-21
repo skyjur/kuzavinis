@@ -155,6 +155,37 @@ test('alphabet and grammar indexes navigate and restore article lists', async ({
   await expect(page.locator('[data-prefix="A"]')).toBeVisible();
 });
 
+for (const [name, indexUrl, prefix] of [
+  ['alphabetical', './#index=ABS', 'ABS'],
+  ['grammatical', './#grammar=@noun:femininum&index=A', 'A'],
+]) {
+  test(`global search from the ${name} index and Back navigation`, async ({ page }) => {
+    await openReady(page, indexUrl);
+    const query = page.locator('#query');
+    await expect(query).toHaveAttribute('placeholder', 'Ieškoti žodžio');
+    await expect(page.locator('#searchScope')).toHaveCount(0);
+    await expect(page.locator('.alphabet-current')).toHaveText(prefix);
+    const initialHash = new URL(page.url()).hash;
+    await search(page, 'sum');
+    await expect(result(page, 'sum')).toHaveAttribute('data-kind', 'exact');
+    await result(page, 'sum').click();
+    await expect(page.locator('#entryHeading')).toHaveText('sum');
+    await expect(page).toHaveURL(/#q=sum&entry=sum$/);
+    await page.locator('#back').click();
+    await expect(result(page, 'sum')).toBeVisible();
+    await page.locator('#back').click();
+    await expect(query).toHaveValue('');
+    await expect(page).toHaveURL((url) => url.hash === initialHash);
+    await expect(page.locator('.alphabet-current')).toHaveText(prefix);
+  });
+}
+
+test('legacy scoped search links open global results', async ({ page }) => {
+  await openReady(page, './#q=puellarum&index=A&grammar=@group:verbs');
+  await expect(result(page, 'puella')).toHaveAttribute('data-kind', 'morphology');
+  await expect(page).toHaveURL(/#q=puellarum$/);
+});
+
 test('saved words survive reload and can be reopened', async ({ page }) => {
   await openReady(page, './#entry=amo');
   await expectArticle(page, 'amo', 'myl');
