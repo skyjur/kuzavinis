@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const buildInfo = JSON.parse(readFileSync('docs/build-info.json', 'utf8'));
-const indexAsset = '**/data/search-index-*.bin.gz';
-const dictionaryAsset = '**/data/dictionary-*.json.gz';
+const runtimeAssets = JSON.parse(readFileSync('src/search-asset-manifest.json', 'utf8'));
+const indexAsset = `**/${runtimeAssets.search.path}`;
+const dictionaryAsset = `**/${runtimeAssets.dictionary.path}`;
 
 function result(page, word) {
   return page.locator('#results .result').filter({
