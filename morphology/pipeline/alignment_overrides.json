@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "overrides": [
+    {
+      "source": "wiktextract",
+      "lemma": "inquam",
+      "lexical_pos": "VERB",
+      "article_id": 15800,
+      "expected_headword": "inquam",
+      "reason": "Kuzavinis's defective verb article has no parsed POS label; align the explicit verb source only."
+    }
+  ]
+}

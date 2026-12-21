@@ -4,20 +4,19 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createSearch, norm, cleanQuery } from '../src/features/search/search.ts';
-const original = new URL('../app_v1c2/runtime-data.json', import.meta.url);
+import { openBinaryIndex, analysisFlags, sourceBits } from '../src/features/search/binary-index.ts';
+import { binaryFixture } from './helpers/binary-fixture.mjs';
+
 const manifest = JSON.parse(
-  fs.readFileSync(new URL('../src/asset-manifest.json', import.meta.url)),
+  fs.readFileSync(new URL('../src/search-asset-manifest.json', import.meta.url)),
 );
-const data = fs.existsSync(original)
-  ? JSON.parse(fs.readFileSync(original))
-  : {
-      ...JSON.parse(
-        gunzipSync(fs.readFileSync(new URL('../src/' + manifest.index.path, import.meta.url))),
-      ),
-      articles: JSON.parse(
-        gunzipSync(fs.readFileSync(new URL('../src/' + manifest.dictionary.path, import.meta.url))),
-      ),
-    };
+const read = (asset) =>
+  gunzipSync(fs.readFileSync(new URL('../src/' + asset.path, import.meta.url)));
+const data = {
+  ...JSON.parse(read(manifest.index)),
+  articles: JSON.parse(read(manifest.dictionary)),
+  searchIndex: openBinaryIndex(read(manifest.search), manifest.dictionary.rawSha),
+};
 const engine = createSearch(data);
 const results = (q) => engine.search(q, { limit: 5000 }).results;
 const get = (q, k) => results(q).find((x) => x.key === k);
@@ -62,7 +61,7 @@ test('fui reference to sum follows exact alias', () => {
   assert.equal(get('fui', 'sum').kind, 'reference');
   assert.ok(get('fui', 'sum').reasons.some((r) => r.tags?.includes('perfectum')));
 });
-test('fui partial grammatical references follow documented links at lower rank', () => {
+test('prefix-only search retains exact references without substring matches', () => {
   const r = results('fui');
   assert.deepEqual(
     r.slice(0, 2).map((x) => [x.key, x.kind]),
@@ -71,62 +70,43 @@ test('fui partial grammatical references follow documented links at lower rank',
       ['sum', 'reference'],
     ],
   );
-  for (const [source, target] of [
-    ['affui', 'assum'],
-    ['defui', 'desum'],
-    ['interfui', 'intersum'],
-    ['profui', 'prosum'],
-  ]) {
-    assert.equal(get('fui', source).kind, 'fragment');
-    const goal = get('fui', target);
-    assert.equal(goal.kind, 'partialReference');
-    assert.ok(
-      goal.reasons.some(
-        (x) =>
-          x.type === 'partialReference' &&
-          data.keys[x.from] === source &&
-          x.tags.includes('perfectum'),
-      ),
-    );
-    assert.ok(
-      r.indexOf(r.find((x) => x.key === source)) < r.indexOf(r.find((x) => x.key === target)),
-    );
-  }
-  assert.ok(get('fui', 'prosum').reasons.some((x) => x.sense === 1));
-  assert.equal(get('fui', 'assum').reasons[0].sense, 0);
-  const obsum = get('fui', 'obsum');
-  assert.deepEqual(
-    new Set(obsum.reasons.map((x) => data.keys[x.from])),
-    new Set(['obfui', 'offui']),
-  );
-  assert.equal(new Set(r.map((x) => x.id)).size, r.length);
+  for (const source of ['affui', 'defui', 'interfui', 'profui'])
+    assert.equal(get('fui', source), undefined);
   assert.equal(get('affui', 'assum').kind, 'reference');
-  assert.equal(get('affu', 'assum').kind, 'partialReference');
+  assert.equal(get('affu', 'assum').kind, 'prefix');
+  assert.ok(
+    get('affu', 'assum').reasons.some(
+      (reason) =>
+        reason.type === 'partialReference' &&
+        data.keys[reason.from] === 'affui' &&
+        reason.tags.includes('perfectum'),
+    ),
+  );
   assert.ok(!results('fu').some((x) => x.kind === 'partialReference'));
 });
 test('partial references expand one grammatical edge only, retaining explicit senses', () => {
-  const e = createSearch({
-    keys: ['xabc', 'abcother', 'direct', 'unrelated', 'further'],
-    forms: {},
-    features: [],
-    aliases: [0, 1],
-    refs: {
-      0: [
-        [2, 1, ['perfectum'], 'direct', 2, 'original'],
-        [3, 0, [], 'unrelated', 0, 'lexical'],
-      ],
-      1: [[2, 1, ['participium'], 'direct', 1, 'other source']],
-      2: [
-        [4, 1, ['perfectum'], 'further', 0, 'second hop'],
-        [0, 1, ['perfectum'], 'xabc', 0, 'cycle'],
-      ],
-    },
-    articles: [],
-  });
+  const e = createSearch(
+    binaryFixture({
+      keys: ['abcfirst', 'abcother', 'direct', 'unrelated', 'further'],
+      aliases: [0, 1],
+      refs: {
+        0: [
+          [2, 1, ['perfectum'], 'direct', 2, 'original'],
+          [3, 0, [], 'unrelated', 0, 'lexical'],
+        ],
+        1: [[2, 1, ['participium'], 'direct', 1, 'other source']],
+        2: [
+          [4, 1, ['perfectum'], 'further', 0, 'second hop'],
+          [0, 1, ['perfectum'], 'xabc', 0, 'cycle'],
+        ],
+      },
+      articles: [],
+    }),
+  );
   const r = e.search('abc').results;
   assert.deepEqual(
     r.map((x) => x.key),
-    ['abcother', 'xabc', 'direct'],
+    ['abcfirst', 'abcother', 'direct'],
   );
   assert.deepEqual(new Set(r[2].reasons.map((x) => x.sense)), new Set([1, 2]));
 });
@@ -163,10 +143,12 @@ test('pure variant redirects', () => {
   assert.equal(get('bulba', 'vulva').kind, 'reference');
   assert.ok(get('bulba', 'volva').reasons.some((x) => x.type === 'chain'));
 });
-test('UniMorph only noun case', () => {
+test('noun case supported by multiple sources', () => {
   let r = top('puellārum');
   assert.equal(r.key, 'puella');
-  assert.equal(r.flags, 2);
+  assert.ok(r.sourceMask & sourceBits.unimorph);
+  assert.ok(r.sourceMask & sourceBits.latinflexi);
+  assert.equal(r.frequencyTotal, 216);
   assert.ok(r.features.includes('N;GEN;PL'));
 });
 test('ambiguous morphological features preserved', () => {
@@ -174,32 +156,34 @@ test('ambiguous morphological features preserved', () => {
   for (let f of ['N;DAT;SG', 'N;GEN;SG', 'N;NOM;PL', 'N;VOC;PL'])
     assert.ok(r.features.includes(f), f);
 });
-test('two-source evidence', () => {
+test('multiple-source evidence', () => {
   let r = top('regis');
   assert.equal(r.key, 'rex');
-  assert.equal(r.flags, 3);
+  assert.ok(r.flags & analysisFlags.heading);
+  assert.ok(r.sourceMask & sourceBits.latinflexi);
+  assert.ok(r.sourceMask & sourceBits.kuzavinis);
   assert.ok(r.features.includes('N;GEN;SG'));
 });
-test('heading-only principal part', () => {
+test('original heading principal part and external morphology', () => {
   let r = top('amavi');
   assert.equal(r.key, 'amo');
-  assert.equal(r.flags, 1);
+  assert.ok(r.flags & analysisFlags.heading);
+  assert.ok(r.flags & analysisFlags.external);
 });
 test('noun homograph not mapped to verb incorrectly', () => {
-  assert.ok(!get('amonis', 'amo') || ['prefix', 'fragment'].includes(get('amonis', 'amo').kind));
+  assert.ok(!get('amonis', 'amo') || get('amonis', 'amo').kind === 'prefix');
 });
 test('known parser artifacts suppressed', () => {
   assert.ok(!get('a', 'setiger'));
   assert.ok(!get('n', 'tundo'));
 });
-test('prefix before fragment', () => {
+test('headword prefix before other inflected prefixes', () => {
   let r = top('puell');
   assert.equal(r.kind, 'prefix');
   assert.equal(r.key, 'puella');
 });
-test('substring matches', () => {
-  let r = results('ellar');
-  assert.ok(r.some((x) => x.kind === 'fragment' && x.key === 'puellaris'));
+test('substring matches are deliberately absent', () => {
+  assert.equal(get('ellar', 'puellaris'), undefined);
 });
 test('misspelled headwords and inflections do not produce guessed results', () => {
   for (const q of ['amvai', 'puellra']) {
@@ -232,21 +216,28 @@ test('no duplicated target entries', () => {
 });
 test('all data references point to original articles', () => {
   for (const rs of Object.values(data.refs)) for (const r of rs) assert.ok(data.keys[r[0]]);
-  for (const rs of Object.values(data.forms))
-    for (const [id, flags, ...fids] of rs) {
-      assert.ok(data.keys[id]);
-      assert.ok(flags > 0 && flags <= 3);
-      assert.ok(fids.every((x) => typeof data.features[x] === 'string'));
-    }
+  data.searchIndex.validate();
+  for (let id = 0; id < data.keys.length; id++) {
+    const word = data.searchIndex.exact(norm(data.keys[id]));
+    assert.ok(word);
+    assert.ok(
+      [...data.searchIndex.analyses(word)].some(
+        (row) => row.articleId === id && row.flags & analysisFlags.headword,
+      ),
+    );
+  }
 });
 test('compact search hides redundant redirect chains, preserves independent matches and counts', () => {
-  const e = createSearch({
-    keys: ['bulba', 'vulva', 'volva', 'other'],
-    forms: { bulba: [[3, 2, 0]] },
-    features: ['N;NOM;SG'],
-    aliases: [0, 1],
-    refs: { 0: [[1, 0, [], 'vulva', 0, '']], 1: [[2, 0, [], 'volva', 0, '']] },
-  });
+  const e = createSearch(
+    binaryFixture({
+      keys: ['bulba', 'vulva', 'volva', 'other'],
+      postings: {
+        bulba: [{ articleId: 3, grammar: { pos: 'NOUN', case: 'nominative', number: 'singular' } }],
+      },
+      aliases: [0, 1],
+      refs: { 0: [[1, 0, [], 'vulva', 0, '']], 1: [[2, 0, [], 'volva', 0, '']] },
+    }),
+  );
   const r = e.search('bulba', { compact: true });
   assert.deepEqual(
     r.results.map((x) => x.key),
@@ -256,4 +247,58 @@ test('compact search hides redundant redirect chains, preserves independent matc
   assert.equal(r.counts.chain, undefined);
   assert.equal(e.search('bulba', { compact: true, limit: 1 }).truncated, true);
   assert.ok(e.search('bulba').results.some((x) => x.key === 'volva'));
+});
+
+test('est and eram resolve to sum with genuine historical frequency and grammar', () => {
+  assert.equal(top('est').key, 'sum');
+  assert.equal(top('est').frequencyTotal, 1228969);
+  assert.ok(top('est').features.includes('V;PRS;IND;3;SG;ACT'));
+  assert.equal(top('eram').key, 'sum');
+  assert.equal(top('eram').frequencyTotal, 1641);
+  assert.ok(top('eram').features.includes('V;IMPF;IND;1;SG;ACT'));
+  assert.ok(get('eram', 'era').features.some((feature) => feature.includes('ACC')));
+  assert.equal(get('eram', 'maneo'), undefined);
+  assert.equal(get('a', 'maneo'), undefined);
+});
+
+test('one binary prefix lookup serves headwords and inflections', () => {
+  let calls = 0;
+  const binary = data.searchIndex;
+  const wrapped = {
+    ...binary,
+    prefix(query) {
+      calls++;
+      return binary.prefix(query);
+    },
+  };
+  const e = createSearch({ ...data, searchIndex: wrapped });
+  const result = e.search('amare');
+  assert.equal(calls, 1);
+  assert.ok(result.results.some((row) => row.kind === 'exact' && row.key === 'amare'));
+  assert.ok(result.results.some((row) => row.kind === 'morphology' && row.key === 'amo'));
+});
+
+test('frequency ranking distinguishes positive, zero and missing', () => {
+  const e = createSearch(
+    binaryFixture({
+      keys: ['alpha', 'beta', 'gamma', 'delta'],
+      postings: {
+        est: [
+          { articleId: 0, frequency: [0, null, null, null, null] },
+          { articleId: 1, frequency: null },
+          { articleId: 2, frequency: [10, null, null, null, null] },
+          { articleId: 3, frequency: [100, null, null, null, null] },
+        ],
+      },
+    }),
+  );
+  assert.deepEqual(
+    e.search('est').results.map((r) => [r.key, r.frequencyTotal]),
+    [
+      ['delta', 100],
+      ['gamma', 10],
+      ['beta', null],
+      ['alpha', 0],
+    ],
+  );
 });

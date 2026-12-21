@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {formatLatinFeature,formatLatinReference,formatLatinPreview} from '../src/features/dictionary/grammar.ts';
+import {formatLatinFeature,formatLatinReference,formatLatinPreview,formatLatinMatchedFeature} from '../src/features/dictionary/grammar.ts';
 const features={
  'N;GEN;PL':'nomen substantivum · genetivus · pluralis',
  'ADJ;NOM;MASC+FEM;SG':'nomen adiectivum · nominativus · masculinum / femininum · singularis',
@@ -46,4 +46,23 @@ test('complete current index has Latin labels for every feature and preview',()=
   }
  }
  visit(data.previews);visit(data.scopedPreviews);assert.equal(labels.size,19);
+});
+
+
+test('matched forms omit only a redundant, unambiguous base part of speech', () => {
+  const verb = [{ pos: 'V', label: 'intranz. veiksmaž.' }];
+  const noun = [{ pos: 'N', label: 'daiktav.' }, { pos: 'N', label: 'mot. g.' }];
+  const present = 'V;PRS;IND;3;SG;ACT';
+  assert.equal(formatLatinMatchedFeature(present, verb), 'praesens · indicativus · persona tertia · singularis · activum');
+  assert.equal(formatLatinMatchedFeature('N;GEN;FEM;PL', noun), 'genetivus · pluralis');
+  const ambiguousNoun = [...noun, { pos: 'N', label: 'vyr. g.' }];
+  assert.equal(formatLatinMatchedFeature('N;GEN;FEM;PL', ambiguousNoun), 'genetivus · femininum · pluralis');
+  assert.equal(formatLatinMatchedFeature('N;GEN;MASC+FEM;PL', noun), 'genetivus · masculinum / femininum · pluralis');
+  assert.equal(formatLatinMatchedFeature('V', verb), '');
+  // The actual inflection category is not the generic lexical POS.
+  assert.equal(formatLatinMatchedFeature('V;NFIN;ACT;PST;PFV', verb), 'infinitivus · activum · perfectum');
+  assert.equal(formatLatinMatchedFeature('V;V.PTCP;PASS;FUT', verb), 'gerundivum · passivum · futurum');
+  assert.equal(formatLatinMatchedFeature(present, noun), formatLatinFeature(present));
+  assert.equal(formatLatinMatchedFeature(present, [...verb, ...noun]), formatLatinFeature(present));
+  assert.equal(formatLatinMatchedFeature(present, []), formatLatinFeature(present));
 });

@@ -1,0 +1,74 @@
+name: Morphology index pipeline
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'morphology/**'
+      - 'src/features/search/binary-index.ts'
+      - 'tests/binary-index-tests.mjs'
+      - '.github/workflows/morphology-pipeline.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked generator
+        run: python -m pip install -r morphology/pipeline/requirements.txt
+      - name: Unit tests
+        run: python -m unittest discover -s morphology/pipeline -p 'test_*.py'
+      - name: Binary encoder and reader contract tests
+        run: node --test tests/binary-index-tests.mjs
+      - name: Build all independent stages
+        run: python morphology/pipeline/run.py
+      - name: Validate full binary with TypeScript consumer
+        run: node morphology/validate-binary-index.mjs
+      - name: Preserve source data, intermediate stages and audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphology-pipeline-stages
+          path: |
+            morphology/pipeline/data/
+            !morphology/pipeline/data/**/*.tmp
+            !morphology/pipeline/data/07_merged/index.sqlite
+            !morphology/pipeline/data/09_exported/index.sqlite.gz
+            !morphology/pipeline/data/10_binary/search.bin
+            !morphology/pipeline/data/10_binary/search.bin.gz
+          retention-days: 90
+          compression-level: 0
+      - name: Preserve validated SQLite index
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphology-index
+          path: morphology/pipeline/data/09_exported/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve validated binary search index
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-search-index
+          path: morphology/pipeline/data/10_binary/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve web assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphology-web-assets
+          path: morphology/pipeline/data/11_web/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

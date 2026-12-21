@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "source": "latincy",
+      "recordIdPrefix": "maneo:26375:",
+      "reason": "Whitaker entry 26375 has empty second, third and fourth stems and produces spurious bare endings such as a and eram. Exclude this generation entry, not other maneo evidence."
+    },
+    {
+      "source": "kuzavinis",
+      "recordId": "heading:32285:n sum",
+      "reason": "Legacy heading parser artifact, not a Latin inflected word. Original tundo article is preserved."
+    }
+  ]
+}

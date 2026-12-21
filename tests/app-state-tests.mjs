@@ -13,10 +13,11 @@ import { createWordLists } from '../src/features/word-lists/word-lists.ts';
 import { fitSidebarWidth } from '../src/app/useResponsiveLayout.ts';
 
 import { closeOutside } from '../src/shared/dialog.ts';
+import { binaryFixture } from './helpers/binary-fixture.mjs';
 
 const keys = ['amo', 'puella', 'sum'];
 const idMap = new Map(keys.map((key, id) => [key, id]));
-const fixture = () => ({ keys, articles: [], forms: {}, features: [], refs: {}, aliases: [] });
+const fixture = () => binaryFixture({ keys });
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

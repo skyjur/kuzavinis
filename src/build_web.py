@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the hosted app. Existing v1c3 data assets are intentionally unchanged. Source inputs live in src; deployment is docs."""
-import argparse, gzip, hashlib, html, json, pathlib, re, shutil, subprocess, tempfile
+import argparse, gzip, hashlib, html, json, pathlib, re, shutil, struct, subprocess, tempfile
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'; (OUT/'data').mkdir(parents=True,exist_ok=True); SOURCE.mkdir(parents=True,exist_ok=True)
 STATIC_ASSETS = ('flf-logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png')
@@ -21,7 +21,7 @@ def build_identity(assets):
         R/'vite.config.mjs', R/'tsconfig.json', P/'build_web.py', P/'template.html',
         *sorted(file for folder in ('app', 'features', 'shared', 'styles') for file in (P/folder).rglob('*')
                 if file.is_file() and file.suffix in ('.js', '.jsx', '.mjs', '.ts', '.tsx', '.css')),
-        P/'asset-manifest.json', P/'sw.js', P/'manifest.webmanifest',
+        P/'asset-manifest.json', P/'search-asset-manifest.json', P/'MORPHOLOGY_SOURCES.md', P/'sw.js', P/'manifest.webmanifest',
     ]
     fingerprints = {
         file.relative_to(R).as_posix(): hashlib.sha256(
@@ -32,7 +32,7 @@ def build_identity(assets):
     for name in STATIC_ASSETS:
         asset = P/'assets'/name
         fingerprints[asset.relative_to(R).as_posix()] = hashlib.sha256(asset.read_bytes()).hexdigest()
-    for info in (assets['index'], assets['dictionary']):
+    for info in (assets['index'], assets['search'], assets['dictionary']):
         fingerprints['src/'+info['path']] = info['compressedSha']
     canonical = json.dumps(fingerprints, sort_keys=True, separators=(',', ':'))
     return hashlib.sha256(canonical.encode('utf-8')).hexdigest()[:16]
@@ -68,11 +68,26 @@ def new_asset(name,value):
  (P/path).write_bytes(compressed)
  assert gzip.decompress(compressed)==raw
  return {'path':path,'rawBytes':len(raw),'rawSha':hashlib.sha256(raw).hexdigest(),'compressedBytes':len(compressed),'compressedSha':tag}
-def validated_asset(info):
+def validated_bytes(info):
  source=P/info['path']; compressed=source.read_bytes(); raw=gzip.decompress(compressed)
  assert len(compressed)==info['compressedBytes'] and hashlib.sha256(compressed).hexdigest()==info['compressedSha'], source
  assert len(raw)==info['rawBytes'] and hashlib.sha256(raw).hexdigest()==info['rawSha'],source
- return json.loads(raw)
+ return raw
+
+def validated_asset(info):return json.loads(validated_bytes(info))
+
+def runtime_assets(canonical, original):
+ runtime=json.loads(read('search-asset-manifest.json'))
+ assert runtime['schemaVersion']==1 and runtime['entryCount']==canonical['entryCount']
+ assert runtime['dictionary']==canonical['dictionary'], 'Recompile the binary index for the new dictionary'
+ metadata=validated_asset(runtime['index'])
+ assert metadata==dict({key:original[key] for key in ('keys','refs','aliases','previews','scopedPreviews')},schemaVersion=3)
+ binary=validated_bytes(runtime['search'])
+ assert binary[:8]==struct.pack('<4sHH',b'KZIX',1,88)
+ assert struct.unpack_from('<II',binary,8)==(len(binary),canonical['entryCount'])
+ assert binary[56:88].hex()==canonical['dictionary']['rawSha'], 'Binary index belongs to a different dictionary'
+ return runtime
+
 parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--runtime',type=pathlib.Path,help='Optional replacement for the canonical runtime JSON; regenerate source assets');args=parser.parse_args()
 if args.runtime:
  data=json.loads(args.runtime.read_text(encoding='utf-8'));articles=data.pop('articles');assert len(articles)==len(data['keys'])==34119
@@ -81,7 +96,8 @@ if args.runtime:
 else:
  assets=json.loads(read('asset-manifest.json'))
  data=validated_asset(assets['index']);articles=validated_asset(assets['dictionary']);assert len(articles)==len(data['keys'])==assets['entryCount']==34119
-for info in (assets['index'],assets['dictionary']):shutil.copyfile(P/info['path'],OUT/info['path'])
+assets=runtime_assets(assets, data)
+for info in (assets['index'],assets['search'],assets['dictionary']):shutil.copyfile(P/info['path'],OUT/info['path'])
 version = release_version()
 display_version = 'v' + version
 build_id = build_identity(assets)
@@ -110,6 +126,7 @@ page = (read('template.html')
     .replace('__MIT_LICENSE__', html.escape((R/'LICENSE').read_text(encoding='utf-8'))))
 (OUT/'index.html').write_text(page, encoding='utf-8')
 shutil.copyfile(R/'LICENSE',OUT/'LICENSE')
+shutil.copyfile(P/'MORPHOLOGY_SOURCES.md',OUT/'MORPHOLOGY_SOURCES.md')
 (OUT/'assets').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(P/'manifest.webmanifest',OUT/'manifest.webmanifest')
 for name in STATIC_ASSETS:
@@ -122,8 +139,8 @@ worker = (read('sw.js')
 (OUT/'sw.js').write_text(worker, encoding='utf-8')
 (OUT/'.nojekyll').touch()
 # Remove only stale files matching this builder's generated naming convention.
-active={info['path'] for info in (assets['index'],assets['dictionary'])}
-for pattern in ('search-index-v1c3-*.json.gz','dictionary-v1c3-*.json.gz'):
+active={info['path'] for info in (assets['index'],assets['search'],assets['dictionary'])}
+for pattern in ('search-index-v1c3-*.json.gz','search-index-*.bin.gz','dictionary-metadata-*.json.gz','dictionary-v1c3-*.json.gz'):
  for p in (OUT/'data').glob(pattern):
   if p.relative_to(OUT).as_posix() not in active:p.unlink()
 print(json.dumps(build_info, indent=2));print(json.dumps(assets,indent=2));print('HTML bytes:',(OUT/'index.html').stat().st_size)

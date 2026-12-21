@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { openBinaryIndex } from '../src/features/search/binary-index.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const readJson = (path) => JSON.parse(read(path));
 
 test('deployment preserves dictionary counts and separate data assets', () => {
-  const assets = readJson('../src/asset-manifest.json');
+  const assets = readJson('../src/search-asset-manifest.json');
   function readAsset(asset) {
     return JSON.parse(gunzipSync(readFileSync(new URL('../docs/' + asset.path, import.meta.url))));
   }
@@ -15,6 +16,14 @@ test('deployment preserves dictionary counts and separate data assets', () => {
   const articles = readAsset(assets.dictionary);
   assert.equal(articles.length, 34119);
   assert.equal(index.keys.length, 34119);
+  assert.equal(index.forms, undefined);
+  assert.equal(index.features, undefined);
+  const binary = openBinaryIndex(
+    gunzipSync(readFileSync(new URL('../docs/' + assets.search.path, import.meta.url))),
+    assets.dictionary.rawSha,
+  );
+  assert.equal(binary.header.articleCount, 34119);
+  assert.ok(binary.exact('est'));
   assert.doesNotMatch(read('../docs/index.html'), /"articles":\[/);
 });
 

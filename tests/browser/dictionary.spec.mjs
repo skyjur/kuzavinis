@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const buildInfo = JSON.parse(readFileSync('docs/build-info.json', 'utf8'));
-const indexAsset = '**/data/search-index-*.json.gz';
-const dictionaryAsset = '**/data/dictionary-*.json.gz';
+const runtimeAssets = JSON.parse(readFileSync('src/search-asset-manifest.json', 'utf8'));
+const indexAsset = `**/${runtimeAssets.search.path}`;
+const dictionaryAsset = `**/${runtimeAssets.dictionary.path}`;
 
 function result(page, word) {
   return page.locator('#results .result').filter({
@@ -82,7 +83,28 @@ test('search previews, morphology, references, and navigation', async ({ page })
   await page.locator('#forward').click();
   await expectArticle(page, 'puella', 'merg');
   await search(page, 'fui');
-  await expect(result(page, 'prosum')).toHaveAttribute('data-kind', 'partialReference');
+  await expect(result(page, 'prosum')).toHaveCount(0);
+  await expect(result(page, 'sum')).toBeVisible();
+  await search(page, 'est');
+  await expect(result(page, 'sum')).toHaveAttribute('data-kind', 'morphology');
+  await expect(result(page, 'sum')).toContainText(/praesens.*indicativus/);
+  const sum = result(page, 'sum');
+  await expect(sum.locator('.result-title .word')).toHaveText('sum');
+  await expect(sum.locator('.result-title .grammar-tag')).toHaveText('verbum intransitivum');
+  await expect(sum.locator('.result-match .match-word')).toHaveText('est');
+  await expect(sum.locator('.result-match .grammar-tag')).not.toContainText('verbum');
+  await expect(sum.locator('.path-arrow')).toHaveCount(0);
+  await expect(sum.getByText('sum', { exact: true })).toHaveCount(1);
+  await search(page, 'eram');
+  await expect(sum.locator('.result-match .match-word')).toHaveText('eram');
+  await expect(sum.locator('.result-match')).toContainText('imperfectum');
+  await search(page, 'fui');
+  await expect(sum.locator('.result-match .match-word')).toHaveText('fui');
+  await expect(sum.locator('.path-arrow')).toHaveCount(0);
+  // A real dictionary redirect still points onward to a different article.
+  const alias = result(page, 'fui');
+  await expect(alias.locator('.result-path .match-word')).toHaveText('sum');
+  await expect(alias.locator('.result-path .path-arrow')).toHaveCount(1);
   await result(page, 'fui').click();
   await expectArticle(page, 'fui', 'fuī');
   await expect(page.locator('.inline-reference')).toHaveCount(1);
