@@ -57,3 +57,14 @@ test('service worker registration stays relative to the deployment page', () => 
   const script = read('../docs/app.js');
   assert.match(script, /\.register\(['"`]\.\/sw\.js['"`]\)/);
 });
+
+test('dictionary release metadata is published independently of the app bundle', () => {
+  const assets = readJson('../src/search-asset-manifest.json');
+  assert.deepEqual(readJson('../docs/dictionary-manifest.json'), assets);
+  const script = read('../docs/app.js');
+  assert.match(script, /dictionary-manifest\.json/);
+  for (const asset of [assets.index, assets.dictionary, assets.search]) {
+    assert.ok(!script.includes(asset.compressedSha));
+    assert.ok(!script.includes(asset.path));
+  }
+});

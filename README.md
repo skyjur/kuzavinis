@@ -44,7 +44,7 @@ Build sources and canonical runtime data are in `src/`; automated tests are in `
 
 The root `VERSION` file is the only manually maintained application version. Use Semantic Versioning (`MAJOR.MINOR.PATCH`, without a `v` prefix) for planned releases; development refactors do not require a version bump. Create a corresponding Git tag only when releasing a version deliberately.
 
-The build computes a deterministic source fingerprint and writes `docs/build-info.json`. Main displays the release label (for example, `v0.1.0`); the Pages publication workflow adds a `-dev.<short-build-id>` suffix to deployed PR previews. The same source checkout always builds identical files regardless of branch, commit or time. The PWA shell cache includes the full build ID, so application updates invalidate it even when the release number stays the same. Dictionary asset hashes and storage are independent.
+The build computes a deterministic source fingerprint and writes `docs/build-info.json`. Main displays the release label (for example, `v0.1.0`); the Pages publication workflow adds a `-dev.<short-build-id>` suffix to deployed PR previews. The same source checkout always builds identical files regardless of branch, commit or time. The PWA shell cache includes the full build ID, so application updates invalidate it even when the release number stays the same. Dictionary asset hashes and storage are independent. Use `python src/build_web.py --target app` for app-only updates or `--target data` for dictionary-only updates; the default builds both. Production and same-origin previews reuse verified dictionary files by content hash, but maintain independent application shells and personal settings.
 
 ## Developer checks
 

@@ -90,8 +90,8 @@ export function Welcome({
                   <p role="alert">Nepavyko atsisiųsti žodyno failų. Bandykite dar kartą.</p>
                 )}
                 <button type="button" className="welcome-download" onClick={onDownload}>
-                  {stage === 'download-error' ? 'Bandyti dar kartą' : 'Atsisiųsti žodyno failus'} (
-                  {size} MB)
+                  {stage === 'download-error' ? 'Bandyti dar kartą' : 'Atsisiųsti žodyno failus'}
+                  {downloadBytes > 0 && ` (${size} MB)`}
                 </button>
                 <p>Atsisiuntus failus, žodynu galima naudotis ir be interneto.</p>
               </>

@@ -5,25 +5,20 @@ import type { LoadStage } from '../features/dictionary/dictionary.ts';
 import type { DictionaryData } from '../features/search/search.ts';
 import { openBinaryIndex } from '../features/search/binary-index.ts';
 
-// Content-addressed dictionary assets are cached independently of the shell.
-const DATA_CACHE = 'kuzavinis-data-v1';
+import {
+  DATA_CACHE,
+  assetCacheKey,
+  legacyAssetResponses,
+  loadManifest,
+  openCache,
+  type AssetInfo,
+  type AssetManifest,
+} from './dictionary-assets.ts';
+
 const sha256 = async (bytes) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
-interface AssetInfo {
-  path: string;
-  compressedBytes: number;
-  compressedSha: string;
-  rawBytes: number;
-  rawSha: string;
-}
-interface AssetManifest {
-  entryCount: number;
-  index: AssetInfo;
-  dictionary: AssetInfo;
-  search: AssetInfo;
-}
 interface ReadOptions {
   allowDownload: boolean;
   onProgress: (bytes: number) => void;
@@ -65,12 +60,8 @@ async function readAsset<T>(
   { allowDownload, onProgress }: ReadOptions,
 ): Promise<T> {
   const url = new URL(asset.path, location.href).href;
-  let cache = null;
-  try {
-    if ('caches' in globalThis) cache = await caches.open(DATA_CACHE);
-  } catch (error) {
-    console.warn('Data cache not available:', error);
-  }
+  const cache = await openCache(DATA_CACHE);
+  const key = assetCacheKey(asset);
   async function decode(bytes) {
     // Some servers transparently decode Content-Encoding: gzip. Accept raw bytes
     // only if its independently known size and hash match too.
@@ -91,7 +82,7 @@ async function readAsset<T>(
   }
   if (cache) {
     try {
-      const response = await cache.match(url);
+      const response = await cache.match(key);
       if (response) {
         const value = await decode(await response.arrayBuffer());
         onProgress(asset.compressedBytes);
@@ -100,9 +91,35 @@ async function readAsset<T>(
     } catch (error) {
       console.warn('Invalid cached dictionary data:', error);
       try {
-        await cache.delete(url);
+        await cache.delete(key);
       } catch {}
     }
+  }
+  async function storeVerifiedBytes(bytes: ArrayBuffer) {
+    try {
+      await cache?.put(
+        key,
+        new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
+      );
+    } catch (error) {
+      console.warn('Data cache write failed:', error);
+    }
+  }
+
+  try {
+    for await (const response of legacyAssetResponses(asset)) {
+      try {
+        const bytes = await response.arrayBuffer();
+        const value = await decode(bytes);
+        await storeVerifiedBytes(bytes);
+        onProgress(asset.compressedBytes);
+        return value;
+      } catch (error) {
+        console.warn('Invalid legacy dictionary data:', error);
+      }
+    }
+  } catch (error) {
+    console.warn('Could not inspect previous dictionary caches:', error);
   }
   if (!allowDownload) {
     throw new Error('Žodyno failas neišsaugotas.');
@@ -112,15 +129,7 @@ async function readAsset<T>(
     throw new Error('Nepavyko atsisiųsti žodyno duomenų (' + response.status + ').');
   const bytes = await downloadBytes(response, asset, onProgress);
   const value = await decode(bytes);
-  if (cache)
-    try {
-      await cache.put(
-        url,
-        new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
-      );
-    } catch (error) {
-      console.warn('Data cache write failed:', error);
-    }
+  await storeVerifiedBytes(bytes);
   onProgress(asset.compressedBytes);
   return value;
 }
@@ -184,22 +193,19 @@ async function loadAllAssets(
   return { ...metadata, searchIndex, articles };
 }
 
-export function bootstrap({ version, assets }: { version: string; assets: AssetManifest }) {
+export function bootstrap({ version }: { version: string }) {
   const license = document.querySelector('#aboutDialog .license-text').textContent;
   const ui = mountApp(document.getElementById('react-root'), { version, license });
-  const totalBytes =
-    assets.index.compressedBytes +
-    assets.search.compressedBytes +
-    assets.dictionary.compressedBytes;
+  let assets: AssetManifest | undefined;
+  let totalBytes = 0;
   let booting = false;
   function status(stage: LoadStage, retry?: () => void) {
     ui.update({ stage, retry: retry || null });
   }
   function download() {
-    void start(true);
+    void start(Boolean(assets));
   }
   ui.update({
-    downloadBytes: totalBytes,
     onDownload: download,
     onAbout: () => (document.getElementById('aboutDialog') as HTMLDialogElement).showModal(),
   });
@@ -209,6 +215,21 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
       return;
     }
     booting = true;
+    if (!assets) {
+      try {
+        assets = await loadManifest();
+        totalBytes =
+          assets.index.compressedBytes +
+          assets.search.compressedBytes +
+          assets.dictionary.compressedBytes;
+        ui.update({ downloadBytes: totalBytes });
+      } catch (error) {
+        console.warn('Dictionary manifest unavailable:', error);
+        booting = false;
+        status('download-error');
+        return;
+      }
+    }
     let percent = 0;
     if (allowDownload) {
       ui.update({ stage: 'downloading', downloadProgress: 0 });
@@ -232,7 +253,7 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
       }
       return;
     }
-    // Only the explicit download action can access the network. Cached
+    // Only the explicit download action can fetch large dictionary files. Cached
     // resources have passed the same integrity checks before enabling the UI.
     ui.update({ boot: false, stage: 'ready' });
     startApp(

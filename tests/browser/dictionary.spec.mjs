@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const buildInfo = JSON.parse(readFileSync('docs/build-info.json', 'utf8'));
 const runtimeAssets = JSON.parse(readFileSync('src/search-asset-manifest.json', 'utf8'));
@@ -301,7 +302,7 @@ test('saved words survive reload and can be reopened', async ({ page }) => {
 test('corrupt cached index requires explicit consent before replacement', async ({ page }) => {
   await openReady(page);
   await page.evaluate(async () => {
-    const cache = await caches.open('kuzavinis-data-v1');
+    const cache = await caches.open('kuzavinis-dictionary-v2');
     const requests = await cache.keys();
     const index = requests.find((request) => request.url.includes('search-index-'));
     await cache.put(index, new Response('corrupt'));
@@ -399,16 +400,21 @@ test('React homepage works in a versioned preview, including offline navigation'
       JSON.stringify([{ name: 'Main only', words: ['amo'] }]),
     );
   });
-  await openReady(page, './pr-999/');
+  const dataRequests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) dataRequests.push(request.url());
+  });
+  await page.goto('./pr-999/');
+  await expectStage(page, 'ready');
+  expect(dataRequests).toEqual([]);
   const previewVersion = `${buildInfo.displayVersion}-dev.${buildInfo.buildId.slice(0, 8)}`;
   await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
   await expect(page.getByRole('link', { name: 'Main only' })).toHaveCount(0);
   await page.waitForFunction(() =>
     navigator.serviceWorker.controller?.scriptURL.endsWith('/pr-999/sw.js'),
   );
-  expect(await page.evaluate(() => caches.keys())).toEqual(
-    expect.arrayContaining(['kuzavinis-data-v1', 'preview-999-kuzavinis-data-v1']),
-  );
+  expect(await page.evaluate(() => caches.keys())).toContain('kuzavinis-dictionary-v2');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('preview-999-kuzavinis-data-v1');
   await context.setOffline(true);
   await page.reload();
   await expectStage(page, 'ready');
@@ -419,6 +425,65 @@ test('React homepage works in a versioned preview, including offline navigation'
   await page.locator('#clear').click();
   await expect(page.locator('.welcome-version')).toHaveText(previewVersion);
   expect(pageErrors).toEqual([]);
+});
+
+test('a compatible data-only release downloads only the changed file after consent', async ({
+  page,
+}) => {
+  await openReady(page);
+  // Change the gzip header without changing its decompressed metadata.
+  const bytes = readFileSync('docs/' + runtimeAssets.index.path);
+  bytes[4] ^= 1;
+  const compressedSha = createHash('sha256').update(bytes).digest('hex');
+  const path = `data/dictionary-metadata-${compressedSha.slice(0, 12)}.json.gz`;
+  const manifest = {
+    ...runtimeAssets,
+    index: { ...runtimeAssets.index, compressedSha, path },
+  };
+  await page.route('**/dictionary-manifest.json', (route) => route.fulfill({ json: manifest }));
+  await page.route('**/' + path, (route) => route.fulfill({ body: bytes }));
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
+  });
+  await page.reload();
+  await expectStage(page, 'download');
+  expect(requests).toEqual([]);
+  await page.getByRole('button', { name: /Atsisiųsti žodyno failus/ }).click();
+  await expectStage(page, 'ready');
+  expect(requests.map((url) => new URL(url).pathname)).toEqual(['/' + path]);
+  await search(page, 'amo');
+  await expect(result(page, 'amo')).toBeVisible();
+});
+
+test('a previous preview cache migrates to the shared cache without downloading', async ({
+  page,
+}) => {
+  await openReady(page);
+  await page.evaluate(async (assets) => {
+    const current = await caches.open('kuzavinis-dictionary-v2');
+    const previous = await caches.open('preview-123-kuzavinis-data-v1');
+    for (const asset of [assets.index, assets.search, assets.dictionary]) {
+      const key = (await current.keys()).find((request) =>
+        request.url.includes(asset.compressedSha),
+      );
+      const oldUrl = new URL('/pr-123/' + asset.path, location.href);
+      await previous.put(oldUrl, await current.match(key));
+    }
+    await caches.delete('kuzavinis-dictionary-v2');
+  }, runtimeAssets);
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
+  });
+  await page.reload();
+  await expectStage(page, 'ready');
+  expect(requests).toEqual([]);
+  expect(
+    await page.evaluate(
+      async () => (await (await caches.open('kuzavinis-dictionary-v2')).keys()).length,
+    ),
+  ).toBe(3);
 });
 
 test('React installation dialog consumes a native prompt and responds to installation', async ({

@@ -26,12 +26,11 @@ jobs:
           npm run format:check
       - name: Check TypeScript
         run: npm run typecheck
-      - name: Rebuild and validate deployment
-        run: |
-          python src/build_web.py
-          git diff --exit-code -- docs
-          node --check docs/sw.js
-          node --check docs/app.js
+      - name: Rebuild and validate changed deployment targets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash src/check_deployment.sh "$BASE_SHA"
+
       - name: Run unit and deployment tests
         run: npm run test:unit
       - name: Run browser regression tests with preinstalled Chrome
