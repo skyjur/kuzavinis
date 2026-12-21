@@ -46,9 +46,10 @@ def build_application():
         )
         output = pathlib.Path(directory)
         bundle = (output/'application.js').read_text(encoding='utf-8')
+        styles = (output/'app.css').read_text(encoding='utf-8')
         licenses = (output/'THIRD_PARTY_LICENSES.md').read_bytes()
     (OUT/'THIRD_PARTY_LICENSES.md').write_bytes(licenses)
-    return '/* Bundled React dependencies: see THIRD_PARTY_LICENSES.md. */\n' + bundle
+    return '/* Bundled React dependencies: see THIRD_PARTY_LICENSES.md. */\n' + bundle, styles
 
 def build_boot_markup():
     # Build and execute only canonical source during the unprivileged build.
@@ -87,16 +88,16 @@ build_id = build_identity(assets)
 build_info = {'version': version, 'displayVersion': display_version, 'buildId': build_id}
 (OUT/'build-info.json').write_text(json.dumps(build_info, indent=2)+'\n', encoding='utf-8')
 version_declaration = 'const APP_VERSION = ' + json.dumps(display_version) + ';'
+application, styles = build_application()
 code = '\n'.join([
     version_declaration,
-    build_application(),
+    application,
     'KuzavinisApp.bootstrap({version: APP_VERSION, assets: ' + json.dumps(assets, separators=(',', ':')) + '});',
 ])
 # Keep HTML, CSS and JavaScript separate. Versioned resource URLs let an older
 # installed service worker serve its own complete offline shell during updates.
 standalone = read('features/installation/pwa-install.js').replace('__PWA_GUIDE__;', re.sub(r'^export\s+', '', read('features/installation/pwa-guide.mjs'), flags=re.M))
 (OUT/'pwa-install.js').write_bytes(standalone.encode('utf-8'))
-styles = read('styles/styles.css')
 script_hash = hashlib.sha256(code.encode('utf-8')).hexdigest()[:16]
 style_hash = hashlib.sha256(styles.encode('utf-8')).hexdigest()[:16]
 (OUT/'app.js').write_bytes(code.encode('utf-8'))

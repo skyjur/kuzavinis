@@ -1,11 +1,12 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { Bookmark, SafeArticle } from './Article.jsx';
 
 export function WaitingForArticles({ dictionaryState, onRetry }) {
   return dictionaryState === 'error' ? (
-    <button type="button" className="more" onClick={onRetry}>
+    <Button type="button" variant="fullWidth" onClick={onRetry}>
       Bandyti dar kartą
-    </button>
+    </Button>
   ) : (
     <div className="empty-copy">Įkeliami žodyno straipsniai…</div>
   );

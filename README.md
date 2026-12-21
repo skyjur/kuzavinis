@@ -35,7 +35,7 @@ Homepage focused on the dictionary, illustrated PWA installation help, Latin gra
 | Resource | Compressed download | Purpose |
 | --- | ---: | --- |
 | `docs/index.html` | about 12 KB uncompressed | HTML shell and boot UI |
-| `docs/app.css` | about 26 KB uncompressed | Application styles |
+| `docs/app.css` | about 22 KB uncompressed | Application styles |
 | `docs/app.js` | about 293 KB uncompressed | React UI, search engine, browser-native gzip loader |
 | `docs/data/search-index-*.json.gz` | 1.83 MB | headwords, forms, grammar, reference paths and result previews |
 | `docs/data/dictionary-*.json.gz` | 2.29 MB | full 34,119 original articles |
@@ -52,7 +52,7 @@ The build computes a deterministic source fingerprint and writes `docs/build-inf
 
 ## Developer formatting
 
-Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + Vite with a small custom design system; all application views, including the initial loading screen, use React components. React owns the view model and responsive layout state; focused plain JavaScript services own dictionary loading, search scope, storage and browser navigation. Feature-specific components and logic are colocated under `src/features/`; application composition lives in `src/app/`. The application controller coordinates their interactions. See the [source organization guide](src/README.md#source-organization). See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
+Follow the [engineering and JavaScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + Vite with a small custom design system; all application views, including the initial loading screen, use React components. React owns the view model and responsive layout state; focused plain JavaScript services own dictionary loading, search scope, storage and browser navigation. Feature-specific components and logic are colocated under `src/features/`; application composition lives in `src/app/`. The application controller coordinates their interactions. See the [source organization guide](src/README.md#source-organization) and [design system](src/README.md#design-system). See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
 
 Run `npm ci` to install the pinned React runtime and development tools, then `npm run format` to format configured source and test files. Use `npm run format:check` to verify the same files locally; PR validation runs this check automatically. Other modules will be migrated in separate changes. The dictionary core remains dependency-free; React is bundled locally with its [third-party licence notices](docs/THIRD_PARTY_LICENSES.md).
 

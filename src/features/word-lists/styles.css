@@ -1,0 +1,158 @@
+/* Saved-word dialogs, list actions and print layout. */
+.saved-list-heading {
+  min-width: 0;
+  width: 100%;
+}
+
+.saved-list-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.word-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+}
+
+.word-list-action {
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  padding: 0.35rem 0;
+  cursor: pointer;
+}
+
+.word-list-separator {
+  opacity: 0.6;
+}
+
+.word-list-home-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55rem;
+}
+
+.word-list-home-link {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  padding: 0.2rem 0;
+}
+
+.word-lists {
+  width: 100%;
+  margin: 1rem auto;
+  text-align: center;
+}
+
+.word-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.word-list-head h2 {
+  font-size: 1rem;
+  margin: 0.5rem 0;
+}
+
+.word-list-dialog {
+  max-width: min(90vw, 480px);
+  width: 100%;
+  max-height: 80vh;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  color: inherit;
+  background: Canvas;
+}
+
+.word-list-dialog::backdrop {
+  background: #0006;
+}
+
+.word-list-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 0;
+  min-height: var(--control-touch-size);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.word-list-choice input {
+  flex-shrink: 0;
+}
+
+.word-list-body > .smallbtn {
+  display: flex;
+  width: fit-content;
+  margin: 0.75rem auto 0;
+}
+
+.word-list-print {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body:has(#wordListPrint) {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    background: white !important;
+    color: black !important;
+  }
+  html:has(#wordListPrint) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(#wordListPrint) > *:not(#wordListPrint) {
+    display: none !important;
+  }
+  #wordListPrint {
+    display: block !important;
+    font: 10pt serif;
+    color: black;
+    background: white;
+  }
+  #wordListPrint h1 {
+    font-size: 16pt;
+    column-span: all;
+    break-after: avoid;
+    page-break-after: avoid;
+    margin: 0 0 5mm;
+  }
+  #wordListPrint .word-list-columns {
+    display: block;
+    column-count: 2;
+    column-gap: 8mm;
+    column-fill: auto;
+    break-inside: auto;
+    page-break-inside: auto;
+    height: auto;
+    overflow: visible;
+  }
+  #wordListPrint article {
+    break-inside: avoid;
+    margin-bottom: 3mm;
+  }
+  #wordListPrint a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

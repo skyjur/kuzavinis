@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { closeOutside } from '../../shared/dialog.mjs';
 
 export function History({ recent, onEntry, onClear }) {
@@ -6,14 +7,14 @@ export function History({ recent, onEntry, onClear }) {
     <dialog id="historyDialog" aria-labelledby="historyTitle" onClick={closeOutside}>
       <div className="dialog-head">
         <h2 id="historyTitle">Žiūrėti žodžiai</h2>
-        <button
-          className="iconbtn"
+        <Button
+          variant="icon"
           id="historyClose"
           aria-label="Uždaryti"
           onClick={(event) => event.currentTarget.closest('dialog').close()}
         >
           ×
-        </button>
+        </Button>
       </div>
       <div className="dialog-body" id="historyList">
         {!recent.length && <p>Istorija tuščia.</p>}
@@ -30,9 +31,9 @@ export function History({ recent, onEntry, onClear }) {
         ))}
       </div>
       <div className="dialog-foot">
-        <button id="clearHistory" className="smallbtn" disabled={!recent.length} onClick={onClear}>
+        <Button id="clearHistory" variant="compact" disabled={!recent.length} onClick={onClear}>
           Išvalyti istoriją
-        </button>
+        </Button>
       </div>
     </dialog>
   );

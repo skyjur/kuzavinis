@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 
 const POS_COLOR = {
   V: 'verb',
@@ -273,9 +274,9 @@ export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta
         </React.Fragment>
       ))}
       {result.truncated && (
-        <button type="button" className="more" onClick={onMore}>
+        <Button type="button" variant="fullWidth" onClick={onMore}>
           Rodyti daugiau ({result.total - result.results.length})
-        </button>
+        </Button>
       )}
     </>
   );

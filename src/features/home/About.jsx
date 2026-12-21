@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { closeOutside } from '../../shared/dialog.mjs';
 
 export function About({ license }) {
@@ -6,14 +7,14 @@ export function About({ license }) {
     <dialog id="aboutDialog" aria-labelledby="aboutTitle" onClick={closeOutside}>
       <div className="dialog-head">
         <h2 id="aboutTitle">Autorių teisės ir licencijos</h2>
-        <button
-          className="iconbtn"
+        <Button
+          variant="icon"
           id="aboutClose"
           aria-label="Uždaryti"
           onClick={(event) => event.currentTarget.closest('dialog').close()}
         >
           ×
-        </button>
+        </Button>
       </div>
       <div className="dialog-body">
         <p>

@@ -1,3 +1,4 @@
+import '../styles/index.css';
 import { mountApp } from './mountApp.jsx';
 import { startApp } from './controller.mjs';
 

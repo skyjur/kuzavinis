@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { createPortal } from 'react-dom';
 import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
 import { SafeArticle } from '../dictionary/Article.jsx';
@@ -9,13 +10,13 @@ export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
     <dialog className="word-list-dialog" onClose={onClose} onClick={closeOutside}>
       <div className="word-list-head">
         <h2>Išsaugoti: {word}</h2>
-        <button
+        <Button
           type="button"
-          className="smallbtn"
+          variant="compact"
           onClick={(event) => event.currentTarget.closest('dialog').close()}
         >
           ×
-        </button>
+        </Button>
       </div>
       <div className="word-list-body">
         {lists.map((list, index) => (
@@ -28,9 +29,9 @@ export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
             {list.name}
           </label>
         ))}
-        <button type="button" className="smallbtn" onClick={onNew}>
+        <Button type="button" variant="compact" onClick={onNew}>
           + Naujas sąrašas
-        </button>
+        </Button>
       </div>
     </dialog>
   );

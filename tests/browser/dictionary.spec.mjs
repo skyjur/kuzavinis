@@ -395,3 +395,28 @@ test('React layout preserves sidebar width and responsive navigation order', asy
   await expect(nav.first()).toHaveAttribute('id', 'back');
   await expect(sidebar).toHaveAttribute('aria-valuenow', '418');
 });
+
+test('shared controls use theme tokens and preserve visible keyboard focus', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await openReady(page);
+  const dock = page.locator('#historyBtn');
+  const root = page.locator('html');
+  const query = page.locator('#query');
+  await expect(root).toHaveCSS('--space-2', '8px');
+  await expect(dock).toHaveCSS('width', testInfo.project.name === 'mobile' ? '44px' : '40px');
+  await expect(dock).toHaveAttribute('type', 'button');
+
+  await query.focus();
+  await expect(page.locator('.searchbar')).toHaveCSS('border-top-color', 'rgb(173, 36, 93)');
+  await expect(query).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+  await expect(dock).toBeFocused();
+  await expect(dock).toHaveCSS('outline-style', 'solid');
+  await expect(dock).toHaveCSS('outline-width', '2px');
+
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await expect(root).toHaveCSS('--surface', '#2b242a');
+  await expect(dock).toHaveCSS('outline-color', 'rgb(230, 65, 100)');
+});

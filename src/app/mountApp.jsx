@@ -1,4 +1,5 @@
 import React, { createRef } from 'react';
+import { Button } from '../shared/Button.jsx';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { App } from './App.jsx';
@@ -44,9 +45,9 @@ export function mountApp(container, { version, license }) {
               {error ? 'Nepavyko įkelti paieškos indekso.' : 'Įkeliamas paieškos indeksas…'}
             </div>
             {error && (
-              <button type="button" className="more" onClick={onRetry}>
+              <Button type="button" variant="fullWidth" onClick={onRetry}>
                 Bandyti dar kartą
-              </button>
+              </Button>
             )}
           </>
         ) : null,

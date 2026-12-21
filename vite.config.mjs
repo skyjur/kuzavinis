@@ -14,6 +14,7 @@ export default defineConfig({
       name: 'KuzavinisApp',
       formats: ['iife'],
       fileName: () => 'application.js',
+      cssFileName: 'app',
     },
     license: { fileName: 'THIRD_PARTY_LICENSES.md' },
   },

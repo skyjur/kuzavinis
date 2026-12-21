@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { NavigationControls } from '../navigation/NavigationControls.jsx';
 
 const STATUS = {
@@ -78,9 +79,9 @@ export function SearchDock({
         <span className="keyhint" id="keyHint" hidden={!!query || stage !== 'ready'}>
           Ctrl K
         </span>
-        <button
+        <Button
           type="button"
-          className="iconbtn"
+          variant="icon"
           id="clear"
           title="Išvalyti"
           aria-label="Išvalyti paiešką"
@@ -97,16 +98,16 @@ export function SearchDock({
           >
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
-        </button>
+        </Button>
       </form>
       {!boot && (
         <div className="search-scope" id="searchScope" hidden={!scope}>
           {scope && (
             <>
               <span>Paieškos kontekstas: {scope}</span>
-              <button type="button" className="smallbtn" onClick={onClearScope}>
+              <Button type="button" variant="compact" onClick={onClearScope}>
                 ×
-              </button>
+              </Button>
             </>
           )}
         </div>

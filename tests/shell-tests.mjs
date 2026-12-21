@@ -36,7 +36,8 @@ test('HTML links to standalone content-versioned JavaScript and CSS', () => {
     page,
     /__(?:APP_VERSION|BUILD_ID|STYLE_HASH|SCRIPT_HASH|MIT_LICENSE|BOOT_MARKUP|CODE)__/,
   );
-  assert.equal(read('docs/app.css'), read('src/styles/styles.css'));
+  assert.doesNotMatch(read('docs/app.css'), /@import\b/);
+  assert.match(read('docs/app.css'), /--space-1:/);
   assert.ok(page.includes('Copyright (c) 2026 ZodynasApp contributors'));
 });
 
@@ -76,7 +77,7 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
 
     const initial = build();
     assert.deepEqual(initial, buildInfo);
-    for (const artifact of ['app.js', 'index.html', 'pwa-install.js']) {
+    for (const artifact of ['app.js', 'app.css', 'index.html', 'pwa-install.js']) {
       assert.equal(
         readFileSync(join(directory, 'docs', artifact), 'utf8'),
         read('docs/' + artifact),
@@ -108,7 +109,7 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     assert.equal(sharedChange.version, initial.version);
 
     appendFileSync(
-      join(directory, 'src/styles/styles.css'),
+      join(directory, 'src/features/search/styles.css'),
       '\n/* Shell identity regression test */\n',
     );
     const changed = build();
