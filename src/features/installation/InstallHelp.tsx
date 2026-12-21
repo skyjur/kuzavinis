@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { closeOutside } from '../../shared/dialog.mjs';
+import { closeOutside } from '../../shared/dialog.ts';
 
 import {
   osNames as OS_NAMES,
@@ -66,7 +66,9 @@ export function InstallHelp({ model }) {
   const [deferred, setDeferred] = useState(null);
   const [busy, setBusy] = useState(false);
   const [installed, setInstalled] = useState(
-    () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    () =>
+      matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true,
   );
   const dialog = useRef(null);
   useEffect(() => {

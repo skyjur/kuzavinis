@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {createAlphabetIndex, alphabetKey} from '../src/features/indexes/alphabet.mjs';
+import {createAlphabetIndex, alphabetKey} from '../src/features/indexes/alphabet.ts';
 
 const manifest=JSON.parse(readFileSync(new URL('../src/asset-manifest.json',import.meta.url)));
 const {keys}=JSON.parse(gunzipSync(readFileSync(new URL('../src/'+manifest.index.path,import.meta.url))));

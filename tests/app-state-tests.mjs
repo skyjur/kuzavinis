@@ -4,15 +4,15 @@ import {
   createNavigationState,
   initialNavigation,
   createBrowserNavigation,
-} from '../src/features/navigation/browser-navigation.mjs';
-import { createAlphabetIndex } from '../src/features/indexes/alphabet.mjs';
-import { createDictionarySession } from '../src/features/dictionary/dictionary.mjs';
-import { createScopedSearch, searchScope } from '../src/features/search/scoped-search.mjs';
-import { createRecentEntries } from '../src/features/navigation/recent-entries.mjs';
-import { createWordLists } from '../src/features/word-lists/word-lists.mjs';
-import { fitSidebarWidth } from '../src/app/useResponsiveLayout.mjs';
+} from '../src/features/navigation/browser-navigation.ts';
+import { createAlphabetIndex } from '../src/features/indexes/alphabet.ts';
+import { createDictionarySession } from '../src/features/dictionary/dictionary.ts';
+import { createScopedSearch, searchScope } from '../src/features/search/scoped-search.ts';
+import { createRecentEntries } from '../src/features/navigation/recent-entries.ts';
+import { createWordLists } from '../src/features/word-lists/word-lists.ts';
+import { fitSidebarWidth } from '../src/app/useResponsiveLayout.ts';
 
-import { closeOutside } from '../src/shared/dialog.mjs';
+import { closeOutside } from '../src/shared/dialog.ts';
 
 const keys = ['amo', 'puella', 'sum'];
 const idMap = new Map(keys.map((key, id) => [key, id]));

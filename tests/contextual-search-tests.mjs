@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSearch } from '../src/features/search/search.mjs';
+import { createSearch } from '../src/features/search/search.ts';
 test('scope retains morphological matches and filters before limit', () => {
   const e = createSearch({
     keys: ['fui', 'sum', 'summus'],

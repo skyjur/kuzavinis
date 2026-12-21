@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use React and Vite with plain JavaScript and JSX for Kuzavinis's client-side UI. Keep the existing function-first JavaScript core, CSS visual identity, native APIs and static GitHub Pages/PWA model. This is a presentation migration, not a feature or visual redesign.
+The original migration adopted React and Vite with JavaScript and JSX for Kuzavinis's client-side UI; application modules have since moved to TypeScript. Keep the existing function-first core, CSS visual identity, native APIs and static GitHub Pages/PWA model. This is a presentation migration, not a feature or visual redesign.
 
 React's established component ecosystem and conventions are attractive for AI-assisted development. This is a qualitative architectural choice, not a measured claim that AI produces better code with React than other frameworks.
 
@@ -12,22 +12,22 @@ No Next.js, Redux, class components, UI framework or Tailwind dependency is requ
 
 The homepage pilot was followed by the full presentation migration. All running app views are now JSX components, including the search dock, history and legal dialogs, result paths, dictionary articles, indexes, saved-word and print views, and installation help. The initial HTML is rendered at build time from the same component tree. The original HTML-to-DOM article renderer has been replaced by a React allowlist renderer that preserves safe reference and abbreviation handling without injecting source HTML.
 
-The monolithic controller was then decomposed into ES modules; Vite now bundles the entire application import graph rather than concatenating classic scripts. `App.jsx` owns the React view model and `useResponsiveLayout.mjs` owns viewport and resizer state with lifecycle-managed event listeners. `mountApp.jsx` remains a small synchronous bridge for existing scroll and focus behavior. The coordinator (`src/app/controller.mjs`) owns query drafts, navigation transitions, and view orchestration; the independent services have explicit inputs and small interfaces. Browser storage and navigation remain ordinary testable JavaScript instead of React hooks because they also represent domain state and browser integration, not component-local concerns. Theme selection continues to use the existing CSS media query.
+The monolithic controller was then decomposed into ES modules; Vite now bundles the entire application import graph rather than concatenating classic scripts. `App.tsx` owns the React view model and `useResponsiveLayout.ts` owns viewport and resizer state with lifecycle-managed event listeners. `mountApp.tsx` remains a small synchronous bridge for existing scroll and focus behavior. The coordinator (`src/app/controller.ts`) owns query drafts, navigation transitions, and view orchestration; the independent services have explicit inputs and small interfaces. Browser storage and navigation remain ordinary testable JavaScript instead of React hooks because they also represent domain state and browser integration, not component-local concerns. Theme selection continues to use the existing CSS media query.
 
-The source is now organized by feature, with associated UI, logic and state colocated. The app shell imports the search dock and history/navigation views; dictionary article list components are shared by indexes and saved words, and generic dialog behavior lives in `shared/dialog.mjs`.
+The source is now organized by feature, with associated UI, logic and state colocated. The app shell imports the search dock and history/navigation views; dictionary article list components are shared by indexes and saved words, and generic dialog behavior lives in `shared/dialog.ts`.
 
 ## Current structure
 
 ```text
 src/
   app/
-    App.jsx
-    AppShell.jsx
-    controller.mjs
-    loader.js
-    mountApp.jsx
-    renderBoot.jsx
-    useResponsiveLayout.mjs
+    App.tsx
+    AppShell.tsx
+    controller.ts
+    loader.ts
+    mountApp.tsx
+    renderBoot.tsx
+    useResponsiveLayout.ts
     vite.boot.config.mjs
   features/
     search/
@@ -38,7 +38,7 @@ src/
     installation/
     home/
   shared/
-    dialog.mjs
+    dialog.ts
   styles/
     index.css
     tokens.css
@@ -66,7 +66,7 @@ The CSS design system is now split into tokens, base, shared controls/dialogs, l
 4. **Shared controls and state.** Establish reusable accessible buttons, inputs, dialogs, result rows and other controls using the existing CSS tokens and visual identity. Extract state and browser integration contracts only where necessary. Replace imperative rendering in reviewable functional slices.
 5. **Search and articles.** Migrate search controls, result previews and article rendering. Preserve ordering, highlighting, contextual references, exact morphology and search scope, keyboard interactions, loading indicators and safe original HTML handling.
 6. **Indexes, word lists and navigation.** Migrate remaining views with the same persisted state, PWA install behavior, history, scroll restoration, deep links, original index counts and article readings.
-7. **Finish.** Remove obsolete imperative UI and transitional bridges. Enforce the agreed React and JavaScript conventions with ESLint and static checking. Confirm all behavior and deployment tests, and measure transferred JS/CSS size and startup performance against the baseline. Explain any measurable regressions before release.
+7. **Finish.** Remove obsolete imperative UI and transitional bridges. Enforce the agreed React and TypeScript conventions with incremental static checking. ESLint is optional. Confirm all behavior and deployment tests, and measure transferred JS/CSS size and startup performance against the baseline. Explain any measurable regressions before release.
 
 Each implementation phase should be split into cohesive PRs where useful. Keep main functional during migration. Do not retain both React and vanilla implementations of the same view except as a bounded transition; remove the obsolete implementation once the replacement is verified.
 

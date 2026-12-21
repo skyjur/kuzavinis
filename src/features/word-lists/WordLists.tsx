@@ -1,9 +1,11 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
+import { Button } from '../../shared/Button.tsx';
 import { createPortal } from 'react-dom';
-import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
-import { SafeArticle } from '../dictionary/Article.jsx';
-import { closeOutside } from '../../shared/dialog.mjs';
+import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.tsx';
+import type { EntryProps } from '../dictionary/Article.tsx';
+import type { WordList } from './word-lists.ts';
+import { SafeArticle } from '../dictionary/Article.tsx';
+import { closeOutside } from '../../shared/dialog.ts';
 
 export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
   return (
@@ -47,6 +49,15 @@ export function SavedList({
   onRetry,
   onClose,
   ...entryProps
+}: EntryProps & {
+  list: WordList | null;
+  ids: number[];
+  onHome: () => void;
+  onPrint: () => void;
+  onRename: () => void;
+  onDelete: () => void;
+  dictionaryState: string;
+  onRetry: () => void;
 }) {
   return (
     <>

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
-import { Bookmark, SafeArticle } from './Article.jsx';
+import { Button } from '../../shared/Button.tsx';
+import { Bookmark, SafeArticle, type EntryProps } from './Article.tsx';
 
 export function WaitingForArticles({ dictionaryState, onRetry }) {
   return dictionaryState === 'error' ? (
@@ -20,7 +20,7 @@ export function ArticleListEntry({
   onClose,
   onEntry,
   onAbbr,
-}) {
+}: EntryProps & { id: number }) {
   return (
     <article
       className="index-entry article-body saved-entry"

@@ -1,13 +1,14 @@
 import React from 'react';
-import { Welcome } from '../features/home/Welcome.jsx';
-import { About } from '../features/home/About.jsx';
-import { WordListDialog, PrintList } from '../features/word-lists/WordLists.jsx';
-import { InstallHelp } from '../features/installation/InstallHelp.jsx';
-import { useResponsiveLayout } from './useResponsiveLayout.mjs';
-import { SearchDock } from '../features/search/SearchDock.jsx';
-import { History } from '../features/navigation/History.jsx';
+import type { AppModel } from './App.tsx';
+import { Welcome } from '../features/home/Welcome.tsx';
+import { About } from '../features/home/About.tsx';
+import { WordListDialog, PrintList } from '../features/word-lists/WordLists.tsx';
+import { InstallHelp } from '../features/installation/InstallHelp.tsx';
+import { useResponsiveLayout } from './useResponsiveLayout.ts';
+import { SearchDock } from '../features/search/SearchDock.tsx';
+import { History } from '../features/navigation/History.tsx';
 
-export function AppShell({ model }) {
+export function AppShell({ model }: { model: AppModel }) {
   const {
     boot,
     stage,

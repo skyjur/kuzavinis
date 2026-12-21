@@ -1,9 +1,9 @@
-import { createSearch } from '../search/search.mjs';
-import { createAlphabetIndex } from '../indexes/alphabet.mjs';
-import { createSourceGrammarIndex } from '../indexes/source-grammar.mjs';
+import { createSearch, type DictionaryData } from '../search/search.ts';
+import { createAlphabetIndex } from '../indexes/alphabet.ts';
+import { createSourceGrammarIndex } from '../indexes/source-grammar.ts';
 
 /** Progressive dictionary session: the index is available before articles are downloaded. */
-export function createDictionarySession(data, resources, onChange) {
+export function createDictionarySession(data: DictionaryData, resources, onChange) {
   const keys = data.keys;
   const engine = createSearch(data);
   const idMap = new Map(keys.map((key, id) => [key, id]));

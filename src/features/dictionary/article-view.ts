@@ -1,4 +1,4 @@
-import { formatLatinReference } from './grammar.mjs';
+import { formatLatinReference } from './grammar.ts';
 
 /** The article pane may remain visible while a new query is drafted on desktop. */
 export function createArticleView({

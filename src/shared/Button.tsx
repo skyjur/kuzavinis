@@ -17,7 +17,7 @@ export function Button({
   type = 'button',
   children,
   ...props
-}) {
+}: React.ComponentPropsWithoutRef<'button'> & { variant?: keyof typeof VARIANT_CLASS }) {
   const classes = [VARIANT_CLASS[variant], className].filter(Boolean).join(' ');
   return (
     <button {...props} type={type} className={classes}>

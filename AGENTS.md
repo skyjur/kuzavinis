@@ -4,7 +4,7 @@ These rules apply to contributors and AI coding agents throughout this repositor
 
 ## Architecture
 
-- Use React with Vite as the presentation stack, with modern JavaScript, JSX and native browser APIs. React and React DOM are approved runtime dependencies for the UI; keep the dictionary core dependency-free. The application presentation is React; the classic standalone PWA compatibility helper remains separately supported. Do not introduce additional frameworks or runtime libraries without a concrete reason and maintainer agreement.
+- Use React with Vite as the presentation stack, with TypeScript, JSX and native browser APIs. React and React DOM are approved runtime dependencies for the UI; keep the dictionary core dependency-free. The application presentation is React; the classic standalone PWA compatibility helper remains separately supported. Do not introduce additional frameworks or runtime libraries without a concrete reason and maintainer agreement.
 - Use ES modules for new application logic, with named exports and explicit imports. Follow the existing build and module conventions; keep classic scripts where required by their documented integration contract.
 - Organize modules by responsibility and domain, not by arbitrary file size. Colocate feature components and logic under `src/features/<feature>/`, application composition under `src/app/`, and genuinely domain-independent helpers under `src/shared/`. Features must not import app composition, and shared utilities must not import features. Use direct imports of focused modules; avoid circular imports, unnecessary barrel files and empty placeholder folders. Keep layout-wide styles under `src/styles/`. See the [source organization guide](src/README.md#source-organization).
 - Prefer a functional core and an imperative shell: keep search, normalization, ranking, grammar and data transformations independent of DOM, network, storage and browser events.
@@ -15,7 +15,7 @@ These rules apply to contributors and AI coding agents throughout this repositor
 ## React UI and design system
 
 - Write new UI as declarative JSX in functional components. Use PascalCase component names and explicit props. Do not construct application UI with `document.createElement`, `innerHTML`, HTML string concatenation or manual DOM mutation. The independently reusable classic PWA compatibility adapter may use native DOM APIs, but is not part of the application bundle.
-- Keep dictionary search, grammar, reference resolution and data validation as ordinary JavaScript modules; never import React from the core. UI components consume the core through small, explicit interfaces.
+- Keep dictionary search, grammar, reference resolution and data validation as ordinary TypeScript modules; never import React from the core. UI components consume the core through small, explicit interfaces.
 - Keep state close to its owner. Derive search results and other computed UI values from state rather than keeping redundant copies synchronized. Use effects only for external synchronization, subscriptions, storage or browser APIs; clean up subscriptions and timers.
 - Prefer local state and explicit props. Do not add a global state library, class components, Next.js or a router dependency without an approved need. Use stable domain IDs as keys for dynamic lists.
 - Use named component functions, meaningful event handlers and small, focused components. Do not introduce hooks or memoization merely for uniformity; extract them when they have clear reusable responsibilities or measured value.
@@ -26,7 +26,7 @@ These rules apply to contributors and AI coding agents throughout this repositor
 
 The [React migration plan](src/REACT_MIGRATION.md) documents the phased adoption and required regression checks.
 
-## JavaScript style
+## JavaScript and TypeScript style
 
 This is the project's own pragmatic, Airbnb-inspired style, not a requirement to install or conform to the full Airbnb ESLint configuration.
 
@@ -71,7 +71,7 @@ These examples illustrate style, not a replacement for the existing search algor
 - Use the repository's existing Prettier configuration as the formatting authority: two-space indentation, single quotes, semicolons, trailing commas where supported, and a 100-character target line width.
 - Use `npm ci` and `npm run format:check` to validate the currently configured files. Expand formatter coverage in dedicated, reviewable changes rather than reformatting unrelated code.
 - Document non-obvious public data shapes, function contracts and return values with JSDoc. Prefer meaningful typedefs over duplicated structural annotations. Use comments to explain why, invariants and domain-specific constraints rather than narrating obvious code.
-- Gradually adopt static JavaScript type checking (`checkJs`) and ESLint in separate changes. Until configured, they are goals rather than existing required checks. Do not bypass checks with blanket suppressions.
+- New application code uses TypeScript (`.ts` and `.tsx`). The compiler starts with permissive checking (`strict: false`); run `npm run typecheck` and resolve errors without blanket suppressions or unnecessary explicit `any`. Prefer inferred local types and simple explicit domain contracts. Increase strictness in separate, reviewable steps. Keep the separately supported classic PWA helper, its shared guide, build configs, and test harnesses in JavaScript where appropriate. ESLint remains optional.
 - Treat approximate complexity and size thresholds as review signals, not hard limits: consider simplifying functions over 40 lines, modules over 400 lines, deeply nested code or functions with many branches. Never introduce artificial fragmentation solely to satisfy a numerical target.
 
 ## Project constraints
@@ -87,7 +87,7 @@ These examples illustrate style, not a replacement for the existing search algor
 2. Keep pull requests small, cohesive and reviewable. Separate formatting, behavior changes, architecture refactors and tooling changes. Do not rewrite unrelated modules.
 3. Before replacing existing logic, identify its behavior and add or verify regression tests. Preserve public contracts unless a deliberate change is approved.
 4. Test pure logic with focused unit tests and use the existing integration/harness tests for loading, navigation and offline behavior. For UI changes, verify the affected interaction in a real browser when available.
-5. Run relevant existing tests and formatting checks; rebuild deployable outputs for runtime changes. Report the exact checks run, failures, and anything not verified. Documentation-only changes do not require a runtime rebuild.
+5. Run relevant existing tests, type checking and formatting checks; rebuild deployable outputs for runtime changes. Report the exact checks run, failures, and anything not verified. Documentation-only changes do not require a runtime rebuild.
 6. Explain significant design decisions and trade-offs in the PR. Prefer deleting obsolete code over leaving competing implementations behind after a migration.
 7. Do not merge a PR, publish a release or change production behavior without the maintainer's approval.
 

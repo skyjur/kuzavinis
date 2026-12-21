@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Navigation} from '../src/features/navigation/navigation.mjs';
+import {Navigation} from '../src/features/navigation/navigation.ts';
 const state=(query='',entryId=null,sense=0,panel='results')=>({query,entryId,sense,panel,listScroll:0,articleScroll:0});
 test('initial empty history',()=>{let n=new Navigation(state());assert.equal(n.canBack,false);assert.equal(n.canForward,false);assert.equal(n.back(),null);});
 test('query, article, link then back and forward',()=>{let n=new Navigation(state());n.push(state('fui'));n.push(state('fui',12,0,'article'));n.push(state('fui',99,0,'article'));assert.equal(n.back().entryId,12);assert.equal(n.back().query,'fui');assert.equal(n.current.entryId,null);assert.equal(n.forward().entryId,12);assert.equal(n.forward().entryId,99);assert.equal(n.forward(),null);});
