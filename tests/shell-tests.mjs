@@ -196,3 +196,105 @@ test('preview publisher remains compatible with old inline application shells', 
     );
   });
 });
+
+test('production patch versions follow app-changing main snapshots, not PR commits or data updates', () => {
+  withScratchDirectory((directory) => {
+    const repository = join(directory, 'repo');
+    const deployment = join(directory, 'site');
+    const git = (...args) => execFileSync('git', args, { cwd: repository, stdio: 'pipe' });
+    // Use a tiny real history so first-parent merge semantics are tested.
+    execFileSync('git', ['init', '--initial-branch=main', repository]);
+    git('config', 'user.name', 'Release Test');
+    git('config', 'user.email', 'release@example.test');
+
+    const baseVersion = read('VERSION').trim();
+    const [major, minor, patch] = baseVersion.split('.').map(Number);
+    const nextVersion = `${major}.${minor}.${patch + 1}`;
+    const followingVersion = `${major}.${minor}.${patch + 2}`;
+    writeFileSync(join(repository, 'VERSION'), baseVersion + '\n');
+    cpSync(join(root, 'docs'), join(repository, 'docs'), { recursive: true });
+    const metadataPath = join(repository, 'docs/build-info.json');
+    const canonicalMetadata = read('docs/build-info.json');
+
+    function commit(message) {
+      git('add', '-A');
+      git('commit', '-m', message);
+    }
+
+    function version() {
+      return execFileSync(
+        'python',
+        [
+          '-c',
+          'import sys; sys.path.insert(0, sys.argv[1]); from prepare_release import release_version; print(release_version(sys.argv[2]))',
+          join(root, 'src'),
+          repository,
+        ],
+        { encoding: 'utf8' },
+      ).trim();
+    }
+
+    writeFileSync(metadataPath, JSON.stringify({ ...buildInfo, buildId: '0000000000000000' }));
+    commit('Manual version baseline');
+    assert.equal(version(), baseVersion);
+
+    git('switch', '-c', 'app-feature');
+    writeFileSync(metadataPath, JSON.stringify({ ...buildInfo, buildId: '1111111111111111' }));
+    commit('First app change in PR');
+    writeFileSync(metadataPath, canonicalMetadata);
+    commit('Second app change in PR');
+    git('switch', 'main');
+    git('merge', '--no-ff', 'app-feature', '-m', 'Merge app feature');
+    assert.equal(version(), nextVersion);
+
+    // Data-only and documentation-only merges must not consume app versions.
+    writeFileSync(join(repository, 'docs/dictionary-manifest.json'), '{"changed":true}');
+    commit('Dictionary-only update');
+    writeFileSync(join(repository, 'README.md'), 'Documentation-only update');
+    commit('Docs update');
+    assert.equal(version(), nextVersion);
+    assert.equal(version(), nextVersion); // Re-running publication is idempotent.
+
+    cpSync(join(root, 'docs'), deployment, { recursive: true });
+    const dictionaryBefore = readFileSync(join(deployment, 'dictionary-manifest.json'), 'utf8');
+    execFileSync('python', [
+      join(root, 'src/prepare_release.py'),
+      deployment,
+      '--repository',
+      repository,
+    ]);
+
+    const info = JSON.parse(readFileSync(join(deployment, 'build-info.json'), 'utf8'));
+    const script = readFileSync(join(deployment, 'app.js'), 'utf8');
+    const html = readFileSync(join(deployment, 'index.html'), 'utf8');
+    const sw = readFileSync(join(deployment, 'sw.js'), 'utf8');
+    assert.equal(info.version, nextVersion);
+    assert.equal(info.displayVersion, `v${nextVersion}`);
+    assert.equal(info.buildId, buildInfo.buildId);
+    assert.ok(script.includes(`const APP_VERSION = "v${nextVersion}";`));
+    assert.ok(html.includes(`<span class="welcome-version">v${nextVersion}</span>`));
+    assert.ok(html.includes(`app.js?v=${resourceHash(script)}`));
+    assert.ok(sw.includes(`app.js?v=${resourceHash(script)}`));
+    assert.ok(sw.includes(`kuzavinis-shell-v${nextVersion}-${buildInfo.buildId}`));
+    assert.equal(
+      readFileSync(join(deployment, 'dictionary-manifest.json'), 'utf8'),
+      dictionaryBefore,
+    );
+
+    writeFileSync(metadataPath, JSON.stringify({ ...buildInfo, buildId: '0000000000000000' }));
+    commit('Revert app content');
+    assert.equal(version(), followingVersion);
+
+    writeFileSync(join(repository, 'VERSION'), '0.2.0\n');
+    writeFileSync(metadataPath, JSON.stringify({ ...buildInfo, version: '0.2.0' }));
+    commit('Manual minor release');
+    assert.equal(version(), '0.2.0');
+
+    writeFileSync(
+      metadataPath,
+      JSON.stringify({ ...buildInfo, version: '0.2.0', buildId: '2222222222222222' }),
+    );
+    commit('Another app update');
+    assert.equal(version(), '0.2.1');
+  });
+});
