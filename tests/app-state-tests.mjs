@@ -138,9 +138,9 @@ test('global search is cached by query and result limit only', () => {
   search.getSearch('amo', 140);
   search.getSearch('sum', 140);
   assert.deepEqual(calls, [
-    { query: 'amo', options: { limit: 60, compact: true } },
-    { query: 'amo', options: { limit: 140, compact: true } },
-    { query: 'sum', options: { limit: 140, compact: true } },
+    { query: 'amo', options: { limit: 60, compact: true, includeUnresolved: false } },
+    { query: 'amo', options: { limit: 140, compact: true, includeUnresolved: false } },
+    { query: 'sum', options: { limit: 140, compact: true, includeUnresolved: false } },
   ]);
 });
 

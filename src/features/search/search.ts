@@ -635,11 +635,13 @@ function summarize(
   query: string,
   matches: Candidate[],
   limit: number,
+  includeUnresolved: boolean,
 ): SearchResponse {
-  matches = sortSearchMatches(
-    matches.flatMap((match) => expandHomonyms(context, match)),
-    rawQuery,
-  );
+  const expanded = matches.flatMap((match) => expandHomonyms(context, match));
+  const visible = includeUnresolved
+    ? expanded
+    : expanded.filter((match) => !match.uncertainHomonym);
+  matches = sortSearchMatches(visible, rawQuery);
   const counts: SearchResponse['counts'] = {};
   for (const match of matches) counts[match.kind] = (counts[match.kind] || 0) + 1;
   const results = matches
@@ -661,14 +663,17 @@ function summarize(
   };
 }
 
+type SearchOptions = { limit?: number; compact?: boolean; includeUnresolved?: boolean };
+
 function searchDictionaryIndex(
   context: SearchContext,
   input: string,
-  { limit = 50, compact = false } = {},
+  { limit = 50, compact = false, includeUnresolved = true }: SearchOptions = {},
 ) {
   const rawQuery = cleanQuery(input);
   const query = norm(rawQuery);
-  if (!query || query.length > MAX_QUERY_LENGTH) return summarize(context, rawQuery, query, [], 0);
+  if (!query || query.length > MAX_QUERY_LENGTH)
+    return summarize(context, rawQuery, query, [], 0, includeUnresolved);
   const matches = new Map<number, Candidate>();
   const exactIds = collectMatches(context, matches, rawQuery, query);
   collectOriginalReferences(context, matches, exactIds);
@@ -676,7 +681,7 @@ function searchDictionaryIndex(
   if (query.length >= MIN_REFERENCE_PREFIX_LENGTH) collectPartialReferences(context, matches);
   let sorted = sortSearchMatches(matches.values(), rawQuery);
   if (compact) sorted = compactSearchMatches(context, matches, sorted);
-  return summarize(context, rawQuery, query, sorted, Math.max(0, limit));
+  return summarize(context, rawQuery, query, sorted, Math.max(0, limit), includeUnresolved);
 }
 
 export type SearchEngine = ReturnType<typeof createSearch>;
@@ -694,7 +699,7 @@ export function createSearch(data: DictionaryData) {
   const homonyms = (id: number) => data.homonyms?.[id] || [];
   const context = { data, aliasIds: new Set(data.aliases), homonyms };
   return {
-    search: (input: string, options?: { limit?: number; compact?: boolean }) =>
+    search: (input: string, options?: SearchOptions) =>
       searchDictionaryIndex(context, input, options),
     lookupRef: (target: string) => {
       const word = data.searchIndex.exact(norm(target));

@@ -7,7 +7,11 @@ export function createSearchSession(engine: SearchEngine) {
   let cached: { query: string; limit: number; result: SearchResponse } | null = null;
   function getSearch(query: string, limit: number) {
     if (cached?.query !== query || cached.limit !== limit) {
-      cached = { query, limit, result: engine.search(query, { limit, compact: true }) };
+      cached = {
+        query,
+        limit,
+        result: engine.search(query, { limit, compact: true, includeUnresolved: false }),
+      };
     }
     return cached.result;
   }

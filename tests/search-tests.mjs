@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createSearch, norm, cleanQuery } from '../src/features/search/search.ts';
+import { createSearchSession } from '../src/features/search/search-session.ts';
 import { openBinaryIndex, analysisFlags, sourceBits } from '../src/features/search/binary-index.ts';
 import { binaryFixture } from './helpers/binary-fixture.mjs';
 
@@ -347,6 +348,20 @@ test('librum ranks liber 2 first and keeps unresolved liber and libra evidence s
   assert.deepEqual(unresolvedLiber.features, ['N;ACC;SG']);
   assert.equal(unresolvedLibra.sourceMask, sourceBits.latincy);
   assert.deepEqual(unresolvedLibra.features, ['N;GEN;FEM;PL']);
+});
+
+test('website search hides unresolved matches before counting and limiting results', () => {
+  const session = createSearchSession(engine);
+  const match = session.getSearch('librum', 1);
+  assert.deepEqual(
+    match.results.map(({ key, objectId }) => [key, objectId]),
+    [['liber', '2']],
+  );
+  assert.equal(match.total, 1);
+  assert.deepEqual(match.counts, { morphology: 1 });
+  assert.equal(match.truncated, false);
+  assert.equal(session.getSearch('abdicarat', 60).total, 0);
+  assert.ok(engine.search('abdicarat').results.some((result) => result.uncertainHomonym));
 });
 
 test('binary object postings preserve exact source-specific morphology and unresolved evidence', () => {

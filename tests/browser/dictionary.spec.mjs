@@ -630,7 +630,7 @@ test('homonym search opens the specific original heading and preserves its selec
 }) => {
   await openReady(page);
   await search(page, 'liber');
-  const results = page.locator('#results .result[data-homonym-id]');
+  const results = page.locator('#results .result[data-kind="exact"][data-homonym-id]');
   const book = results.and(page.locator('[data-homonym-id="2"]'));
   const free = results.and(page.locator('[data-homonym-id="1"]'));
   await expect(book.locator('.word')).toHaveText('liber2');
@@ -653,17 +653,24 @@ test('homonym search opens the specific original heading and preserves its selec
   await expectArticle(page, 'liber', 'knyga');
 });
 
-test('confirmed object morphology appears separately from unresolved source evidence', async ({
-  page,
-}) => {
+test('website search shows confirmed homonyms and hides unresolved matches', async ({ page }) => {
   await openReady(page);
   await search(page, 'librum');
-  const unresolved = page
-    .locator('#results .result:not([data-homonym-id])')
-    .filter({ has: page.getByText('liber', { exact: true }) });
-  const book = page.locator('#results .result[data-homonym-id="2"]');
+  const results = page.locator('#results .result');
+  const book = results.and(page.locator('[data-homonym-id="2"]'));
   await expect(book).toContainText('librum');
   await expect(book).toContainText('knyga');
-  await expect(unresolved).toContainText('Homonimas nenustatytas');
-  await expect(unresolved).not.toHaveAttribute('data-homonym-id', /.+/);
+  await expect(results).toHaveCount(1);
+  await expect(page.locator('#resultCount')).toHaveText('1 atitikmuo');
+  await expect(page.getByText('Homonimas nenustatytas')).toHaveCount(0);
+
+  await search(page, 'abdicarat');
+  await expect(page.locator('#resultCount')).toHaveText('0 atitikmenų');
+  await expect(results).toHaveCount(0);
+
+  await search(page, 'abdicare');
+  const abdico = results.and(page.locator('[data-entry-id="32"]'));
+  await expect(abdico).toHaveCount(2);
+  await expect(abdico.and(page.locator('[data-homonym-id="1"]'))).toBeVisible();
+  await expect(abdico.and(page.locator('[data-homonym-id="2"]'))).toBeVisible();
 });
