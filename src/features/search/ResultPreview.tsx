@@ -1,7 +1,15 @@
 import React from 'react';
+import type {
+  DictionaryData,
+  GrammarLabel as GrammarRecord,
+  PreviewNode,
+  PreviewBranch,
+  SearchMatch,
+  SearchResponse,
+} from './search.ts';
 import { Button } from '../../shared/Button.tsx';
 
-const POS_COLOR = {
+const POS_COLOR: Partial<Record<string, string>> = {
   V: 'verb',
   'V.PTCP': 'verb',
   'V.MSDR': 'verb',
@@ -11,7 +19,7 @@ const POS_COLOR = {
   ADV: 'adverb',
   PRON: 'pronoun',
 };
-const STATUS = {
+const STATUS: Partial<Record<string, string>> = {
   missing_target: 'Nuorodos žodžio žodyne nėra',
   ambiguous_target: 'Neaiški nuoroda',
   no_definition: 'Trumpas vertimas nerastas',
@@ -20,14 +28,20 @@ const STATUS = {
   depth_limit: 'Nuorodų grandinė per ilga',
 };
 
-function GrammarLabel({ text, pos, title }: { text: string; pos: string; title?: string }) {
+function GrammarLabel({ text, pos, title }: { text: string; pos?: string; title?: string }) {
   return (
-    <span className={'grammar-tag pos-' + (POS_COLOR[pos] || 'other')} title={title}>
+    <span className={'grammar-tag pos-' + ((pos && POS_COLOR[pos]) || 'other')} title={title}>
       {text}
     </span>
   );
 }
-function GrammarLabels({ labels, formatPreview }) {
+function GrammarLabels({
+  labels,
+  formatPreview,
+}: {
+  labels: GrammarRecord[];
+  formatPreview: PreviewFormats['formatPreview'];
+}) {
   return (labels || []).map((label, index) => (
     <GrammarLabel key={index} text={formatPreview(label)} pos={label.pos} />
   ));
@@ -37,7 +51,7 @@ function ReferenceGrammar({
   node,
   formatReference,
 }: {
-  tags: string[];
+  tags?: string[];
   node?: { grammar?: { pos: string }[] };
   formatReference: (tags: string[]) => string;
 }) {
@@ -61,7 +75,13 @@ function ReferenceGrammar({
       : node?.grammar?.[0]?.pos;
   return <GrammarLabel text={formatReference(tags)} pos={pos} />;
 }
-function FeatureLabel({ features, formatFeature }) {
+function FeatureLabel({
+  features,
+  formatFeature,
+}: {
+  features: string[];
+  formatFeature: PreviewFormats['formatFeature'];
+}) {
   if (!features?.length) return null;
   const first = features[0];
   return (
@@ -72,7 +92,7 @@ function FeatureLabel({ features, formatFeature }) {
     />
   );
 }
-function PreviewLine({ meaning, label = '' }) {
+function PreviewLine({ meaning, label = '' }: { meaning: string; label?: string }) {
   if (!meaning) return null;
   const text = label ? label + ': ' + meaning : meaning;
   return (
@@ -82,7 +102,38 @@ function PreviewLine({ meaning, label = '' }) {
   );
 }
 
-function ResultPath({ nodes, steps, prefix, formats }) {
+interface PreviewFormats {
+  formatFeature: (feature: string) => string;
+  formatReference: (tags: string[]) => string;
+  formatPreview: (label: GrammarRecord) => string;
+}
+interface PathPrefix {
+  word: string;
+  features?: string[];
+  tags?: string[];
+  via?: string;
+  viaTags?: string[];
+  grammar?: GrammarRecord[];
+}
+interface SearchContext {
+  data: DictionaryData;
+  keys: string[];
+  draft: string;
+  result: SearchResponse;
+  norm: (value: string) => string;
+  formats: PreviewFormats;
+}
+function ResultPath({
+  nodes,
+  steps,
+  prefix,
+  formats,
+}: {
+  nodes: Pick<PreviewNode, 'label' | 'grammar'>[];
+  steps: PreviewBranch['steps'];
+  prefix?: PathPrefix | null;
+  formats: PreviewFormats;
+}) {
   const { formatFeature, formatReference, formatPreview } = formats;
   return (
     <div className="result-path">
@@ -119,9 +170,14 @@ function ResultPath({ nodes, steps, prefix, formats }) {
   );
 }
 
-function displayPrefix(r, { keys, draft, result, norm }) {
+function displayPrefix(
+  r: SearchMatch,
+  { keys, draft, result, norm }: SearchContext,
+): PathPrefix | null {
   if (r.kind === 'morphology') {
-    const ch = r.reasons.find((x) => x.type === 'chain' && norm(keys[x.via]) !== norm(draft));
+    const ch = r.reasons
+      .filter((x) => x.type === 'chain')
+      .find((x) => norm(keys[x.via]) !== norm(draft));
     if (ch && !r.features.length) {
       const other = result.results.find((x) => x.id === ch.via);
       return { word: draft, features: other?.features || [], via: keys[ch.via], viaTags: ch.tags };
@@ -145,9 +201,9 @@ function displayPrefix(r, { keys, draft, result, norm }) {
   return null;
 }
 
-function scopedPreview(r, data) {
-  const reasons = r.reasons.filter((x) =>
-    ['reference', 'chain', 'partialReference'].includes(x.type),
+function scopedPreview(r: SearchMatch, data: DictionaryData) {
+  const reasons = r.reasons.filter(
+    (x) => x.type === 'reference' || x.type === 'chain' || x.type === 'partialReference',
   );
   const nums = [...new Set<number>(reasons.map((x) => x.sense || 0))];
   const number =
@@ -158,7 +214,15 @@ function scopedPreview(r, data) {
   };
 }
 
-function Branch({ branch, prefix = undefined, formats }) {
+function Branch({
+  branch,
+  prefix,
+  formats,
+}: {
+  branch: PreviewBranch;
+  prefix?: PathPrefix | null;
+  formats: PreviewFormats;
+}) {
   return (
     <>
       <ResultPath nodes={branch.path} steps={branch.steps} prefix={prefix} formats={formats} />
@@ -173,7 +237,15 @@ function Branch({ branch, prefix = undefined, formats }) {
   );
 }
 
-function ResultPreview({ r, context, meta }) {
+function ResultPreview({
+  r,
+  context,
+  meta,
+}: {
+  r: SearchMatch;
+  context: SearchContext;
+  meta: string;
+}) {
   const { data, keys, formats } = context;
   const { row, number } = scopedPreview(r, data);
   const prefix = displayPrefix(r, context);
@@ -251,7 +323,19 @@ const GROUPS = {
   partialReference: 'Gramatinės nuorodos iš dalinių atitikmenų',
 };
 
-export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta }) {
+export function SearchResults({
+  context,
+  selectedId,
+  onEntry,
+  onMore,
+  resultMeta,
+}: {
+  context: SearchContext;
+  selectedId: number | null;
+  onEntry: (id: number) => void;
+  onMore: () => void;
+  resultMeta: (match: SearchMatch) => string;
+}) {
   const { result } = context;
   if (!result.total)
     return (

@@ -286,6 +286,12 @@ test('React installation dialog consumes a native prompt and responds to install
   page,
 }) => {
   await openReady(page);
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })),
+  );
+  await page.getByRole('button', { name: 'Įdiegti programėlę' }).click();
+  await expect(page.locator('.pwa-native')).not.toBeVisible();
+  await page.keyboard.press('Escape');
   const prevented = await page.evaluate(() => {
     window.testInstallPrompts = 0;
     const event = new Event('beforeinstallprompt', { cancelable: true });

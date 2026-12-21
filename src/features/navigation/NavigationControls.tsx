@@ -1,7 +1,26 @@
 import React from 'react';
 import { Button } from '../../shared/Button.tsx';
 
-function NavButton({ id, disabled, onClick }) {
+type NavAction = 'back' | 'forward' | 'historyBtn';
+export interface NavigationControlsProps {
+  small: boolean;
+  canBack?: boolean;
+  canForward?: boolean;
+  boot: boolean;
+  showArticle?: boolean;
+  onBack?: () => void;
+  onForward?: () => void;
+  onHistory?: () => void;
+}
+function NavButton({
+  id,
+  disabled,
+  onClick,
+}: {
+  id: NavAction;
+  disabled: boolean;
+  onClick?: () => void;
+}) {
   const title = { back: 'Atgal (Alt + ←)', forward: 'Pirmyn (Alt + →)', historyBtn: 'Istorija' }[
     id
   ];
@@ -46,9 +65,11 @@ export function NavigationControls({
   onBack,
   onForward,
   onHistory,
-}) {
+}: NavigationControlsProps) {
   const actions = { back: onBack, forward: onForward, historyBtn: onHistory };
-  const order = small ? ['historyBtn', 'forward', 'back'] : ['back', 'forward', 'historyBtn'];
+  const order: NavAction[] = small
+    ? ['historyBtn', 'forward', 'back']
+    : ['back', 'forward', 'historyBtn'];
   return (
     <nav id="navControls" className="dock-nav" aria-label="Naršymas">
       {order.map((id) => (

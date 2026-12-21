@@ -1,7 +1,10 @@
 import React from 'react';
 import type { LoadStage } from '../dictionary/dictionary.ts';
 import { Button } from '../../shared/Button.tsx';
-import { NavigationControls } from '../navigation/NavigationControls.tsx';
+import {
+  NavigationControls,
+  type NavigationControlsProps,
+} from '../navigation/NavigationControls.tsx';
 
 const STATUS = {
   index: 'Įkeliamas paieškos indeksas',
@@ -11,23 +14,15 @@ const STATUS = {
   'dictionary-error': 'Nepavyko atsisiųsti straipsnių. Bandyti dar kartą.',
 };
 
-export interface SearchDockProps {
+export interface SearchDockProps extends NavigationControlsProps {
   stage: LoadStage;
   retry?: () => void;
   query?: string;
   scope?: string;
-  boot: boolean;
-  small: boolean;
-  showArticle?: boolean;
-  canBack?: boolean;
-  canForward?: boolean;
   onInput?: (query: string) => void;
   onFocus?: () => void;
   onSubmit?: React.FormEventHandler<HTMLFormElement>;
   onClear?: () => void;
-  onBack?: () => void;
-  onForward?: () => void;
-  onHistory?: () => void;
   onClearScope?: () => void;
 }
 

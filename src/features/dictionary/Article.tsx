@@ -1,6 +1,8 @@
 import React from 'react';
 import { Button } from '../../shared/Button.tsx';
 import type { WordList } from '../word-lists/word-lists.ts';
+import type { NavigationState } from '../navigation/navigation.ts';
+import type { DictionaryState } from './dictionary.ts';
 import type { SearchEngine } from '../search/search.ts';
 
 export interface EntryProps {
@@ -40,9 +42,9 @@ export function SafeArticle({
   senses?: Set<number>;
 }) {
   const doc = new DOMParser().parseFromString(engine.articles[id], 'text/html');
-  function convert(node, key) {
+  function convert(node: Node, key: number): React.ReactNode {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
-    if (node.nodeType !== Node.ELEMENT_NODE) return null;
+    if (!(node instanceof Element)) return null;
     const tag = node.tagName.toLowerCase();
     if (BLOCKED_TAGS.has(tag)) return null;
     const children = Array.from(node.childNodes, convert);
@@ -58,7 +60,7 @@ export function SafeArticle({
         }
         const targetId = engine.lookupRef(target);
         if (targetId !== null) {
-          const sense = /^\s*(\d+)\.\s/.exec(node.textContent)?.[1];
+          const sense = /^\s*(\d+)\.\s/.exec(node.textContent ?? '')?.[1];
           return (
             <a
               key={key}
@@ -117,11 +119,11 @@ export function SafeArticle({
     if (tag === 'br') return <br key={key} />;
     if (tag === 'acronym')
       return (
-        <abbr key={key} title={node.title || undefined}>
+        <abbr key={key} title={node.getAttribute('title') || undefined}>
           {children}
         </abbr>
       );
-    const match = tag === 'b' && /^\s*(\d+)\.\s*\p{L}/u.exec(node.textContent);
+    const match = tag === 'b' && /^\s*(\d+)\.\s*\p{L}/u.exec(node.textContent ?? '');
     return React.createElement(
       tag,
       { key, className: match && senses.has(Number(match[1])) ? 'referenced-sense' : undefined },
@@ -163,17 +165,18 @@ export function Bookmark({
   );
 }
 
-function collectInlineReferences(id, engine, articles) {
+function collectInlineReferences(id: number, engine: SearchEngine, articles: string[]) {
   const visited = new Set([id]);
-  const references = [];
-  function expand(source) {
+  const references: { target: number; senses: Set<number> }[] = [];
+  function expand(source: number) {
     if (!engine.isAlias(source)) return;
-    const targets = new Map();
+    const targets = new Map<number, Set<number>>();
     for (const link of engine.links(source)) {
       const target = link[0];
       if (visited.has(target) || typeof articles[target] !== 'string') continue;
-      if (!targets.has(target)) targets.set(target, new Set());
-      if (link[4]) targets.get(target).add(link[4]);
+      const senses = targets.get(target) ?? new Set<number>();
+      if (link[4]) senses.add(link[4]);
+      targets.set(target, senses);
     }
     for (const [target, senses] of targets) {
       if (visited.has(target)) continue;
@@ -199,6 +202,15 @@ export function DictionaryArticle({
   onAbbr,
   onRetry,
   formatReference,
+}: EntryProps & {
+  state: NavigationState & { entryId: number };
+  articles: string[];
+  dictionaryState: DictionaryState;
+  onHome: () => void;
+  onResults: () => void;
+  onEntry: NonNullable<EntryProps['onEntry']>;
+  onRetry: () => void;
+  formatReference: (tags: string[]) => string;
 }) {
   const id = state.entryId;
   const word = keys[id];

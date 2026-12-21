@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '../../shared/Button.tsx';
 import { closeOutside } from '../../shared/dialog.ts';
 
-export function About({ license }) {
+export function About({ license }: { license: string }) {
   return (
     <dialog id="aboutDialog" aria-labelledby="aboutTitle" onClick={closeOutside}>
       <div className="dialog-head">
@@ -11,7 +11,7 @@ export function About({ license }) {
           variant="icon"
           id="aboutClose"
           aria-label="Uždaryti"
-          onClick={(event) => event.currentTarget.closest('dialog').close()}
+          onClick={(event) => event.currentTarget.closest('dialog')?.close()}
         >
           ×
         </Button>

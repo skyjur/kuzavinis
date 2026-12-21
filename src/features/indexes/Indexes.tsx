@@ -1,11 +1,35 @@
 import React from 'react';
 import { Button } from '../../shared/Button.tsx';
 import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.tsx';
+import type { DictionaryState } from '../dictionary/dictionary.ts';
+import type { GrammarNode } from './source-grammar.ts';
+import type { createAlphabetIndex } from './alphabet.ts';
 import type { EntryProps } from '../dictionary/Article.tsx';
 
-export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onGrammar, parent }) {
-  const crumbs = [{ label: 'Pradžia', action: onHome }];
-  const openLevel = (part) => (tag === null ? onAlphabet(part) : onGrammar(tag, part));
+type AlphabetPage = ReturnType<ReturnType<typeof createAlphabetIndex>['browse']>;
+export function IndexToolbar({
+  prefix,
+  tag,
+  info,
+  trail,
+  onHome,
+  onAlphabet,
+  onGrammar,
+  parent,
+}: {
+  prefix: string;
+  tag: string | null;
+  info: AlphabetPage | null;
+  trail: GrammarNode[];
+  onHome: () => void;
+  onAlphabet: (prefix: string) => void;
+  onGrammar: (tag?: string, prefix?: string) => void;
+  parent: string;
+}) {
+  const crumbs: { label: string; action: (() => void) | null }[] = [
+    { label: 'Pradžia', action: onHome },
+  ];
+  const openLevel = (part: string) => (tag === null ? onAlphabet(part) : onGrammar(tag, part));
   if (tag !== null) {
     crumbs.push({
       label: 'Gramatinis indeksas',
@@ -62,9 +86,9 @@ export function IndexEntries({
   onRetry,
   ...entryProps
 }: EntryProps & {
-  info: ReturnType<ReturnType<typeof import('./alphabet.ts').createAlphabetIndex>['browse']>;
+  info: AlphabetPage;
   onLevel: (part: string) => void;
-  dictionaryState: string;
+  dictionaryState: DictionaryState;
   onRetry: () => void;
 }) {
   return (
@@ -95,7 +119,15 @@ export function IndexEntries({
     </>
   );
 }
-export function GrammarCategories({ tag, items, onGrammar }) {
+export function GrammarCategories({
+  tag,
+  items,
+  onGrammar,
+}: {
+  tag: string;
+  items: GrammarNode[];
+  onGrammar: (tag: string) => void;
+}) {
   return (
     <>
       {!tag && (
@@ -119,7 +151,7 @@ export function GrammarCategories({ tag, items, onGrammar }) {
               <span className="word">{item.label}</span>
               <span className="grammar-gloss">{item.gloss}</span>
             </div>
-            <span className="alphabet-count">{item.count.toLocaleString('lt-LT')}</span>
+            <span className="alphabet-count">{item.count?.toLocaleString('lt-LT')}</span>
           </div>
         </button>
       ))}

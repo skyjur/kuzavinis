@@ -4,13 +4,13 @@ export interface GrammarLabel {
   pos: string;
   label: string;
 }
-interface PreviewNode {
+export interface PreviewNode {
   key: string;
   number: number;
   label: string;
   grammar: GrammarLabel[];
 }
-interface PreviewBranch {
+export interface PreviewBranch {
   path: PreviewNode[];
   steps: { tags: string[]; evidence: string; display: string }[];
   intermediate: { meaning: string; label: string }[];

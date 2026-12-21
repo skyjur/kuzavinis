@@ -3,11 +3,24 @@ import { Button } from '../../shared/Button.tsx';
 import { createPortal } from 'react-dom';
 import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.tsx';
 import type { EntryProps } from '../dictionary/Article.tsx';
+import type { DictionaryState } from '../dictionary/dictionary.ts';
 import type { WordList } from './word-lists.ts';
 import { SafeArticle } from '../dictionary/Article.tsx';
 import { closeOutside } from '../../shared/dialog.ts';
 
-export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
+export function WordListDialog({
+  word,
+  lists,
+  onToggle,
+  onNew,
+  onClose,
+}: {
+  word: string;
+  lists: WordList[];
+  onToggle: (list: WordList, checked: boolean) => void;
+  onNew: () => void;
+  onClose: () => void;
+}) {
   return (
     <dialog className="word-list-dialog" onClose={onClose} onClick={closeOutside}>
       <div className="word-list-head">
@@ -15,7 +28,7 @@ export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
         <Button
           type="button"
           variant="compact"
-          onClick={(event) => event.currentTarget.closest('dialog').close()}
+          onClick={(event) => event.currentTarget.closest('dialog')?.close()}
         >
           ×
         </Button>
@@ -56,7 +69,7 @@ export function SavedList({
   onPrint: () => void;
   onRename: () => void;
   onDelete: () => void;
-  dictionaryState: string;
+  dictionaryState: DictionaryState;
   onRetry: () => void;
 }) {
   return (
@@ -116,7 +129,12 @@ export function SavedList({
     </>
   );
 }
-export function PrintList({ name, ids, engine, keys }) {
+export function PrintList({
+  name,
+  ids,
+  engine,
+  keys,
+}: Pick<EntryProps, 'engine' | 'keys'> & { name: string; ids: number[] }) {
   return createPortal(
     <div id="wordListPrint" className="word-list-print">
       <div className="word-list-columns">

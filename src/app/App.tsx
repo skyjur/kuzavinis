@@ -1,12 +1,13 @@
 import React, { useImperativeHandle, useState } from 'react';
 import { AppShell } from './AppShell.tsx';
+import type { WordListUpdates } from '../features/word-lists/word-list-view.ts';
 import type { RecentEntry } from '../features/navigation/recent-entries.ts';
 import type { SearchDockProps } from '../features/search/SearchDock.tsx';
 
 export interface AppHandle {
   update(patch: Partial<AppModel>): void;
 }
-export interface AppModel extends SearchDockProps {
+export interface AppModel extends SearchDockProps, WordListUpdates {
   version: string;
   license: string;
   home: boolean;
@@ -20,10 +21,6 @@ export interface AppModel extends SearchDockProps {
   onAbout?: () => void;
   onHistoryEntry?: (key: string) => void;
   onClearHistory?: () => void;
-  wordListDialog?: React.ComponentProps<
-    typeof import('../features/word-lists/WordLists.tsx').WordListDialog
-  >;
-  print?: React.ComponentProps<typeof import('../features/word-lists/WordLists.tsx').PrintList>;
   installModel?: React.ComponentProps<
     typeof import('../features/installation/InstallHelp.tsx').InstallHelp
   >['model'];

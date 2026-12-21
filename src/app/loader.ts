@@ -1,13 +1,15 @@
 import '../styles/index.css';
 import { mountApp } from './mountApp.tsx';
 import { startApp } from './controller.ts';
+import { requireElement } from './dom.ts';
+import type { FormEvent } from 'react';
 import type { LoadStage } from '../features/dictionary/dictionary.ts';
 import type { BootState } from '../features/navigation/browser-navigation.ts';
 import type { DictionaryData } from '../features/search/search.ts';
 
 // Versioned assets: the lightweight search index always completes first.
 const DATA_CACHE = 'kuzavinis-data-v1';
-const sha256 = async (bytes) =>
+const sha256 = async (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
@@ -23,15 +25,48 @@ interface AssetManifest {
   index: AssetInfo;
   dictionary: AssetInfo;
 }
-async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
+type IndexData = Omit<DictionaryData, 'articles'> & { schemaVersion: 2 };
+
+// The SHA-256 manifest verifies the canonical data bytes before this shape check.
+// Validate the schema version and required top-level fields without rescanning
+// every nested dictionary reference at startup.
+function isIndexData(value: unknown, entryCount: number): value is IndexData {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'schemaVersion' in value &&
+    value.schemaVersion === 2 &&
+    'keys' in value &&
+    Array.isArray(value.keys) &&
+    value.keys.length === entryCount &&
+    'previews' in value &&
+    Array.isArray(value.previews) &&
+    value.previews.length === entryCount &&
+    'forms' in value &&
+    typeof value.forms === 'object' &&
+    value.forms !== null &&
+    'features' in value &&
+    Array.isArray(value.features) &&
+    'refs' in value &&
+    typeof value.refs === 'object' &&
+    value.refs !== null &&
+    'aliases' in value &&
+    Array.isArray(value.aliases)
+  );
+}
+
+async function readAsset<T>(
+  asset: AssetInfo,
+  validate: (value: unknown) => value is T,
+): Promise<T> {
   const url = new URL(asset.path, location.href).href;
-  let cache = null;
+  let cache: Cache | null = null;
   try {
     if ('caches' in globalThis) cache = await caches.open(DATA_CACHE);
   } catch (error) {
     console.warn('Data cache not available:', error);
   }
-  async function decode(bytes) {
+  async function decode(bytes: ArrayBuffer) {
     // Some servers transparently decode Content-Encoding: gzip. Accept raw JSON
     // only if its independently known size and hash match too.
     let raw = bytes;
@@ -47,7 +82,7 @@ async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
     }
     if (raw.byteLength !== asset.rawBytes || (await sha256(raw)) !== asset.rawSha)
       throw new Error('Žodyno duomenys pažeisti.');
-    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+    const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
     if (!validate(value)) throw new Error('Nesutampa žodyno duomenų versijos.');
     return value;
   }
@@ -79,41 +114,43 @@ async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
   return value;
 }
 export function bootstrap({ version, assets }: { version: string; assets: AssetManifest }) {
-  const $ = (id) => document.getElementById(id);
-  const license = $('aboutDialog').querySelector('.license-text').textContent;
-  const ui = mountApp($('react-root'), {
+  const license = requireElement('aboutDialog', HTMLDialogElement).querySelector(
+    '.license-text',
+  )?.textContent;
+  if (license == null) throw new Error('Missing application license');
+  const ui = mountApp(requireElement('react-root', HTMLElement), {
     version,
     license,
   });
-  const input = $('query') as HTMLInputElement;
+  const input = requireElement('query', HTMLInputElement);
   const boot: BootState = { changed: false, query: '', submit: false };
   let booting = false;
   try {
     boot.query = new URLSearchParams(location.hash.slice(1)).get('q') || '';
   } catch {}
   function status(state: LoadStage, tryAgain?: () => void) {
-    ui.update({ stage: state, retry: tryAgain || null });
+    ui.update({ stage: state, retry: tryAgain });
   }
   function paintBoot(error = false) {
     ui.bootResults({ query: boot.query, error, onRetry: start });
   }
-  function onInput(query) {
+  function onInput(query: string) {
     boot.changed = true;
     boot.query = query;
     boot.submit = false;
-    paintBoot($('dataStatus').dataset.stage === 'index-error');
+    paintBoot(requireElement('dataStatus', HTMLElement).dataset.stage === 'index-error');
   }
-  function onSubmit(event) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     boot.changed = true;
     boot.submit = !!boot.query.trim();
-    paintBoot($('dataStatus').dataset.stage === 'index-error');
+    paintBoot(requireElement('dataStatus', HTMLElement).dataset.stage === 'index-error');
   }
   function onClear() {
     onInput('');
     input.focus();
   }
-  function onShortcut(event) {
+  function onShortcut(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       input.focus();
@@ -124,7 +161,7 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     onInput,
     onSubmit,
     onClear,
-    onAbout: () => ($('aboutDialog') as HTMLDialogElement).showModal(),
+    onAbout: () => requireElement('aboutDialog', HTMLDialogElement).showModal(),
   });
   document.addEventListener('keydown', onShortcut);
   paintBoot();
@@ -135,19 +172,10 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     paintBoot();
     let data: DictionaryData;
     try {
-      data = await readAsset(
-        assets.index,
-        (x) =>
-          x.schemaVersion === 2 &&
-          Array.isArray(x.keys) &&
-          x.keys.length === assets.entryCount &&
-          Array.isArray(x.previews) &&
-          x.previews.length === x.keys.length &&
-          !!x.forms &&
-          Array.isArray(x.features) &&
-          !!x.refs &&
-          Array.isArray(x.aliases),
+      const index = await readAsset(assets.index, (value): value is IndexData =>
+        isIndexData(value, assets.entryCount),
       );
+      data = { ...index, articles: [] };
     } catch (error) {
       console.warn('Index loading failed:', error);
       booting = false;
@@ -157,7 +185,6 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     }
     document.removeEventListener('keydown', onShortcut);
     ui.update({ boot: false });
-    data.articles = [];
     status('dictionary');
     startApp(
       data,
@@ -167,7 +194,7 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
         loadDictionary: () =>
           readAsset(
             assets.dictionary,
-            (x) =>
+            (x): x is string[] =>
               Array.isArray(x) &&
               x.length === data.keys.length &&
               x.every((a) => typeof a === 'string'),

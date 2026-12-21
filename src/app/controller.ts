@@ -1,4 +1,4 @@
-import { norm, type DictionaryData, type SearchResponse } from '../features/search/search.ts';
+import { norm, type DictionaryData } from '../features/search/search.ts';
 import {
   formatLatinFeature as ft,
   formatLatinReference as gt,
@@ -21,6 +21,9 @@ import { createWordListView } from '../features/word-lists/word-list-view.ts';
 import { createIndexView } from '../features/indexes/index-view.ts';
 import { createArticleView } from '../features/dictionary/article-view.ts';
 
+import type { FormEvent } from 'react';
+import type { WordList } from '../features/word-lists/word-lists.ts';
+import { requireElement } from './dom.ts';
 import type { mountApp } from './mountApp.tsx';
 
 export function startApp(
@@ -29,13 +32,12 @@ export function startApp(
   boot: BootState,
   version: string,
 ) {
-  const $ = (id) => document.getElementById(id);
   const ui = resources.ui;
-  const $input = $('query') as HTMLInputElement;
-  const $results = $('results');
-  const $pane = $('articlePane');
-  const $article = $('article');
-  const $workspace = $('workspace');
+  const $input = requireElement('query', HTMLInputElement);
+  const $results = requireElement('results', HTMLElement);
+  const $pane = requireElement('articlePane', HTMLElement);
+  const $article = requireElement('article', HTMLElement);
+  const $workspace = requireElement('workspace', HTMLElement);
   const mobile = () => matchMedia('(max-width:820px)').matches;
   const dictionary = createDictionarySession(data, resources, () => {
     refreshArticle();
@@ -58,13 +60,12 @@ export function startApp(
   });
   const { nav, push, direction } = browserNavigation;
   let draft = initial.query;
-  let result: SearchResponse | null = null;
   let resultLimit = 60;
-  let searchTimer;
-  let toastTimer;
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let scrollFrame = 0;
   // Access to localStorage itself can throw (e.g. restricted browser settings).
-  let storage;
+  let storage: Storage | undefined;
   try {
     storage = localStorage;
   } catch {}
@@ -85,7 +86,7 @@ export function startApp(
     openAlphabet,
     openGrammar,
     viewList,
-    openAbout: () => ($('aboutDialog') as HTMLDialogElement).showModal(),
+    openAbout: () => requireElement('aboutDialog', HTMLDialogElement).showModal(),
     articleElement: $article,
     pane: $pane,
   });
@@ -142,7 +143,7 @@ export function startApp(
       limit: s.query === draft ? resultLimit : s.limit,
     });
   }
-  function setView(showArticle) {
+  function setView(showArticle: boolean) {
     ui.update({
       showArticle,
       indexBook: !draft.trim() && nav.current.indexPrefix !== null,
@@ -155,12 +156,12 @@ export function startApp(
     renderScope();
     ui.update({ query: draft });
   }
-  function notify(text) {
+  function notify(text: string) {
     ui.update({ toast: text });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => ui.update({ toast: '' }), 1800);
   }
-  function viewList(list) {
+  function viewList(list: WordList) {
     wordListView.select(list);
     draft = '';
     capture();
@@ -183,7 +184,7 @@ export function startApp(
       onAbbr: showAbbr,
     };
   }
-  function commitSearch(q) {
+  function commitSearch(q: string) {
     capture();
     if (q !== nav.current.query || nav.current.indexPrefix === '@saved') {
       push(scopeState(q));
@@ -191,7 +192,7 @@ export function startApp(
     }
     return false;
   }
-  function openEntry(id, { sense = 0, fromSearch = false, query = draft } = {}) {
+  function openEntry(id: number, { sense = 0, fromSearch = false, query = draft } = {}) {
     if (!Number.isInteger(id) || !keys[id]) return;
     clearTimeout(searchTimer);
     if (fromSearch) {
@@ -254,7 +255,7 @@ export function startApp(
   function renderResults({ keepScroll = false } = {}) {
     const old = $results.scrollTop;
     updateSearchControls();
-    result = search.getSearch(draft, resultLimit, nav.current);
+    const result = search.getSearch(draft, resultLimit, nav.current);
     if (!draft.trim()) {
       if (!$workspace.classList.contains('show-article') && nav.current.indexPrefix !== null) {
         if (nav.current.indexPrefix === '@saved') wordListView.renderSavedList();
@@ -285,6 +286,7 @@ export function startApp(
       );
     }
     if (keepScroll) $results.scrollTop = old;
+    return result;
   }
   function renderState({ focusEntry = false, scrollSense = false } = {}) {
     const s = nav.current;
@@ -292,24 +294,27 @@ export function startApp(
     resultLimit = s.limit || 60;
     setView(s.panel === 'article' && s.entryId !== null);
     hideAbbr();
-    renderResults();
+    const result = renderResults();
     renderArticle(s);
     requestAnimationFrame(() => {
       $results.scrollTop = s.listScroll || 0;
       $pane.scrollTop = s.articleScroll || 0;
       if (scrollSense) scrollToSense(s);
-      if (focusEntry && mobile()) $('entryHeading')?.focus({ preventScroll: true });
+      if (focusEntry && mobile())
+        document.getElementById('entryHeading')?.focus({ preventScroll: true });
     });
+    return result;
   }
   function renderDraft() {
     setView(false);
     renderResults();
     // The selected article remains available on desktop during a new search.
     // Mobile's result view hides it instead of discarding it.
-    if (draft.trim() && nav.current.entryId !== null && $('entryHeading')) return;
+    if (draft.trim() && nav.current.entryId !== null && document.getElementById('entryHeading'))
+      return;
     renderArticle({ ...nav.current, entryId: null, query: draft });
   }
-  function liveSearch(query) {
+  function liveSearch(query: string) {
     if ($workspace.classList.contains('show-article')) capture();
     draft = query;
     resultLimit = 60;
@@ -338,11 +343,11 @@ export function startApp(
     renderState();
     $input.focus();
   }
-  function submitSearch(event) {
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearTimeout(searchTimer);
     if (!draft.trim() && nav.current.indexPrefix !== null) return;
-    renderResults();
+    const result = renderResults();
     if (result.results.length) openEntry(result.results[0].id, { fromSearch: true });
     else {
       commitSearch(draft);
@@ -358,8 +363,8 @@ export function startApp(
     $input.blur();
     direction(1);
   }
-  function showAbbr(a) {
-    const pop = $('abbrPop');
+  function showAbbr(a: HTMLElement) {
+    const pop = requireElement('abbrPop', HTMLElement);
     ui.update({ abbr: a.dataset.abbr });
     let r = a.getBoundingClientRect();
     pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
@@ -368,20 +373,22 @@ export function startApp(
     pop.style.top = y + 'px';
   }
   function hideAbbr() {
-    if ($('abbrPop').classList.contains('open')) ui.update({ abbr: '' });
+    if (requireElement('abbrPop', HTMLElement).classList.contains('open')) ui.update({ abbr: '' });
   }
   document.addEventListener('click', (e) => {
-    const target = e.target as Element;
-    if (!target.closest('[data-abbr]') && !target.closest('#abbrPop')) hideAbbr();
+    const target = e.target;
+    if (target instanceof Element && !target.closest('[data-abbr]') && !target.closest('#abbrPop'))
+      hideAbbr();
   });
-  const dialog = $('historyDialog') as HTMLDialogElement;
+  const dialog = requireElement('historyDialog', HTMLDialogElement);
   function renderHistory() {
     ui.update({
       recent: recent.entries,
       onHistoryEntry: (key) => {
         dialog.close();
         draft = key;
-        openEntry(idMap.get(key), { fromSearch: true, query: key });
+        const id = idMap.get(key);
+        if (id !== undefined) openEntry(id, { fromSearch: true, query: key });
       },
     });
   }
@@ -431,7 +438,7 @@ export function startApp(
       { passive: true },
     );
   renderHistory();
-  renderState();
+  const result = renderState();
   if (boot.submit && draft.trim() && result.results.length)
     openEntry(result.results[0].id, { fromSearch: true });
   loadDictionary();

@@ -1,8 +1,15 @@
 import React from 'react';
+import type { DictionaryState } from './dictionary.ts';
 import { Button } from '../../shared/Button.tsx';
 import { Bookmark, SafeArticle, type EntryProps } from './Article.tsx';
 
-export function WaitingForArticles({ dictionaryState, onRetry }) {
+export function WaitingForArticles({
+  dictionaryState,
+  onRetry,
+}: {
+  dictionaryState: DictionaryState;
+  onRetry: () => void;
+}) {
   return dictionaryState === 'error' ? (
     <Button type="button" variant="fullWidth" onClick={onRetry}>
       Bandyti dar kartą

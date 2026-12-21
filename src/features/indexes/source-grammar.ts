@@ -9,7 +9,7 @@ interface GrammarCategory {
   gloss: string | undefined;
   count: number;
 }
-interface GrammarNode {
+export interface GrammarNode {
   key: string;
   label: string;
   gloss?: string;

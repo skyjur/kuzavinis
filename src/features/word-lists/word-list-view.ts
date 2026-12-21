@@ -1,3 +1,14 @@
+import type { ComponentProps } from 'react';
+import type { WordList, createWordLists } from './word-lists.ts';
+import type { SavedList, WordListDialog, PrintList } from './WordLists.tsx';
+import type { EntryProps } from '../dictionary/Article.tsx';
+import type { createDictionarySession } from '../dictionary/dictionary.ts';
+
+export type WordListUpdates = {
+  wordListDialog?: ComponentProps<typeof WordListDialog> | null;
+  print?: ComponentProps<typeof PrintList> | null;
+};
+
 export function createWordListView({
   ui,
   lists,
@@ -8,17 +19,30 @@ export function createWordListView({
   renderResults,
   entryProps,
   goHome,
+}: {
+  ui: {
+    update: (patch: WordListUpdates) => void;
+    saved: (props: ComponentProps<typeof SavedList>, count: string) => void;
+  };
+  lists: ReturnType<typeof createWordLists>;
+  dictionary: ReturnType<typeof createDictionarySession>;
+  notify: (message: string) => void;
+  refreshArticle: () => void;
+  refreshResults: () => void;
+  renderResults: (options: { keepScroll: boolean }) => void;
+  entryProps: () => EntryProps;
+  goHome: () => void;
 }) {
   const { engine, keys, loadDictionary } = dictionary;
-  let activeWordList = null;
-  function nameList(list = null) {
+  let activeWordList: WordList | null = null;
+  function nameList(list: WordList | null = null) {
     const name = prompt(
       list ? 'Naujas sąrašo pavadinimas' : 'Sąrašo pavadinimas',
       list?.name || '',
     );
     return lists.nameList(list, name);
   }
-  function chooseLists(word, onClose) {
+  function chooseLists(word: string, onClose?: () => void) {
     function refreshBookmarks() {
       refreshArticle();
       refreshResults();
@@ -48,9 +72,9 @@ export function createWordListView({
       });
     }
     draw();
-    document.querySelector<HTMLDialogElement>('.word-list-dialog').showModal();
+    document.querySelector<HTMLDialogElement>('.word-list-dialog')?.showModal();
   }
-  async function printList(list) {
+  async function printList(list: WordList) {
     if (!list.words.length) {
       notify('Sąrašas tuščias');
       return;
@@ -67,7 +91,7 @@ export function createWordListView({
     window.print();
   }
   function renderSavedList() {
-    const list = lists.lists.includes(activeWordList) ? activeWordList : null;
+    const list = activeWordList && lists.lists.includes(activeWordList) ? activeWordList : null;
     ui.saved(
       {
         ...entryProps(),
@@ -76,12 +100,14 @@ export function createWordListView({
         dictionaryState: dictionary.state,
         onRetry: loadDictionary,
         onHome: goHome,
-        onPrint: () => printList(list),
+        onPrint: () => {
+          if (list) printList(list);
+        },
         onRename: () => {
-          if (nameList(list)) renderResults({ keepScroll: true });
+          if (list && nameList(list)) renderResults({ keepScroll: true });
         },
         onDelete: () => {
-          if (confirm('Ištrinti sąrašą „' + list.name + '“?')) {
+          if (list && confirm('Ištrinti sąrašą „' + list.name + '“?')) {
             lists.remove(list);
             activeWordList = null;
             goHome();
@@ -95,7 +121,7 @@ export function createWordListView({
   return {
     chooseLists,
     renderSavedList,
-    select(list) {
+    select(list: WordList) {
       activeWordList = list;
     },
   };

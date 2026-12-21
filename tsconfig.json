@@ -7,15 +7,12 @@
     "jsx": "react",
     "allowJs": true,
     "checkJs": false,
-    "strict": false,
+    "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "erasableSyntaxOnly": true,
-    "strictFunctionTypes": true,
-    "strictBindCallApply": true,
-    "useUnknownInCatchVariables": true
+    "erasableSyntaxOnly": true
   },
   "include": [
     "src/app/**/*.ts",

@@ -7,12 +7,16 @@ import { Welcome } from '../features/home/Welcome.tsx';
 import { SearchResults } from '../features/search/ResultPreview.tsx';
 import { DictionaryArticle } from '../features/dictionary/Article.tsx';
 import { IndexToolbar, IndexEntries, GrammarCategories } from '../features/indexes/Indexes.tsx';
+import type { IndexViewModel } from '../features/indexes/index-view.ts';
 import { WaitingForArticles } from '../features/dictionary/ArticleListEntry.tsx';
 import { SavedList } from '../features/word-lists/WordLists.tsx';
 import { copy, css, detectEnvironment, guideFor } from '../features/installation/pwa-guide.mjs';
 
 /** Controller-to-React boundary; render synchronously for navigation focus and scroll restoration. */
-export function mountApp(container, { version, license }) {
+export function mountApp(
+  container: HTMLElement,
+  { version, license }: { version: string; license: string },
+) {
   const installModel = { environment: detectEnvironment(), copy, css, guideFor };
   const root = createRoot(container);
   const initialModel: AppModel = {
@@ -31,11 +35,14 @@ export function mountApp(container, { version, license }) {
   const app = createRef<AppHandle>();
   flushSync(() => root.render(<App ref={app} initialModel={initialModel} />));
   function update(patch: Partial<AppModel>) {
-    flushSync(() => app.current.update(patch));
+    flushSync(() => {
+      if (!app.current) throw new Error('React application is not mounted');
+      app.current.update(patch);
+    });
   }
   return {
     update,
-    bootResults({ query, error, onRetry }) {
+    bootResults({ query, error, onRetry }: { query: string; error: boolean; onRetry: () => void }) {
       update({
         query,
         home: !query.trim(),
@@ -53,10 +60,10 @@ export function mountApp(container, { version, license }) {
         ) : null,
       });
     },
-    search(props, count) {
+    search(props: React.ComponentProps<typeof SearchResults>, count: string) {
       update({ results: <SearchResults {...props} />, count });
     },
-    index({ toolbar, entries, categories, waiting, count }) {
+    index({ toolbar, entries, categories, waiting, count }: IndexViewModel) {
       update({
         results: (
           <>
@@ -69,13 +76,13 @@ export function mountApp(container, { version, license }) {
         count,
       });
     },
-    saved(props, count) {
+    saved(props: React.ComponentProps<typeof SavedList>, count: string) {
       update({ results: <SavedList {...props} />, count });
     },
-    welcome(props) {
+    welcome(props: React.ComponentProps<typeof Welcome>) {
       update({ article: <Welcome {...props} /> });
     },
-    article(props) {
+    article(props: React.ComponentProps<typeof DictionaryArticle>) {
       update({ article: <DictionaryArticle {...props} /> });
     },
     emptyArticle() {

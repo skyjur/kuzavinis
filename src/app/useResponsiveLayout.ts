@@ -1,22 +1,30 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 const WIDTH_STORE = 'zodynas-v1.sidebar-width';
 const MOBILE_QUERY = '(max-width:820px)';
 
-function sidebarBounds(viewportWidth) {
+function sidebarBounds(viewportWidth: number) {
   return { min: 250, max: Math.max(250, Math.min(640, viewportWidth - 368)) };
 }
 
-export function fitSidebarWidth(preferredWidth, viewportWidth) {
+export function fitSidebarWidth(preferredWidth: number | null, viewportWidth: number) {
   const { min, max } = sidebarBounds(viewportWidth);
   const defaultWidth = Math.max(300, Math.min(420, Math.round(viewportWidth * 0.29)));
   return Math.max(min, Math.min(max, Math.round(preferredWidth ?? defaultWidth)));
 }
 
 /** Own layout-only preferences and browser listeners for the lifetime of the app shell. */
-export function useResponsiveLayout(boot, initialSmall) {
-  const sidebarRef = useRef(null);
-  const [layout, setLayout] = useState({
+interface LayoutState {
+  small: boolean;
+  resizing: boolean;
+  width: number | null;
+  bounds: ReturnType<typeof sidebarBounds>;
+  viewport: { height: number; top: number } | null;
+}
+
+export function useResponsiveLayout(boot: boolean, initialSmall: boolean) {
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<LayoutState>({
     small: initialSmall,
     resizing: false,
     width: null,
@@ -26,12 +34,15 @@ export function useResponsiveLayout(boot, initialSmall) {
 
   useLayoutEffect(() => {
     if (boot) return;
-    const sidebar = sidebarRef.current;
+    const currentSidebar = sidebarRef.current;
+    if (!currentSidebar) return;
+    const sidebar = currentSidebar;
     const mobile = () => matchMedia(MOBILE_QUERY).matches;
-    const patch = (values) => setLayout((previous) => ({ ...previous, ...values }));
-    let preferredWidth = null;
+    const patch = (values: Partial<LayoutState>) =>
+      setLayout((previous) => ({ ...previous, ...values }));
+    let preferredWidth: number | null = null;
     let appliedWidth = 360;
-    let drag = null;
+    let drag: { id: number; x: number; width: number } | null = null;
     try {
       const raw = localStorage.getItem(WIDTH_STORE);
       if (raw !== null && Number.isFinite(Number(raw)) && Number(raw) > 0) {
@@ -56,7 +67,7 @@ export function useResponsiveLayout(boot, initialSmall) {
         // Keep the user's session preference when storage is unavailable.
       }
     }
-    function setSidebarWidth(value, save = false) {
+    function setSidebarWidth(value: number, save = false) {
       preferredWidth = fitSidebarWidth(value, innerWidth);
       applySidebarWidth();
       if (save) saveSidebarWidth();
@@ -69,28 +80,29 @@ export function useResponsiveLayout(boot, initialSmall) {
       saveSidebarWidth();
       if (sidebar.hasPointerCapture?.(id)) sidebar.releasePointerCapture(id);
     }
-    function onPointerDown(event) {
+    function onPointerDown(event: PointerEvent) {
       if (mobile() || event.button !== 0) return;
       event.preventDefault();
       drag = { id: event.pointerId, x: event.clientX, width: appliedWidth };
       patch({ resizing: true });
       sidebar.setPointerCapture?.(event.pointerId);
     }
-    function onPointerMove(event) {
+    function onPointerMove(event: PointerEvent) {
       if (drag && event.pointerId === drag.id) {
         setSidebarWidth(drag.width + event.clientX - drag.x);
       }
     }
-    function onKeyDown(event) {
+    function onKeyDown(event: KeyboardEvent) {
       if (mobile()) return;
       const shift = event.shiftKey ? 48 : 24;
       const bounds = sidebarBounds(innerWidth);
-      const target = {
+      const targets: Partial<Record<string, number>> = {
         ArrowLeft: appliedWidth - shift,
         ArrowRight: appliedWidth + shift,
         Home: bounds.min,
         End: bounds.max,
-      }[event.key];
+      };
+      const target = targets[event.key];
       if (target === undefined) return;
       event.preventDefault();
       setSidebarWidth(target, true);
@@ -111,22 +123,27 @@ export function useResponsiveLayout(boot, initialSmall) {
       // Mobile keyboards may resize only the visual viewport. Keep the dock visible,
       // but don't interfere with pinch zoom.
       const viewport =
-        mobile() && Math.abs(visualViewport.scale - 1) < 0.01
+        mobile() && visualViewport && Math.abs(visualViewport.scale - 1) < 0.01
           ? { height: Math.round(visualViewport.height), top: Math.round(visualViewport.offsetTop) }
           : null;
       patch({ viewport });
     }
 
-    const listeners = [
-      ['pointerdown', onPointerDown],
-      ['pointermove', onPointerMove],
-      ['pointerup', finishDrag],
-      ['pointercancel', finishDrag],
-      ['lostpointercapture', finishDrag],
-      ['keydown', onKeyDown],
-      ['dblclick', onDoubleClick],
-    ];
-    for (const [event, listener] of listeners) sidebar.addEventListener(event, listener);
+    const cleanups: (() => void)[] = [];
+    function listen<K extends keyof HTMLElementEventMap>(
+      event: K,
+      handler: (event: HTMLElementEventMap[K]) => void,
+    ) {
+      sidebar.addEventListener(event, handler);
+      cleanups.push(() => sidebar.removeEventListener(event, handler));
+    }
+    listen('pointerdown', onPointerDown);
+    listen('pointermove', onPointerMove);
+    listen('pointerup', finishDrag);
+    listen('pointercancel', finishDrag);
+    listen('lostpointercapture', finishDrag);
+    listen('keydown', onKeyDown);
+    listen('dblclick', onDoubleClick);
     window.addEventListener('resize', syncLayout);
     syncLayout();
     if (visualViewport) {
@@ -136,7 +153,7 @@ export function useResponsiveLayout(boot, initialSmall) {
       syncVisualViewport();
     }
     return () => {
-      for (const [event, listener] of listeners) sidebar.removeEventListener(event, listener);
+      for (const cleanup of cleanups) cleanup();
       window.removeEventListener('resize', syncLayout);
       if (visualViewport) {
         visualViewport.removeEventListener('resize', syncVisualViewport);
@@ -147,7 +164,8 @@ export function useResponsiveLayout(boot, initialSmall) {
     };
   }, [boot]);
 
-  const style = {};
+  const style: CSSProperties &
+    Partial<Record<'--sidebar-width' | '--viewport-height' | '--viewport-top', string>> = {};
   if (layout.width !== null) style['--sidebar-width'] = layout.width + 'px';
   if (layout.viewport) {
     style['--viewport-height'] = layout.viewport.height + 'px';

@@ -2,13 +2,50 @@ import React, { useEffect, useRef, useState } from 'react';
 import { closeOutside } from '../../shared/dialog.ts';
 
 import {
+  copy as GUIDE_COPY,
+  detectEnvironment,
+  guideFor as selectGuide,
   osNames as OS_NAMES,
   browserNames as BROWSER_NAMES,
   choices as CHOICES,
   actions as ACTIONS,
 } from './pwa-guide.mjs';
 
-function SelectField({ id, label, value, onChange, options }) {
+const browserLabels: Partial<Record<string, string>> = BROWSER_NAMES;
+
+type Language = keyof typeof GUIDE_COPY;
+type OperatingSystem = keyof typeof CHOICES;
+type Guide = keyof typeof ACTIONS.en;
+type InstallModel = {
+  environment: ReturnType<typeof detectEnvironment>;
+  copy: typeof GUIDE_COPY;
+  guideFor: typeof selectGuide;
+  css: string;
+};
+type NativeInstallPrompt = Event & { prompt: () => unknown; userChoice: unknown };
+
+function isOperatingSystem(value: string): value is OperatingSystem {
+  return Object.prototype.hasOwnProperty.call(CHOICES, value);
+}
+function isGuide(value: string): value is Guide {
+  return Object.prototype.hasOwnProperty.call(ACTIONS.en, value);
+}
+function isNativeInstallPrompt(event: Event): event is NativeInstallPrompt {
+  return 'prompt' in event && typeof event.prompt === 'function' && 'userChoice' in event;
+}
+function SelectField({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: [string, string][];
+}) {
   return (
     <div>
       <label htmlFor={id}>{label}</label>
@@ -22,7 +59,19 @@ function SelectField({ id, label, value, onChange, options }) {
     </div>
   );
 }
-function InstallIllustration({ guide, os, language, copy, lines }) {
+function InstallIllustration({
+  guide,
+  os,
+  language,
+  copy,
+  lines,
+}: {
+  guide: Guide;
+  os: OperatingSystem;
+  language: Language;
+  copy: (typeof GUIDE_COPY)[Language];
+  lines: string[];
+}) {
   const icon =
     guide.startsWith('ios') || guide === 'mac'
       ? '↑'
@@ -54,38 +103,37 @@ function InstallIllustration({ guide, os, language, copy, lines }) {
     </div>
   );
 }
-export function InstallHelp({ model }) {
+export function InstallHelp({ model }: { model: InstallModel }) {
   const { environment, copy, guideFor, css } = model;
-  const [language, setLanguage] = useState(environment.locale);
-  const [os, setOS] = useState(environment.os);
+  const [language, setLanguage] = useState<Language>(environment.locale === 'lt' ? 'lt' : 'en');
+  const initialOS = isOperatingSystem(environment.os) ? environment.os : 'unknown';
+  const [os, setOS] = useState<OperatingSystem>(initialOS);
   const [browser, setBrowser] = useState(
-    CHOICES[environment.os].includes(environment.browser)
-      ? environment.browser
-      : CHOICES[environment.os][0],
+    CHOICES[initialOS].includes(environment.browser) ? environment.browser : CHOICES[initialOS][0],
   );
-  const [deferred, setDeferred] = useState(null);
+  const [deferred, setDeferred] = useState<NativeInstallPrompt | null>(null);
   const [busy, setBusy] = useState(false);
   const [installed, setInstalled] = useState(
     () =>
       matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+      ('standalone' in navigator && navigator.standalone === true),
   );
-  const dialog = useRef(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     document.body.classList.toggle('pwa-installed', installed);
-    function onPrompt(event) {
+    function onPrompt(event: Event) {
       event.preventDefault();
-      if (!installed) setDeferred(event);
+      if (!installed && isNativeInstallPrompt(event)) setDeferred(event);
     }
     function onInstall() {
       setInstalled(true);
       setDeferred(null);
       dialog.current?.close();
     }
-    function open(event) {
-      if (!event.target.closest?.('.welcome-install')) return;
+    function open(event: MouseEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('.welcome-install')) return;
       event.preventDefault();
-      if (!installed && !dialog.current.open) dialog.current.showModal();
+      if (!installed && dialog.current && !dialog.current.open) dialog.current.showModal();
     }
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstall);
@@ -97,7 +145,8 @@ export function InstallHelp({ model }) {
     };
   }, [installed]);
   const t = copy[language];
-  const guide = guideFor(os, browser);
+  const selectedGuide = guideFor(os, browser);
+  const guide = isGuide(selectedGuide) ? selectedGuide : 'other';
   const lines = t.platforms[guide];
   async function promptInstall() {
     if (!deferred || busy || installed) return;
@@ -106,7 +155,14 @@ export function InstallHelp({ model }) {
     setBusy(true);
     try {
       await event.prompt();
-      if ((await event.userChoice)?.outcome === 'accepted') dialog.current?.close();
+      const choice = await event.userChoice;
+      if (
+        typeof choice === 'object' &&
+        choice !== null &&
+        'outcome' in choice &&
+        choice.outcome === 'accepted'
+      )
+        dialog.current?.close();
     } catch {
       /* Keep manual instructions visible on failure. */
     } finally {
@@ -129,7 +185,7 @@ export function InstallHelp({ model }) {
             type="button"
             className="pwa-close"
             aria-label={t.close}
-            onClick={() => dialog.current.close()}
+            onClick={() => dialog.current?.close()}
           >
             ×
           </button>
@@ -153,6 +209,7 @@ export function InstallHelp({ model }) {
               label={t.os}
               value={os}
               onChange={(next) => {
+                if (!isOperatingSystem(next)) return;
                 setOS(next);
                 if (!CHOICES[next].includes(browser)) setBrowser(CHOICES[next][0]);
               }}
@@ -169,14 +226,16 @@ export function InstallHelp({ model }) {
                   ? language === 'lt'
                     ? 'Vidinė naršyklė'
                     : 'In-app browser'
-                  : BROWSER_NAMES[key] || t.otherBrowser,
+                  : browserLabels[key] || t.otherBrowser,
               ])}
             />
             <SelectField
               id="pwa-help-language"
               label={t.language}
               value={language}
-              onChange={setLanguage}
+              onChange={(next) => {
+                if (next === 'lt' || next === 'en') setLanguage(next);
+              }}
               options={[
                 ['en', 'English'],
                 ['lt', 'Lietuvių'],

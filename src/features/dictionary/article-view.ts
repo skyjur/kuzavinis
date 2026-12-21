@@ -1,3 +1,9 @@
+import type { ComponentProps } from 'react';
+import type { DictionaryArticle, EntryProps } from './Article.tsx';
+import type { Welcome } from '../home/Welcome.tsx';
+import type { createDictionarySession } from './dictionary.ts';
+import type { NavigationState } from '../navigation/navigation.ts';
+import type { WordList, createWordLists } from '../word-lists/word-lists.ts';
 import { formatLatinReference } from './grammar.ts';
 
 /** The article pane may remain visible while a new query is drafted on desktop. */
@@ -15,10 +21,28 @@ export function createArticleView({
   openAbout,
   articleElement,
   pane,
+}: {
+  ui: {
+    emptyArticle: () => void;
+    welcome: (props: ComponentProps<typeof Welcome>) => void;
+    article: (props: ComponentProps<typeof DictionaryArticle>) => void;
+  };
+  dictionary: ReturnType<typeof createDictionarySession>;
+  lists: ReturnType<typeof createWordLists>;
+  version: string;
+  entryProps: () => EntryProps & Required<Pick<EntryProps, 'onEntry'>>;
+  goHome: () => void;
+  showResults: () => void;
+  openAlphabet: (prefix: string) => void;
+  openGrammar: () => void;
+  viewList: (list: WordList) => void;
+  openAbout: () => void;
+  articleElement: HTMLElement;
+  pane: HTMLElement;
 }) {
   const { loadDictionary } = dictionary;
-  let articleShown = null;
-  function renderArticle(state) {
+  let articleShown: NavigationState | null = null;
+  function renderArticle(state: NavigationState) {
     articleShown = { ...state };
     if (state.entryId === null) {
       if (state.query.trim() || state.indexPrefix !== null) ui.emptyArticle();
@@ -35,7 +59,7 @@ export function createArticleView({
     }
     ui.article({
       ...entryProps(),
-      state,
+      state: { ...state, entryId: state.entryId },
       articles: dictionary.engine.articles,
       dictionaryState: dictionary.state,
       onHome: goHome,
@@ -44,10 +68,10 @@ export function createArticleView({
       formatReference: formatLatinReference,
     });
   }
-  function scrollToSense(s) {
+  function scrollToSense(s: NavigationState) {
     if (!s.sense) return;
     const target = [...articleElement.querySelectorAll('.primary-article b')].find((x) =>
-      new RegExp('^\\s*' + s.sense + '\\.\\s*\\p{L}', 'u').test(x.textContent),
+      new RegExp('^\\s*' + s.sense + '\\.\\s*\\p{L}', 'u').test(x.textContent ?? ''),
     );
     if (target)
       pane.scrollTop =

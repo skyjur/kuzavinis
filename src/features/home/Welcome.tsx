@@ -61,7 +61,7 @@ export function Welcome({
                     href="#"
                     onClick={(event) => {
                       event.preventDefault();
-                      onOpenList(list);
+                      onOpenList?.(list);
                     }}
                   >
                     {list.name}

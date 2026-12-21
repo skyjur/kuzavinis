@@ -1,4 +1,6 @@
-export function closeOutside(event) {
+import type { MouseEvent } from 'react';
+
+export function closeOutside(event: MouseEvent<HTMLDialogElement>) {
   const dialog = event.currentTarget;
   if (event.target !== dialog) return;
   const rect = dialog.getBoundingClientRect();
