@@ -15,7 +15,6 @@ export interface SearchDockProps {
   stage: LoadStage;
   retry?: () => void;
   query?: string;
-  scope?: string;
   boot: boolean;
   small: boolean;
   showArticle?: boolean;
@@ -28,7 +27,6 @@ export interface SearchDockProps {
   onBack?: () => void;
   onForward?: () => void;
   onHistory?: () => void;
-  onClearScope?: () => void;
 }
 
 export function SearchDock({
@@ -42,8 +40,6 @@ export function SearchDock({
   onBack,
   onForward,
   onHistory,
-  scope,
-  onClearScope,
   small,
   canBack,
   canForward,
@@ -73,7 +69,7 @@ export function SearchDock({
           autoCapitalize="off"
           spellCheck={false}
           aria-label="Ieškoti lotyniško žodžio"
-          placeholder={scope ? 'Ieškoti: ' + scope : boot ? 'Ieškoti žodžio…' : 'Ieškoti žodžio'}
+          placeholder={boot ? 'Ieškoti žodžio…' : 'Ieškoti žodžio'}
           value={query}
           onChange={(event) => onInput?.(event.target.value)}
           onFocus={onFocus}
@@ -121,18 +117,6 @@ export function SearchDock({
           </svg>
         </Button>
       </form>
-      {!boot && (
-        <div className="search-scope" id="searchScope" hidden={!scope}>
-          {scope && (
-            <>
-              <span>Paieškos kontekstas: {scope}</span>
-              <Button type="button" variant="compact" onClick={onClearScope}>
-                ×
-              </Button>
-            </>
-          )}
-        </div>
-      )}
       <NavigationControls
         small={small}
         canBack={canBack}

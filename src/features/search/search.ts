@@ -397,17 +397,9 @@ function morphologyEvidenceRank(match: SearchMatch) {
   }
 }
 
-function sortSearchMatches(
-  matches: Map<number, SearchMatch>,
-  rawQuery: string,
-  allowedIds: Set<number> | null,
-) {
+function sortSearchMatches(matches: Map<number, SearchMatch>, rawQuery: string) {
   const collator = new Intl.Collator('lt', { sensitivity: 'base' });
-  const visibleMatches = [...matches.values()].filter(
-    (match) => !allowedIds || allowedIds.has(match.id),
-  );
-
-  return visibleMatches.sort((left, right) => {
+  return [...matches.values()].sort((left, right) => {
     const rankDifference = RANK[left.kind] - RANK[right.kind];
     if (rankDifference !== 0) {
       return rankDifference;
@@ -505,11 +497,7 @@ function summarizeSearchMatches(
 function searchDictionaryIndex(
   index: SearchIndex,
   input: string,
-  {
-    limit = 50,
-    compact = false,
-    allowedIds = null,
-  }: { limit?: number; compact?: boolean; allowedIds?: Set<number> | null } = {},
+  { limit = 50, compact = false }: { limit?: number; compact?: boolean } = {},
 ) {
   const rawQuery = cleanQuery(input);
   const normalizedQuery = norm(rawQuery);
@@ -531,7 +519,7 @@ function searchDictionaryIndex(
     collectPartialReferences(index, matches);
   }
 
-  let sortedMatches = sortSearchMatches(matches, rawQuery, allowedIds);
+  let sortedMatches = sortSearchMatches(matches, rawQuery);
   if (compact) {
     sortedMatches = compactSearchMatches(index, matches, sortedMatches);
   }
@@ -546,10 +534,8 @@ export function createSearch(data: DictionaryData) {
   const index = buildSearchIndex(data);
 
   return {
-    search: (
-      input: string,
-      options?: { limit?: number; compact?: boolean; allowedIds?: Set<number> | null },
-    ) => searchDictionaryIndex(index, input, options),
+    search: (input: string, options?: { limit?: number; compact?: boolean }) =>
+      searchDictionaryIndex(index, input, options),
     lookupRef: (target: string) =>
       index.idByKey.get(target) ?? index.idsByNormalizedKey.get(norm(target))?.[0] ?? null,
     links: (id: number) => getSearchLinks(index, id),

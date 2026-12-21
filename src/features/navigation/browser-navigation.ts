@@ -39,8 +39,9 @@ export function initialNavigation({
     const q = p.get('q') || '';
     const k = p.get('entry');
     const n = k === null ? undefined : idMap.get(k);
-    const grammarTag = p.has('grammar') ? p.get('grammar') : null;
-    const rawPrefix = p.get('index');
+    // Old contextual search links now open ordinary global results.
+    const grammarTag = !q.trim() && p.has('grammar') ? p.get('grammar') : null;
+    const rawPrefix = q.trim() ? null : p.get('index');
     const prefix = rawPrefix !== null ? alphabetKey(rawPrefix) : grammarTag !== null ? '' : null;
     initial = createNavigationState({
       query: q,
