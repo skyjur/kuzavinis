@@ -1,5 +1,7 @@
 import React from 'react';
 import { Button } from '../../shared/Button.tsx';
+import { formatLatinMatchedFeature } from '../dictionary/grammar.ts';
+import type { ArticlePreview, GrammarLabel as BaseGrammarLabel } from './search.ts';
 
 const POS_COLOR = {
   V: 'verb',
@@ -61,13 +63,24 @@ function ReferenceGrammar({
       : node?.grammar?.[0]?.pos;
   return <GrammarLabel text={formatReference(tags)} pos={pos} />;
 }
-function FeatureLabel({ features, formatFeature }) {
+function FeatureLabel({
+  features,
+  formatFeature,
+  baseGrammar = [],
+}: {
+  features: string[];
+  formatFeature: (feature: string) => string;
+  baseGrammar?: BaseGrammarLabel[];
+}) {
   if (!features?.length) return null;
-  const first = features[0];
+  const reading = features
+    .map((feature) => ({ feature, detail: formatLatinMatchedFeature(feature, baseGrammar) }))
+    .find(({ detail }) => detail);
+  if (!reading) return null;
   return (
     <GrammarLabel
-      text={formatFeature(first) + (features.length > 1 ? ' · +' + (features.length - 1) : '')}
-      pos={first.split(';')[0]}
+      text={reading.detail + (features.length > 1 ? ' · +' + (features.length - 1) : '')}
+      pos={reading.feature.split(';')[0]}
       title={features.map(formatFeature).join('\n')}
     />
   );
@@ -82,36 +95,99 @@ function PreviewLine({ meaning, label = '' }) {
   );
 }
 
-function ResultPath({ nodes, steps, prefix, formats }) {
-  const { formatFeature, formatReference, formatPreview } = formats;
+interface MatchDetails {
+  word: string;
+  features?: string[];
+  tags?: string[];
+  via?: string;
+  viaTags?: string[];
+}
+
+interface PreviewFormats {
+  formatFeature: (feature: string) => string;
+  formatReference: (tags: string[]) => string;
+  formatPreview: (label: BaseGrammarLabel) => string;
+}
+
+/** The result title already identifies the destination. Only show the matched form
+ * and, when needed, the actual intermediate reference word below it.
+ */
+function MatchedForm({
+  match,
+  baseGrammar,
+  formats,
+  sense = 0,
+}: {
+  match: MatchDetails;
+  baseGrammar: BaseGrammarLabel[];
+  formats: PreviewFormats;
+  sense?: number;
+}) {
   return (
-    <div className="result-path">
-      {prefix && (
+    <div className="result-match">
+      <span className="match-word">{match.word}</span>{' '}
+      {match.features?.length ? (
+        <FeatureLabel
+          features={match.features}
+          formatFeature={formats.formatFeature}
+          baseGrammar={baseGrammar}
+        />
+      ) : (
+        <ReferenceGrammar
+          tags={match.tags}
+          node={{ grammar: baseGrammar }}
+          formatReference={formats.formatReference}
+        />
+      )}
+      {match.via && (
         <>
-          <span className="path-word">{prefix.word}</span>
-          {prefix.features?.length ? (
-            <FeatureLabel features={prefix.features} formatFeature={formatFeature} />
-          ) : (
-            <ReferenceGrammar tags={prefix.tags} node={prefix} formatReference={formatReference} />
-          )}
-          {prefix.via && (
-            <>
-              <span className="path-arrow">→</span>
-              <span className="path-word">{prefix.via}</span>
-              <ReferenceGrammar tags={prefix.viaTags} formatReference={formatReference} />
-            </>
-          )}
-          <span className="path-arrow">→</span>
+          {' '}
+          <span className="path-arrow">→</span> <span className="match-word">{match.via}</span>{' '}
+          <ReferenceGrammar tags={match.viaTags} formatReference={formats.formatReference} />
         </>
       )}
-      {nodes.map((node, i) => (
-        <React.Fragment key={i}>
-          {i > 0 && <span className="path-arrow">→</span>}
-          <span className="path-word">{node.label}</span>
-          {steps[i]?.tags?.length ? (
-            <ReferenceGrammar tags={steps[i].tags} node={node} formatReference={formatReference} />
+      {sense > 0 && (
+        <>
+          {' '}
+          <span className="result-sense">{sense}. reikšmė</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+type PreviewBranch = ArticlePreview['branches'][number];
+
+/** Actual onward dictionary references retain their direction and intermediate
+ * words. The first path node is the headword already shown in the title.
+ */
+function ReferencePath({
+  branch,
+  formats,
+  baseGrammar,
+}: {
+  branch: PreviewBranch;
+  formats: PreviewFormats;
+  baseGrammar: BaseGrammarLabel[];
+}) {
+  const { path, steps } = branch;
+  const sharedLabels = baseGrammar.map(formats.formatPreview);
+  const rootTags = (steps[0]?.tags || []).filter((tag) => !sharedLabels.includes(tag));
+  return (
+    <div className="result-path">
+      <ReferenceGrammar tags={rootTags} node={path[0]} formatReference={formats.formatReference} />
+      {path.slice(1).map((node, index) => (
+        <React.Fragment key={index}>
+          <span className="path-arrow">→</span>
+          <span className="match-word">{node.label}</span>
+          {steps[index + 1]?.tags?.length ? (
+            <ReferenceGrammar
+              tags={steps[index + 1].tags}
+              node={node}
+              formatReference={formats.formatReference}
+            />
           ) : (
-            <GrammarLabels labels={node.grammar} formatPreview={formatPreview} />
+            <GrammarLabels labels={node.grammar} formatPreview={formats.formatPreview} />
           )}
         </React.Fragment>
       ))}
@@ -163,10 +239,18 @@ function scopedPreview(r, data) {
   };
 }
 
-function Branch({ branch, prefix = undefined, formats }) {
+function Branch({
+  branch,
+  formats,
+  baseGrammar,
+}: {
+  branch: PreviewBranch;
+  formats: PreviewFormats;
+  baseGrammar: BaseGrammarLabel[];
+}) {
   return (
     <>
-      <ResultPath nodes={branch.path} steps={branch.steps} prefix={prefix} formats={formats} />
+      <ReferencePath branch={branch} formats={formats} baseGrammar={baseGrammar} />
       <PreviewLine meaning={branch.meaning} />
       {branch.intermediate.map((item, index) => (
         <PreviewLine key={index} meaning={item.meaning} label={item.label} />
@@ -181,67 +265,50 @@ function Branch({ branch, prefix = undefined, formats }) {
 function ResultPreview({ r, context, meta }) {
   const { data, keys, formats } = context;
   const { row, number } = scopedPreview(r, data);
-  const prefix = displayPrefix(r, context);
-  if (!row) return meta ? <div className="result-meta">{meta}</div> : null;
-  const node = { key: r.key, label: number ? number + '. ' + r.key : r.key, grammar: row.grammar };
-  const path = <ResultPath nodes={[node]} steps={[]} prefix={prefix} formats={formats} />;
-  const grammar = (
-    <div className="result-grammar">
-      {!row.branches.length && (
-        <FeatureLabel features={r.features} formatFeature={formats.formatFeature} />
-      )}
-      <GrammarLabels labels={row.grammar} formatPreview={formats.formatPreview} />
-    </div>
-  );
-  if (r.kind === 'partialReference')
-    return (
-      <>
-        {r.reasons
-          .filter((x) => x.type === 'partialReference')
-          .map((reason, index) => (
-            <ResultPath
-              key={index}
-              nodes={[
-                { ...node, label: reason.sense ? reason.sense + '. ' + r.key : r.key, grammar: [] },
-              ]}
-              steps={[]}
-              prefix={{ word: keys[reason.from], tags: reason.tags }}
-              formats={formats}
-            />
-          ))}
-        <PreviewLine meaning={row.own} />
-        {row.branches.map((branch, index) => (
-          <Branch key={index} branch={branch} formats={formats} />
-        ))}
-      </>
-    );
+  const baseGrammar: BaseGrammarLabel[] = row?.grammar || [];
+  const match = displayPrefix(r, context);
   return (
     <>
-      {row.own && (
-        <>
-          {prefix && !row.branches.length
-            ? path
-            : row.grammar.length || r.features.length
-              ? grammar
-              : null}
-          <PreviewLine meaning={row.own} />
-        </>
-      )}
-      {row.branches.map((branch, index) => (
-        <Branch key={index} branch={branch} prefix={prefix} formats={formats} />
-      ))}
-      {!row.own &&
-        !row.branches.length &&
-        (prefix ? (
-          path
-        ) : row.grammar.length ? (
+      <div className="result-title">
+        <span className="word">{r.key}</span>
+        {number > 0 && <span className="result-sense">{number}. reikšmė</span>}
+        <GrammarLabels labels={baseGrammar} formatPreview={formats.formatPreview} />
+      </div>
+      {r.kind === 'partialReference' ? (
+        r.reasons
+          .filter((reason) => reason.type === 'partialReference')
+          .map((reason, index) => (
+            <MatchedForm
+              key={index}
+              match={{ word: keys[reason.from], tags: reason.tags }}
+              baseGrammar={baseGrammar}
+              formats={formats}
+              sense={reason.sense !== number ? reason.sense : 0}
+            />
+          ))
+      ) : match ? (
+        <MatchedForm match={match} baseGrammar={baseGrammar} formats={formats} />
+      ) : (
+        r.features.length > 0 &&
+        !row?.branches.length && (
           <div className="result-grammar">
-            <GrammarLabels labels={row.grammar} formatPreview={formats.formatPreview} />
+            <FeatureLabel
+              features={r.features}
+              formatFeature={formats.formatFeature}
+              baseGrammar={baseGrammar}
+            />
           </div>
-        ) : null)}
-      {meta && r.kind === 'morphology' && !r.features.length && !prefix && (
-        <div className="result-meta">{meta}</div>
+        )
       )}
+      <PreviewLine meaning={row?.own} />
+      {row?.branches.map((branch, index) => (
+        <Branch key={index} branch={branch} formats={formats} baseGrammar={baseGrammar} />
+      ))}
+      {meta &&
+        !match &&
+        r.kind !== 'partialReference' &&
+        !r.features.length &&
+        (!row || r.kind === 'morphology') && <div className="result-meta">{meta}</div>}
     </>
   );
 }
@@ -278,9 +345,6 @@ export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta
             aria-current={selectedId === r.id ? 'true' : undefined}
             onClick={() => onEntry(r.id)}
           >
-            <div className="result-title">
-              <span className="word">{r.key}</span>
-            </div>
             <ResultPreview r={r} context={context} meta={resultMeta(r)} />
           </button>
         </React.Fragment>

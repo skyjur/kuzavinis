@@ -88,8 +88,8 @@
 .result-title {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
 }
 .word {
   font: 700 var(--text-lg) var(--serif);
@@ -104,6 +104,7 @@
   overflow-wrap: anywhere;
 }
 .result-grammar,
+.result-match,
 .result-path {
   display: flex;
   flex-wrap: wrap;
@@ -112,14 +113,22 @@
   margin-top: var(--space-1);
   line-height: 1.35;
 }
+.result-match,
 .result-path {
   font-size: var(--text-sm);
-  padding-top: 1px;
+}
+.result-match {
+  /* Let long inflection details wrap beside the word, not as a separate flex item. */
+  display: block;
+  line-height: 1.45;
+}
+.result-grammar:empty {
+  display: none;
 }
 .result-path + .result-path {
   margin-top: 7px;
 }
-.path-word {
+.match-word {
   font-weight: 650;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -128,6 +137,10 @@
 .path-arrow {
   color: var(--muted);
   flex: none;
+}
+.result-sense {
+  font-size: var(--text-xs);
+  color: var(--muted);
 }
 .grammar-tag {
   font-size: var(--text-xs);

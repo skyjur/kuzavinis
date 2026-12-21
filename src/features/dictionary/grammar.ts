@@ -39,3 +39,47 @@ export function formatLatinFeature(feature: string){
 }
 export const formatLatinReference=(tags?: string[] | null)=>(tags||[]).join(' · ');
 export const formatLatinPreview=(record: GrammarLabel)=>LATIN_PREVIEW[record.label]||LATIN_FEATURES[record.pos]||record.label;
+
+
+/** Omit lexical POS and unambiguous gender already displayed by the base.
+ * Keep specific form types, inflection details and ambiguous readings intact.
+ */
+export function formatLatinMatchedFeature(feature: string, baseGrammar: readonly GrammarLabel[]) {
+  const full = formatLatinFeature(feature);
+  const pos = feature.split(';')[0];
+  const generic = LATIN_FEATURES[pos];
+  const [first, ...details] = full.split(' · ');
+  const lexicalPos = [
+    'N',
+    'ADJ',
+    'PROPN',
+    'V',
+    'ADV',
+    'PRON',
+    'ADP',
+    'CONJ',
+    'INTJ',
+    'PART',
+    'NUM',
+  ];
+  if (
+    !lexicalPos.includes(pos) ||
+    !generic ||
+    first !== generic ||
+    !baseGrammar.length ||
+    !baseGrammar.every((label) => label.pos === pos)
+  ) {
+    return full;
+  }
+  const baseLabels = baseGrammar.map(formatLatinPreview);
+  const baseCoversPos = baseLabels.some(
+    (text) => text === generic || text.startsWith(generic + ' '),
+  );
+  if (!baseCoversPos) return full;
+  const genders = [
+    ...new Set(baseLabels.filter((text) => ['masculinum', 'femininum', 'neutrum'].includes(text))),
+  ];
+  // A single lexical gender is shared; alternatives or combined form genders
+  // are meaningful distinctions and must remain visible.
+  return details.filter((detail) => genders.length !== 1 || detail !== genders[0]).join(' · ');
+}
