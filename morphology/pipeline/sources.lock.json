@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "kuzavinis": {
+      "asset_manifest": {
+        "dictionary": {
+          "compressedBytes": 2287503,
+          "compressedSha": "8aa63da8a8ae9b9d380fafa84719b676fb178ec17b720d666233018d4b6ce111",
+          "path": "data/dictionary-v1c3-8aa63da8a8ae.json.gz",
+          "rawBytes": 14042254,
+          "rawSha": "5a96ac1c4b4a50128e53cf294434947bf8234e2570eb1e8009a70f7c8c8c479f"
+        },
+        "entryCount": 34119,
+        "index": {
+          "compressedBytes": 1829236,
+          "compressedSha": "d052c8369d414a2562f2758c6310746e8b34e7bbb1d1f7845dc96c5c7f9d5b2a",
+          "path": "data/search-index-v1c3-d052c8369d41.json.gz",
+          "rawBytes": 11737029,
+          "rawSha": "37e6f3d87c7998016e13b00c5ddbaaea8870deed269aebfec903991f7dc8e625"
+        }
+      },
+      "family": "kuzavinis",
+      "files": {},
+      "license": "Retain existing Kuzavinis dictionary attribution and rights notices; application code license does not license dictionary text.",
+      "url": "https://github.com/skyjur/kuzavinis",
+      "version": "19600b7287dc26bd0721692579f74311c9602d79"
+    },
+    "latincy": {
+      "family": "whitaker",
+      "files": {},
+      "license": "MIT generator; Whitaker WORDS underlying data, see upstream notices. No Lewis and Short glosses imported.",
+      "package_files": {
+        "__init__.py": {
+          "bytes": 730,
+          "sha256": "a5716eecf6c995eb9ed259cdc3178d2ee364486914b49d2d865d0bb85f49b69e"
+        },
+        "align/__init__.py": {
+          "bytes": 63,
+          "sha256": "8b49e110063ebdb74bc9e6a07184e30decee0044d284f6c61e44eac583c8fb73"
+        },
+        "align/assimilate.py": {
+          "bytes": 1929,
+          "sha256": "fcfbe8e1f3a8136baeea2b8f4d101440c3b63162c77d6de1a718aef9f77695c6"
+        },
+        "align/lewis_short.py": {
+          "bytes": 4754,
+          "sha256": "185d16574bfdfb73263dc031eff50bd63917dbeef6ef89a282cd9bdc6a7c959b"
+        },
+        "align/normalize.py": {
+          "bytes": 916,
+          "sha256": "5d724f2fc796930f6613f4a6acefa4409592a6ca3676d2c0960ccc32261275dd"
+        },
+        "align/pluralia.py": {
+          "bytes": 3440,
+          "sha256": "732a04efa70465570dac8316cd02448647f192c844fea4964939323912d2e497"
+        },
+        "analyzer.py": {
+          "bytes": 30250,
+          "sha256": "35bde7bb676842d356403cc8dc9d39ad4895a79f5acdf3f0e4f7c022b58932eb"
+        },
+        "build.py": {
+          "bytes": 70094,
+          "sha256": "c8c42fa2a80b49423f9f5030579f2e8b6b62cb31f15e45962329720a998ce2f4"
+        },
+        "canonical.py": {
+          "bytes": 16724,
+          "sha256": "01d3b077375a34f97af718fea1d5c82820b293d7302e365539de61ffc5f7bc3d"
+        },
+        "cli.py": {
+          "bytes": 3095,
+          "sha256": "836b1303fff0d73e27b9fe27845f072fbecad41c3450148d90d6eb928f216c6f"
+        },
+        "data/ADDONS.LAT": {
+          "bytes": 34697,
+          "sha256": "7a7f40b3020913882e8bfa156ebe01ee3f640b4505ef2b79c8836ef6b8a948fb"
+        },
+        "data/DICTLINE.GEN": {
+          "bytes": 6116308,
+          "sha256": "cee636862584412aea920f5672590833c7a74a4ff3bbadf321ad8eb4e95e15b4"
+        },
+        "data/INFLECTS.LAT": {
+          "bytes": 128231,
+          "sha256": "bd3f8f3dc3e2ccc6f7ecfcc01a2808e166e93a87f07d03422e0eaa2d7c5d89cd"
+        },
+        "data/UNIQUES.LAT": {
+          "bytes": 9067,
+          "sha256": "b06cad004bd4ab71f8ee7e69be64770213e0cc088a2a47fbb701c5159b1afd78"
+        },
+        "data/overrides/OVR-001-neque-conj.toml": {
+          "bytes": 860,
+          "sha256": "1b8e627bc21ddca319fbaafd49cf1c5ecd4404014f2cf3860ef9e775b6436cd4"
+        },
+        "data/overrides/OVR-002-nepos-noun-gender.toml": {
+          "bytes": 736,
+          "sha256": "a9e47497d78ed6f9f17f116f8672fdf9aee5f2c9f636118248394673c7effa47"
+        },
+        "data/overrides/OVR-003-intelligo-principal-parts.toml": {
+          "bytes": 1603,
+          "sha256": "87c029b2e3c136e16a38532c75684922e01f4655cc82e88023ed97103022943f"
+        },
+        "data/overrides/OVR-004-deus-gloss.toml": {
+          "bytes": 2011,
+          "sha256": "7b235eddafd79d17f1ed4723d38ff20092fa03b8fbf891bc81b60f05974d6a69"
+        },
+        "data/overrides/OVR-005-sequana-river-gender.toml": {
+          "bytes": 1128,
+          "sha256": "a940aeab52a161731b0b8dac5d37f895dc75c73f44c339067770f5d7288ee921"
+        },
+        "data/overrides/OVR-006-edo-emit-conjugation.toml": {
+          "bytes": 634,
+          "sha256": "23911297338d5e2c3990c5e8db5f5f1e11ddaf5be4a14f9a2010c30af3cc057f"
+        },
+        "data/overrides/OVR-007-ius-names-declension.toml": {
+          "bytes": 1675,
+          "sha256": "ae2f6b9d98f305ba47311794a98caed326f8e59a34cf1219ebc31a7076e72ebd"
+        },
+        "data/overrides/OVR-008-deguno-third-conjugation.toml": {
+          "bytes": 1275,
+          "sha256": "586946f979b3c884f5fedd6e4a12ecaaa265bf250fbd3155212ac96be41565e7"
+        },
+        "data/overrides/OVR-009-ibidem-adverb-frequency.toml": {
+          "bytes": 546,
+          "sha256": "c4e36bd03584e9a13246b2432bbdc9ac60327fdd6965f000a0a94ff0410939f8"
+        },
+        "enums.py": {
+          "bytes": 5816,
+          "sha256": "2b81c48cce837fd0cfefa78ddf6d2bcd985fd8b0a01af345411ff0c5e4ab5eca"
+        },
+        "export/__init__.py": {
+          "bytes": 56,
+          "sha256": "dd490c83e4a870c1d573f92ad9bb8d12ec88b5b2585441ab7b6a1400d9127a43"
+        },
+        "export/lewis_short.py": {
+          "bytes": 6061,
+          "sha256": "6b3ceb4bfac0e90d97ef01131a80e5b772a44b81aa6dea722d6a584e7cb64ff5"
+        },
+        "generator.py": {
+          "bytes": 62559,
+          "sha256": "506f6bc512ca097556b576d331b82ee348a8d9495acda16f01313147fe17c62f"
+        },
+        "glosses.py": {
+          "bytes": 6290,
+          "sha256": "dc93d28dd02f4876bbbe526767018f04349e41bafa6a2c674ba26123dcc830f5"
+        },
+        "models.py": {
+          "bytes": 7163,
+          "sha256": "181e239308c7dd74d43c14ce943abfe1bde6fe271ea8078324b0143c242a9157"
+        },
+        "parsers/__init__.py": {
+          "bytes": 47,
+          "sha256": "d0eab7455b0a8341eaee04d5947a78ee5a768009444aa9fa6be9a9e6d64d811e"
+        },
+        "parsers/_common.py": {
+          "bytes": 724,
+          "sha256": "8e6373f189833bf1171faff29b010c421969505dea368445c21ccc1edccb99aa"
+        },
+        "parsers/addons.py": {
+          "bytes": 6293,
+          "sha256": "ceac6e5b1eab99ddcab41755cdd6c3dc4cd75756de807dc1f710886a92940eae"
+        },
+        "parsers/dictline.py": {
+          "bytes": 7411,
+          "sha256": "691e15d7d3d8ab97846dfa96ee34f71ca657e9836027af7820afc8b7b25fa737"
+        },
+        "parsers/inflects.py": {
+          "bytes": 9252,
+          "sha256": "fb24f33c3cc329942b2fdcc006cdfdb69f730876d9622969c2a13fc513435908"
+        },
+        "parsers/lewis_short.py": {
+          "bytes": 2466,
+          "sha256": "fb290d9ec28d6426cef3b4d6560e06a649cee38662b34c3af1f5ce0ed4617725"
+        },
+        "parsers/lewis_short_senses.py": {
+          "bytes": 22363,
+          "sha256": "6076725825093ed509670d50d51fe14f89c34b53983eaa2ce9ed5938fabcfe52"
+        },
+        "parsers/tricks.py": {
+          "bytes": 4844,
+          "sha256": "a35174105fad36a34f5973f57afa7279e8fef357df2e2ce91db6c35f967b0caf"
+        },
+        "parsers/uniques.py": {
+          "bytes": 3549,
+          "sha256": "e8d7f32d8061fe93f3b59778744480d42273777bd4cc316da8821a9796095b23"
+        },
+        "principal_parts.py": {
+          "bytes": 15581,
+          "sha256": "fb1dc494707641795e86ae7041a49273de3de8554fb07f71b42ec1c2593f9705"
+        },
+        "spacy.py": {
+          "bytes": 46116,
+          "sha256": "a0b77724f0fe31675ac4b414b56fe72a0e3e26f684b9fa29f5050cb662c570a1"
+        }
+      },
+      "url": "https://pypi.org/project/latincy-lexicon/0.14.0/",
+      "version": "0.14.0"
+    },
+    "latinflexi": {
+      "family": "latinflexi",
+      "files": {
+        "latinflexi-forms.csv": {
+          "bytes": 77856492,
+          "sha256": "239dfd0f2d9559c5272a187d808c79804f44739e4ef63a6413990a44659fa63c",
+          "url": "https://raw.githubusercontent.com/matteo-pellegrini/LatInfLexi/60c6f115a354abc3ad24456a5bbba7f3b7cae8fc/LatInfLexi-forms.csv"
+        },
+        "latinflexi-lexemes.csv": {
+          "bytes": 157521,
+          "sha256": "80f8b62d82db2c09dc89173e22e091120fa269923895e925ebf0e6ce20181a8a",
+          "url": "https://raw.githubusercontent.com/matteo-pellegrini/LatInfLexi/60c6f115a354abc3ad24456a5bbba7f3b7cae8fc/LatInfLexi-lexemes.csv"
+        }
+      },
+      "license": "CC BY-SA 4.0; Matteo Pellegrini and contributors.",
+      "url": "https://github.com/matteo-pellegrini/LatInfLexi",
+      "version": "60c6f115a354abc3ad24456a5bbba7f3b7cae8fc"
+    },
+    "unimorph": {
+      "family": "wiktionary",
+      "files": {
+        "unimorph.tsv": {
+          "bytes": 40357629,
+          "sha256": "7aed5a2fd17c29474e85e315d42654d1794a3d3efc956b387714ca601a608a2b",
+          "url": "https://raw.githubusercontent.com/unimorph/lat/48dde53a24c3becb5c4f19f2cc102d7648df12e3/lat"
+        }
+      },
+      "license": "CC BY-SA 3.0; see upstream README.",
+      "url": "https://github.com/unimorph/lat",
+      "version": "48dde53a24c3becb5c4f19f2cc102d7648df12e3"
+    },
+    "wiktextract": {
+      "family": "wiktionary",
+      "files": {
+        "wiktextract.jsonl.gz": {
+          "bytes": 110190447,
+          "sha256": "621efbea7ffcec747aa39d03fbf54eb316de47a9af9cf7fa5a0a95a9fbf19b1a",
+          "url": "https://kaikki.org/dictionary/Latin/kaikki.org-dictionary-Latin.jsonl.gz"
+        }
+      },
+      "license": "Wiktionary CC BY-SA 4.0; see upstream attribution and terms.",
+      "url": "https://kaikki.org/dictionary/Latin/",
+      "version": "2026-10-30 extraction (2026-10-01 Wiktionary dump)"
+    }
+  }
+}
