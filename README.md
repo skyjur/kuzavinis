@@ -52,7 +52,7 @@ The build computes a deterministic source fingerprint and writes `docs/build-inf
 
 ## Developer checks
 
-Run `npm run typecheck` for the application’s permissive TypeScript check. Vite still emits ordinary JavaScript for deployment. Type safety will be tightened incrementally.
+Run `npm run typecheck` for both the application-wide TypeScript check and the strict core module check. Vite still emits ordinary JavaScript for deployment. Type safety will be tightened incrementally.
 
 Follow the [engineering and TypeScript coding guidelines](AGENTS.md) for all contributions, including AI-assisted changes. The approved target presentation stack is React + TypeScript + Vite with a small custom design system; all application views, including the initial loading screen, use React components. React owns the view model and responsive layout state; focused plain JavaScript services own dictionary loading, search scope, storage and browser navigation. Feature-specific components and logic are colocated under `src/features/`; application composition lives in `src/app/`. The application controller coordinates their interactions. See the [source organization guide](src/README.md#source-organization) and [design system](src/README.md#design-system). See the [React migration plan](src/REACT_MIGRATION.md) for scope and acceptance criteria.
 

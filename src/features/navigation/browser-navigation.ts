@@ -1,5 +1,5 @@
 import { Navigation, type NavigationState } from './navigation.ts';
-import { alphabetKey } from '../indexes/alphabet.ts';
+import { alphabetKey, type createAlphabetIndex } from '../indexes/alphabet.ts';
 
 /** Complete navigation snapshot. Named fields make history transitions explicit. */
 export function createNavigationState(overrides: Partial<NavigationState> = {}): NavigationState {
@@ -17,15 +17,31 @@ export function createNavigationState(overrides: Partial<NavigationState> = {}):
   };
 }
 
-export function initialNavigation({ boot, idMap, getAlphabet, hash }) {
+export interface BootState {
+  changed: boolean;
+  query: string;
+  submit: boolean;
+}
+export function initialNavigation({
+  boot,
+  idMap,
+  getAlphabet,
+  hash,
+}: {
+  boot: Partial<BootState>;
+  idMap: ReadonlyMap<string, number>;
+  getAlphabet: () => ReturnType<typeof createAlphabetIndex>;
+  hash: string;
+}) {
   let initial = createNavigationState();
   try {
     const p = new URLSearchParams(hash.slice(1));
     const q = p.get('q') || '';
     const k = p.get('entry');
-    const n = idMap.get(k);
+    const n = k === null ? undefined : idMap.get(k);
     const grammarTag = p.has('grammar') ? p.get('grammar') : null;
-    const prefix = p.has('index') ? alphabetKey(p.get('index')) : grammarTag !== null ? '' : null;
+    const rawPrefix = p.get('index');
+    const prefix = rawPrefix !== null ? alphabetKey(rawPrefix) : grammarTag !== null ? '' : null;
     initial = createNavigationState({
       query: q,
       entryId: n ?? null,
@@ -51,12 +67,19 @@ export function createBrowserNavigation({
   beforePop,
   onTravel,
   browser = window,
+}: {
+  initial: NavigationState;
+  keys: string[];
+  beforeTravel: () => void;
+  beforePop: () => void;
+  onTravel: () => void;
+  browser?: Pick<Window, 'history' | 'addEventListener' | 'removeEventListener'>;
 }) {
   const nav = new Navigation(initial);
   const sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2);
   let browserSync = true;
   let pendingNav = false;
-  let travelTimer;
+  let travelTimer: ReturnType<typeof setTimeout> | undefined;
   const hashFor = (s: NavigationState) => {
     let p = new URLSearchParams();
     if (s.query) p.set('q', s.query);
@@ -81,7 +104,7 @@ export function createBrowserNavigation({
       }
     }
   }
-  function direction(delta) {
+  function direction(delta: number) {
     if (pendingNav || !(delta < 0 ? nav.canBack : nav.canForward)) return;
     beforeTravel();
     if (browserSync) {
@@ -102,12 +125,18 @@ export function createBrowserNavigation({
       onTravel();
     }
   }
-  function onPopState(e) {
-    if (e.state?.zodynas === sessionId) {
+  function onPopState(e: PopStateEvent) {
+    const state: unknown = e.state;
+    if (
+      typeof state === 'object' &&
+      state !== null &&
+      'zodynas' in state &&
+      state.zodynas === sessionId
+    ) {
       pendingNav = false;
       clearTimeout(travelTimer);
       beforePop();
-      if (nav.goTo(e.state.index)) onTravel();
+      if ('index' in state && typeof state.index === 'number' && nav.goTo(state.index)) onTravel();
     } else if (browserSync) {
       pendingNav = false;
     }

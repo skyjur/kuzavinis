@@ -10,6 +10,7 @@ export interface NavigationState {
   indexPrefix: string | null;
   grammarTag: string | null;
 }
+const identityFields: (keyof NavigationState)[] = ['query','entryId','sense','panel','indexPrefix','grammarTag'];
 const copy=(s: NavigationState)=>({...s});
 export class Navigation {
  declare states: NavigationState[];
@@ -21,7 +22,7 @@ export class Navigation {
  update(patch: Partial<NavigationState>){this.states[this.index]={...this.states[this.index],...patch};return this.current;}
  push(state: NavigationState){
   const cur=this.current;
-  if(['query','entryId','sense','panel','indexPrefix','grammarTag'].every(k=>cur[k]===state[k]))return false;
+  if(identityFields.every(k=>cur[k]===state[k]))return false;
   this.states.splice(this.index+1);this.states.push(copy(state));this.index++;return true;
  }
  goTo(i: number){if(!Number.isInteger(i)||i<0||i>=this.states.length)return null;this.index=i;return this.current;}

@@ -1,6 +1,8 @@
 import '../styles/index.css';
 import { mountApp } from './mountApp.tsx';
 import { startApp } from './controller.ts';
+import type { LoadStage } from '../features/dictionary/dictionary.ts';
+import type { BootState } from '../features/navigation/browser-navigation.ts';
 import type { DictionaryData } from '../features/search/search.ts';
 
 // Versioned assets: the lightweight search index always completes first.
@@ -84,12 +86,12 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     license,
   });
   const input = $('query') as HTMLInputElement;
-  const boot = { changed: false, query: '', submit: false };
+  const boot: BootState = { changed: false, query: '', submit: false };
   let booting = false;
   try {
     boot.query = new URLSearchParams(location.hash.slice(1)).get('q') || '';
   } catch {}
-  function status(state: string, tryAgain?: () => void) {
+  function status(state: LoadStage, tryAgain?: () => void) {
     ui.update({ stage: state, retry: tryAgain || null });
   }
   function paintBoot(error = false) {

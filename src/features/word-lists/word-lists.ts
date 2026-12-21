@@ -3,32 +3,57 @@ export interface WordList {
   words: string[];
 }
 
+function isStoredList(value: unknown): value is { name: string; words: unknown[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'words' in value &&
+    Array.isArray(value.words)
+  );
+}
+
 /** Persisted lists; list identity is stable for an active view. */
-export function createWordLists({ idMap, storage, onSaveError }) {
+export function createWordLists({
+  idMap,
+  storage,
+  onSaveError,
+}: {
+  idMap: ReadonlyMap<string, number>;
+  storage?: Pick<Storage, 'getItem' | 'setItem'>;
+  onSaveError: () => void;
+}) {
   const LIST_STORE = 'zodynas-v1.word-lists';
   let wordLists: WordList[] = [];
   try {
-    const raw = JSON.parse(storage.getItem(LIST_STORE) || '[]');
+    const raw: unknown = JSON.parse(storage?.getItem(LIST_STORE) || '[]');
     if (Array.isArray(raw))
-      wordLists = raw
-        .filter((x) => x && typeof x.name === 'string' && Array.isArray(x.words))
-        .map((x) => ({
-          name: x.name,
-          words: [...new Set<string>(x.words.filter((k) => idMap.has(k)))],
-        }));
+      wordLists = raw.filter(isStoredList).map((x) => ({
+        name: x.name,
+        words: [
+          ...new Set<string>(
+            x.words.filter((k): k is string => typeof k === 'string' && idMap.has(k)),
+          ),
+        ],
+      }));
   } catch {}
-  const sortedWords = (list) =>
+  const sortedWords = (list: WordList) =>
     [...list.words].sort(
       (a, b) => a.localeCompare(b, 'lt', { sensitivity: 'base' }) || a.localeCompare(b, 'lt'),
     );
   function saveLists() {
+    if (!storage) {
+      onSaveError();
+      return;
+    }
     try {
       storage.setItem(LIST_STORE, JSON.stringify(wordLists));
     } catch {
       onSaveError();
     }
   }
-  function nameList(list: WordList | null, name: string) {
+  function nameList(list: WordList | null, name: string | null) {
     if (!name?.trim()) return null;
     if (list) {
       list.name = name.trim();
@@ -40,6 +65,7 @@ export function createWordLists({ idMap, storage, onSaveError }) {
     return list;
   }
   function toggle(list: WordList, word: string, checked: boolean) {
+    if (!idMap.has(word)) return;
     list.words = checked
       ? [...new Set([...list.words, word])]
       : list.words.filter((key) => key !== word);
@@ -50,7 +76,9 @@ export function createWordLists({ idMap, storage, onSaveError }) {
     saveLists();
   }
   function ids(list: WordList) {
-    return sortedWords(list).map((key) => idMap.get(key));
+    return sortedWords(list)
+      .map((key) => idMap.get(key))
+      .filter((id) => id !== undefined);
   }
   return {
     get lists() {

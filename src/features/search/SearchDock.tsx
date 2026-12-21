@@ -1,4 +1,5 @@
 import React from 'react';
+import type { LoadStage } from '../dictionary/dictionary.ts';
 import { Button } from '../../shared/Button.tsx';
 import { NavigationControls } from '../navigation/NavigationControls.tsx';
 
@@ -11,7 +12,7 @@ const STATUS = {
 };
 
 export interface SearchDockProps {
-  stage: string;
+  stage: LoadStage;
   retry?: () => void;
   query?: string;
   scope?: string;
