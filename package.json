@@ -2,12 +2,12 @@
   "name": "kuzavinis",
   "private": true,
   "scripts": {
-    "format": "prettier --write src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs vite.config.mjs src/ui/*.jsx src/ui/*.mjs src/app/*.mjs src/loader.js src/pwa-guide.mjs tests/shell-tests.mjs tests/app-state-tests.mjs",
-    "format:check": "prettier --check src/search.mjs tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs vite.config.mjs src/ui/*.jsx src/ui/*.mjs src/app/*.mjs src/loader.js src/pwa-guide.mjs tests/shell-tests.mjs tests/app-state-tests.mjs",
+    "format": "prettier --write \"src/app/**/*.{js,mjs,jsx}\" \"src/features/**/*.{js,mjs,jsx}\" \"src/shared/**/*.{js,mjs,jsx}\" \"!src/features/indexes/alphabet.mjs\" \"!src/features/indexes/source-grammar.mjs\" \"!src/features/dictionary/grammar.mjs\" \"!src/features/navigation/navigation.mjs\" \"!src/features/installation/pwa-install.js\" tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs vite.config.mjs tests/shell-tests.mjs tests/app-state-tests.mjs",
+    "format:check": "prettier --check \"src/app/**/*.{js,mjs,jsx}\" \"src/features/**/*.{js,mjs,jsx}\" \"src/shared/**/*.{js,mjs,jsx}\" \"!src/features/indexes/alphabet.mjs\" \"!src/features/indexes/source-grammar.mjs\" \"!src/features/dictionary/grammar.mjs\" \"!src/features/navigation/navigation.mjs\" \"!src/features/installation/pwa-install.js\" tests/search-tests.mjs tests/contextual-search-tests.mjs playwright.config.mjs tests/browser/*.mjs tests/deployment-tests.mjs vite.config.mjs tests/shell-tests.mjs tests/app-state-tests.mjs",
     "test:unit": "node --test tests/*.mjs tests/*.cjs",
     "test:browser": "playwright test",
     "build:react": "vite build",
-    "build:boot": "vite build --config src/ui/vite.boot.config.mjs"
+    "build:boot": "vite build --config src/app/vite.boot.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

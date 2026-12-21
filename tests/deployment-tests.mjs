@@ -43,3 +43,8 @@ test('React runtime dependencies have distributed licence notices', () => {
   assert.doesNotMatch(read('../docs/app.js'), /const PwaInstall =/);
   assert.match(read('../docs/pwa-install.js'), /const PwaInstall =/);
 });
+
+test('service worker registration stays relative to the deployment page', () => {
+  const script = read('../docs/app.js');
+  assert.match(script, /\.register\(['"`]\.\/sw\.js['"`]\)/);
+});

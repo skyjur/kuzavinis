@@ -1,5 +1,5 @@
 import React from 'react';
-import { closeOutside } from './WordLists.jsx';
+import { closeOutside } from '../../shared/dialog.mjs';
 
 export function About({ license }) {
   return (

@@ -3,7 +3,6 @@
 import argparse, gzip, hashlib, html, json, pathlib, re, shutil, subprocess, tempfile
 P=pathlib.Path(__file__).resolve().parent
 R=P.parent; OUT=R/'docs'; SOURCE=P/'data'; (OUT/'data').mkdir(parents=True,exist_ok=True); SOURCE.mkdir(parents=True,exist_ok=True)
-BUNDLED_MODULES = ('search.mjs', 'navigation.mjs', 'grammar.mjs', 'alphabet.mjs', 'source-grammar.mjs')
 STATIC_ASSETS = ('flf-logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png')
 
 def read(n):return (P/n).read_text(encoding='utf-8')
@@ -20,12 +19,9 @@ def build_identity(assets):
     sources = [
         R/'VERSION', R/'LICENSE', R/'package.json', R/'package-lock.json',
         R/'vite.config.mjs', P/'build_web.py', P/'template.html',
-        *sorted(file for folder in ('ui', 'app') for file in (P/folder).rglob('*')
-                if file.suffix in ('.js', '.jsx', '.mjs')),
-        P/'styles.css', P/'asset-manifest.json', P/'sw.js',
-        P/'manifest.webmanifest', P/'pwa-install.js', P/'pwa-guide.mjs',
-        P/'loader.js',
-        *(P/name for name in BUNDLED_MODULES),
+        *sorted(file for folder in ('app', 'features', 'shared', 'styles') for file in (P/folder).rglob('*')
+                if file.is_file() and file.suffix in ('.js', '.jsx', '.mjs', '.css')),
+        P/'asset-manifest.json', P/'sw.js', P/'manifest.webmanifest',
     ]
     fingerprints = {
         file.relative_to(R).as_posix(): hashlib.sha256(
@@ -98,9 +94,9 @@ code = '\n'.join([
 ])
 # Keep HTML, CSS and JavaScript separate. Versioned resource URLs let an older
 # installed service worker serve its own complete offline shell during updates.
-standalone = read('pwa-install.js').replace('__PWA_GUIDE__;', re.sub(r'^export\s+', '', read('pwa-guide.mjs'), flags=re.M))
+standalone = read('features/installation/pwa-install.js').replace('__PWA_GUIDE__;', re.sub(r'^export\s+', '', read('features/installation/pwa-guide.mjs'), flags=re.M))
 (OUT/'pwa-install.js').write_bytes(standalone.encode('utf-8'))
-styles = read('styles.css')
+styles = read('styles/styles.css')
 script_hash = hashlib.sha256(code.encode('utf-8')).hexdigest()[:16]
 style_hash = hashlib.sha256(styles.encode('utf-8')).hexdigest()[:16]
 (OUT/'app.js').write_bytes(code.encode('utf-8'))

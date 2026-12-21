@@ -1,5 +1,5 @@
-import { alphabetKey } from '../alphabet.mjs';
-import { formatLatinFeature as ft, formatLatinReference as gt } from '../grammar.mjs';
+import { alphabetKey } from '../indexes/alphabet.mjs';
+import { formatLatinFeature as ft, formatLatinReference as gt } from '../dictionary/grammar.mjs';
 
 export function searchScope(state) {
   return state.indexPrefix === '@saved'

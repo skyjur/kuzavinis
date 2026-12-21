@@ -1,20 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { IndexEntry, WaitingForArticles } from './Indexes.jsx';
-import { SafeArticle } from './Article.jsx';
-
-export function closeOutside(event) {
-  const dialog = event.currentTarget;
-  if (event.target !== dialog) return;
-  const rect = dialog.getBoundingClientRect();
-  if (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  )
-    dialog.close();
-}
+import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
+import { SafeArticle } from '../dictionary/Article.jsx';
+import { closeOutside } from '../../shared/dialog.mjs';
 
 export function WordListDialog({ word, lists, onToggle, onNew, onClose }) {
   return (
@@ -106,7 +94,7 @@ export function SavedList({
         (dictionaryState === 'ready' ? (
           <>
             {ids.map((id) => (
-              <IndexEntry key={id} id={id} onClose={onClose} {...entryProps} />
+              <ArticleListEntry key={id} id={id} onClose={onClose} {...entryProps} />
             ))}
             {!ids.length && <div className="empty-copy">Sąrašas tuščias</div>}
           </>

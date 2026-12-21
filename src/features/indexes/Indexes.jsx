@@ -1,15 +1,6 @@
 import React from 'react';
-import { Bookmark, SafeArticle } from './Article.jsx';
+import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
 
-export function WaitingForArticles({ dictionaryState, onRetry }) {
-  return dictionaryState === 'error' ? (
-    <button type="button" className="more" onClick={onRetry}>
-      Bandyti dar kartą
-    </button>
-  ) : (
-    <div className="empty-copy">Įkeliami žodyno straipsniai…</div>
-  );
-}
 export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onGrammar, parent }) {
   const crumbs = [{ label: 'Pradžia', action: onHome }];
   const openLevel = (part) => (tag === null ? onAlphabet(part) : onGrammar(tag, part));
@@ -61,30 +52,12 @@ export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onG
     </div>
   );
 }
-export function IndexEntry({ id, engine, keys, wordLists, onChoose, onClose, onEntry, onAbbr }) {
-  return (
-    <article
-      className="index-entry article-body saved-entry"
-      data-entry-id={id}
-      aria-label={keys[id]}
-    >
-      <Bookmark
-        word={keys[id]}
-        wordLists={wordLists}
-        onChoose={onChoose}
-        className="saved-remove"
-        onClose={onClose}
-      />
-      <SafeArticle id={id} engine={engine} keys={keys} onEntry={onEntry} onAbbr={onAbbr} />
-    </article>
-  );
-}
 export function IndexEntries({ info, onLevel, dictionaryState, onRetry, ...entryProps }) {
   return (
     <>
       {info.entries.length > 0 &&
         (dictionaryState === 'ready' ? (
-          info.entries.map((id) => <IndexEntry key={id} id={id} {...entryProps} />)
+          info.entries.map((id) => <ArticleListEntry key={id} id={id} {...entryProps} />)
         ) : (
           <WaitingForArticles dictionaryState={dictionaryState} onRetry={onRetry} />
         ))}

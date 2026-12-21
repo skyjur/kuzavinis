@@ -2,12 +2,13 @@ import React, { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { App } from './App.jsx';
-import { Welcome } from './Welcome.jsx';
-import { SearchResults } from './ResultPreview.jsx';
-import { DictionaryArticle } from './Article.jsx';
-import { IndexToolbar, IndexEntries, GrammarCategories, WaitingForArticles } from './Indexes.jsx';
-import { SavedList } from './WordLists.jsx';
-import { copy, css, detectEnvironment, guideFor } from '../pwa-guide.mjs';
+import { Welcome } from '../features/home/Welcome.jsx';
+import { SearchResults } from '../features/search/ResultPreview.jsx';
+import { DictionaryArticle } from '../features/dictionary/Article.jsx';
+import { IndexToolbar, IndexEntries, GrammarCategories } from '../features/indexes/Indexes.jsx';
+import { WaitingForArticles } from '../features/dictionary/ArticleListEntry.jsx';
+import { SavedList } from '../features/word-lists/WordLists.jsx';
+import { copy, css, detectEnvironment, guideFor } from '../features/installation/pwa-guide.mjs';
 
 /** Controller-to-React boundary; render synchronously for navigation focus and scroll restoration. */
 export function mountApp(container, { version, license }) {

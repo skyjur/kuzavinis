@@ -10,7 +10,7 @@ export default defineConfig({
     target: 'es2020',
     minify: true,
     lib: {
-      entry: fileURLToPath(new URL('./src/loader.js', import.meta.url)),
+      entry: fileURLToPath(new URL('./src/app/loader.js', import.meta.url)),
       name: 'KuzavinisApp',
       formats: ['iife'],
       fileName: () => 'application.js',
