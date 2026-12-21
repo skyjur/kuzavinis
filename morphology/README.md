@@ -1,8 +1,6 @@
 # Morphology index database
 
-This is a new, offline data-preparation pipeline for Kuzavinis. It is not the
-browser search engine, does not alter the canonical dictionary, deployed assets
-or current search tests, and is not yet a production search artifact.
+This is a new, offline data-preparation pipeline for Kuzavinis. The canonical dictionary is unchanged. Stages 10–11 produce a compact browser search artifact consumed by the new prefix-only search engine.
 
 ## Build and inspect
 
@@ -38,6 +36,7 @@ for exact versions, URLs, source byte sizes and SHA-256 digests.
 | 08 | 08_validated | Regression checks and source coverage |
 | 09 | 09_exported | Portable gzip database and checksums |
 | 10 | 10_binary | Compact versioned binary prefix index, gzip and report |
+| 11 | 11_web | Content-addressed binary and compact metadata assets, runtime manifest |
 
 The GitHub workflow builds the database and preserves all stage files in
 downloadable artifacts, including rejection reports and source snapshots. Stage 10 uses the standalone, database-independent Python encoder and emits a second artifact for the TypeScript consumer. See [KZIX binary format](BINARY_INDEX.md).
@@ -96,7 +95,7 @@ are not corpus counts.
 `source` retains version, URL, licence, family and locked input manifest. All
 foreign keys are validated. The complete SQLite database is a development-time
 source for the compact KZIX search asset, not a proposed browser download.
-The binary reader exists but is not yet integrated with live search.
+The binary reader is integrated into the application; original dictionary references and previews are a separate non-searchable metadata asset.
 
 Example (after decompressing the portable database or using 07_merged):
 
@@ -127,3 +126,11 @@ WHERE a.form = 'est' AND k.headword = 'sum';
 The source-data licences are separate from the software licence. Maintain these
 rights and attribution when exporting datasets; review the combined distribution
 terms before shipping a browser index.
+
+
+Stage 10 applies the small, reviewed [binary exclusions](pipeline/binary_exclusions.json)
+with an evidence-level rejection report. These rules suppress known source
+artifacts without changing the audit SQLite database or dropping original
+headwords. Stage 11 writes the runtime asset manifest and two payloads, and
+`--install` explicitly copies them to canonical application source. Run
+`python src/build_web.py` to refresh generated deployment files.

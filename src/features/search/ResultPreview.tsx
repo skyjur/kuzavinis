@@ -128,6 +128,11 @@ function displayPrefix(r, { keys, draft, result, norm }) {
     }
     if (norm(draft) !== norm(r.key)) return { word: draft, features: r.features };
   }
+  if (r.kind === 'prefix') {
+    const reason = r.reasons.find((x) => x.type === 'prefix');
+    if (reason && norm(reason.matched) !== norm(r.key))
+      return { word: reason.matched, features: r.features };
+  }
   if (r.kind === 'reference') {
     const ref = r.reasons.find((x) => x.type === 'reference');
     if (ref) return { word: keys[ref.from], tags: ref.tags };
@@ -247,7 +252,6 @@ const GROUPS = {
   morphology: 'Morfologiniai atitikmenys',
   chain: 'Susiję per nuorodas',
   prefix: 'Žodžio pradžia',
-  fragment: 'Žodžio dalis',
   partialReference: 'Gramatinės nuorodos iš dalinių atitikmenų',
 };
 
@@ -256,7 +260,7 @@ export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta
   if (!result.total)
     return (
       <div className="empty-copy">
-        Atitikmenų nerasta. Patikrinkite rašybą arba ieškokite trumpesnės žodžio dalies.
+        Atitikmenų nerasta. Patikrinkite rašybą arba ieškokite trumpesnės žodžio pradžios.
       </div>
     );
   return (

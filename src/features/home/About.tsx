@@ -63,6 +63,57 @@ export function About({ license }) {
           .
         </p>
         <p>
+          <a
+            href="https://github.com/latincy/latincy-lexicon"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LatinCy Lexicon 0.14.0
+          </a>{' '}
+          – Patrick J. Burns, MIT; morfologinės formos pagal William A. Whitaker „WORDS“ (žr.
+          šaltinio teisių pranešimą).
+        </p>
+        <p>
+          <a href="https://kaikki.org/dictionary/Latin/" target="_blank" rel="noopener noreferrer">
+            Kaikki / Wiktextract
+          </a>{' '}
+          – Wiktionary dalyvių sukurti duomenys (2026-10-30 ištrauka).{' '}
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            CC BY-SA 4.0
+          </a>
+          .
+        </p>
+        <p>
+          <a
+            href="https://github.com/matteo-pellegrini/LatInfLexi"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LatInfLexi
+          </a>{' '}
+          – Matteo Pellegrini ir projekto dalyviai, morfologija bei istoriniai dažniai.{' '}
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            CC BY-SA 4.0
+          </a>
+          .
+        </p>
+        <p>
+          Duomenys normalizuoti, atrinkti ir susieti su žodyno straipsniais. Automatinės gramatinės
+          analizės gali būti netikslios. Morfologinių duomenų teises nustato jų šaltinių licencijos.{' '}
+          <a href="./MORPHOLOGY_SOURCES.md" target="_blank" rel="noopener noreferrer">
+            Šaltiniai ir versijos
+          </a>
+          .
+        </p>
+        <p>
           <strong>VU logotipas</strong>
           <br />
           VU Filologijos fakulteto logotipas –
@@ -73,8 +124,8 @@ export function About({ license }) {
           >
             VU FLF stiliaus knyga
           </a>
-          . MIT licencija netaikoma žodyno turiniui, UniMorph duomenims, VU logotipui ar kitų šalių
-          kūriniams.
+          . MIT licencija netaikoma žodyno turiniui, morfologiniams šaltinių duomenims, VU logotipui
+          ar kitų šalių kūriniams.
         </p>
       </div>
     </dialog>

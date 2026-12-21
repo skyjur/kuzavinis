@@ -189,7 +189,7 @@ writes no output until all input records have been encoded and bounds checked.
 Kuzavinis adapter: `python morphology/pipeline/10_compile_binary_index.py`,
 or resume with `python morphology/pipeline/run.py --offline --from-stage 10`.
 Outputs go to `morphology/pipeline/data/10_binary/` as search.bin, search.bin.gz
-and report.json; source provenance and earlier stage outputs remain unchanged.
+report.json and exclusions.jsonl.gz; source provenance and earlier stage outputs remain unchanged. Reviewed evidence exclusions are declared in binary_exclusions.json.
 
 ## JavaScript / TypeScript API
 
@@ -207,11 +207,11 @@ for (const word of index.prefix('er')) {
 ```
 
 Other methods: `exact(key)`, `analysisAt(word, ordinal)`, `grammarAt(id)`,
-`frequencyAt(id)`, `validate()`, and read-only `header`. The library also
+`frequencyAt(id)`, `frequencyTotalAt(id)`, `validate()`, and read-only `header`. The library also
 accepts an existing Uint8Array view (including Node Buffer) without copying.
 It does not fetch/decompress files, create application objects or normalize
-input. The consumer must decompress gzip before opening. The application
-is not yet wired to this binary asset.
+input. The consumer must decompress gzip before opening. The application uses this binary asset; normalization, ranking and reference
+expansion live in the separate search engine.
 
 ## Tests
 

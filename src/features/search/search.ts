@@ -1,4 +1,11 @@
-/** Kuzavinis search engine; no DOM, network, or external dependencies. */
+/** Single KZIX prefix index with original Kuzavinis reference expansion. */
+import {
+  analysisFlags,
+  decodeGrammar,
+  sourceBits,
+  type BinaryAnalysis,
+  type openBinaryIndex,
+} from './binary-index.ts';
 
 export interface GrammarLabel {
   pos: string;
@@ -33,8 +40,7 @@ type ReferenceLink = [
 export interface DictionaryData {
   keys: string[];
   articles: string[];
-  forms: Partial<Record<string, [number, number, ...number[]][]>>;
-  features: string[];
+  searchIndex: ReturnType<typeof openBinaryIndex>;
   refs: Partial<Record<number, ReferenceLink[]>>;
   aliases: number[];
   previews?: ArticlePreview[];
@@ -42,15 +48,14 @@ export interface DictionaryData {
 }
 
 const MAX_QUERY_LENGTH = 128;
-const MIN_FRAGMENT_LENGTH = 3;
+const MIN_REFERENCE_PREFIX_LENGTH = 3;
 const RANK = {
   exact: 0,
   reference: 1,
   morphology: 2,
   chain: 3,
   prefix: 4,
-  fragment: 5,
-  partialReference: 6,
+  partialReference: 5,
 };
 
 export type MatchKind = keyof typeof RANK;
@@ -63,7 +68,7 @@ interface ReferenceEvidence {
 }
 type SearchReason =
   | { type: 'headword'; rawExact: boolean }
-  | { type: 'form' | 'prefix' | 'fragment'; matched: string }
+  | { type: 'form' | 'prefix'; matched: string }
   | (ReferenceEvidence & { type: 'reference'; from: number })
   | (ReferenceEvidence & { type: 'chain'; via: number })
   | (ReferenceEvidence & { type: 'partialReference'; from: number; matchKind: MatchKind });
@@ -72,6 +77,8 @@ export interface SearchMatch {
   key: string;
   kind: MatchKind;
   flags: number;
+  sourceMask: number;
+  frequencyTotal: number | null;
   features: string[];
   reasons: SearchReason[];
   alias: boolean;
@@ -113,151 +120,250 @@ function compareSearchKeys(left: string, right: string) {
   return 0;
 }
 
-/** Find the first sorted headword that is not less than the query. */
-function findPrefixStart(headwords: string[], query: string) {
-  let start = 0;
-  let end = headwords.length;
+type SearchContext = {
+  data: DictionaryData;
+  aliasIds: Set<number>;
+};
 
-  while (start < end) {
-    const middle = (start + end) >> 1;
-    if (headwords[middle] < query) {
-      start = middle + 1;
-    } else {
-      end = middle;
-    }
-  }
+type Candidate = SearchMatch & {
+  prefixHeadword: boolean;
+  prefixGrammarId: number;
+};
 
-  return start;
+const POS_CODES: Partial<Record<string, string>> = {
+  NOUN: 'N',
+  PROPN: 'PROPN',
+  VERB: 'V',
+  AUX: 'V',
+  PARTICIPLE: 'V.PTCP',
+  ADJ: 'ADJ',
+  ADV: 'ADV',
+  PRON: 'PRON',
+  DET: 'PRON',
+  NUM: 'NUM',
+  ADP: 'ADP',
+  CONJ: 'CONJ',
+  CCONJ: 'CONJ',
+  SCONJ: 'CONJ',
+  INTJ: 'INTJ',
+  PART: 'PART',
+};
+const FEATURE_CODES: Record<string, string> = {
+  nominative: 'NOM',
+  genitive: 'GEN',
+  dative: 'DAT',
+  accusative: 'ACC',
+  ablative: 'ABL',
+  vocative: 'VOC',
+  locative: 'LOC',
+  singular: 'SG',
+  plural: 'PL',
+  masculine: 'MASC',
+  feminine: 'FEM',
+  neuter: 'NEUT',
+  present: 'PRS',
+  imperfect: 'IMPF',
+  future: 'FUT',
+  perfect: 'PRF',
+  pluperfect: 'PLUP',
+  future_perfect: 'FUTP',
+  past: 'PST',
+  indicative: 'IND',
+  subjunctive: 'SBJV',
+  imperative: 'IMP',
+  active: 'ACT',
+  passive: 'PASS',
+  infinitive: 'NFIN',
+  participle: 'V.PTCP',
+  gerund: 'V.MSDR',
+  gerundive: 'GERUNDIVE',
+  supine: 'SUPINE',
+  nonfinite: 'NONFIN',
+  verbal_noun: 'V.MSDR',
+  positive: 'POSITIVE',
+  comparative: 'COMPARATIVE',
+  superlative: 'SUPERLATIVE',
+};
+
+/** Convert canonical binary masks to the existing, display-only grammar token notation. */
+function displayGrammar(index: DictionaryData['searchIndex'], grammarId: number): string {
+  if (!grammarId) return '';
+  const grammar = decodeGrammar(index.grammarAt(grammarId));
+  const parts: string[] = [];
+  const add = (values: readonly string[], codes: Record<string, string | undefined>) => {
+    const mapped = [
+      ...new Set(values.map((value) => codes[value]).filter((value): value is string => !!value)),
+    ];
+    if (mapped.length) parts.push(mapped.join('+'));
+  };
+  if (grammar.verb_form.includes('participle')) parts.push('V.PTCP');
+  else add(grammar.pos, POS_CODES);
+  add(
+    grammar.verb_form.filter((value) => value !== 'participle'),
+    FEATURE_CODES,
+  );
+  add(grammar.case, FEATURE_CODES);
+  add(grammar.gender, FEATURE_CODES);
+  add(grammar.tense, FEATURE_CODES);
+  add(grammar.mood, FEATURE_CODES);
+  add(grammar.person, { '1': '1', '2': '2', '3': '3' });
+  add(grammar.number, FEATURE_CODES);
+  add(grammar.voice, FEATURE_CODES);
+  add(grammar.degree, FEATURE_CODES);
+  return [...new Set(parts)].join(';');
 }
 
-function buildSearchIndex(data: DictionaryData) {
-  const { keys, forms, features, refs, aliases } = data;
-  const idsByNormalizedKey = new Map<string, number[]>();
-  const idByKey = new Map(keys.map((key, id) => [key, id]));
+function getSearchLinks(context: SearchContext, id: number) {
+  return context.data.refs[id] || [];
+}
 
-  for (let id = 0; id < keys.length; id++) {
-    const normalizedKey = norm(keys[id]);
-    const ids = idsByNormalizedKey.get(normalizedKey);
-    if (ids) ids.push(id);
-    else idsByNormalizedKey.set(normalizedKey, [id]);
-  }
-
+function newCandidate(context: SearchContext, id: number, kind: MatchKind): Candidate {
   return {
-    keys,
-    forms,
-    features,
-    refs,
-    aliasIds: new Set(aliases),
-    idsByNormalizedKey,
-    idByKey,
-    headwords: [...idsByNormalizedKey.keys()].sort(compareSearchKeys),
+    id,
+    key: context.data.keys[id],
+    kind,
+    alias: context.aliasIds.has(id),
+    flags: 0,
+    sourceMask: 0,
+    frequencyTotal: null,
+    features: [],
+    reasons: [],
+    prefixHeadword: false,
+    prefixGrammarId: 0,
   };
 }
 
-// Canonical reference tuples: [targetId, grammar, tags, display, sense, context].
-type SearchIndex = ReturnType<typeof buildSearchIndex>;
-
-function getSearchLinks(index: SearchIndex, id: number) {
-  return index.refs[id] || [];
-}
-
-/**
- * Collect evidence by original article ID. A stronger kind replaces a weaker
- * kind, but all distinct reasons, flags and morphological features are kept.
- */
-function addSearchMatch(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  id: number,
-  kind: MatchKind,
-  reason: SearchReason,
-  flags = 0,
-  featureIds: number[] = [],
-) {
-  if (!Number.isInteger(id) || id < 0 || id >= index.keys.length) {
-    return;
-  }
-
-  let match = matches.get(id);
-  if (!match) {
-    match = {
-      id,
-      key: index.keys[id],
-      kind,
-      flags: 0,
-      features: [],
-      reasons: [],
-      alias: index.aliasIds.has(id),
-    };
-    matches.set(id, match);
-  }
-
-  if (RANK[kind] < RANK[match.kind]) {
-    match.kind = kind;
-  }
-  match.flags |= flags;
-
-  for (const featureId of featureIds) {
-    const feature = index.features[featureId];
-    if (feature && !match.features.includes(feature)) {
-      match.features.push(feature);
-    }
-  }
-
-  if (
-    reason.type &&
-    !match.reasons.some((existing) => JSON.stringify(existing) === JSON.stringify(reason))
-  ) {
+function addReason(match: Candidate, reason: SearchReason): void {
+  if (!match.reasons.some((existing) => JSON.stringify(existing) === JSON.stringify(reason))) {
     match.reasons.push(reason);
   }
 }
 
-function collectDirectMatches(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  rawQuery: string,
-  normalizedQuery: string,
-  exactIds: number[],
-) {
-  for (const id of exactIds) {
-    addSearchMatch(index, matches, id, 'exact', {
-      type: 'headword',
-      rawExact: index.keys[id] === rawQuery,
-    });
+function addReference(
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  id: number,
+  kind: MatchKind,
+  reason: SearchReason,
+): void {
+  if (!Number.isInteger(id) || id < 0 || id >= context.data.keys.length) return;
+  let match = matches.get(id);
+  if (!match) {
+    match = newCandidate(context, id, kind);
+    matches.set(id, match);
   }
+  if (RANK[kind] < RANK[match.kind]) match.kind = kind;
+  addReason(match, reason);
+}
 
-  for (const [id, flags, ...featureIds] of index.forms[normalizedQuery] || []) {
-    addSearchMatch(
-      index,
-      matches,
-      id,
-      'morphology',
-      { type: 'form', matched: normalizedQuery },
-      flags,
-      featureIds,
-    );
+/** Positive observations outrank missing, which outrank observed zero. */
+function frequencyRank(frequency: number | null): number {
+  return frequency === null ? 0 : frequency === 0 ? -1 : frequency;
+}
+
+function postingFrequency(context: SearchContext, posting: BinaryAnalysis): number | null {
+  return context.data.searchIndex.frequencyTotalAt(posting.frequencyId);
+}
+
+function collectExact(
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  exactIds: Set<number>,
+  rawQuery: string,
+  word: string,
+  posting: BinaryAnalysis,
+): void {
+  const headword = !!(posting.flags & analysisFlags.headword);
+  const kind = headword ? 'exact' : 'morphology';
+  let match = matches.get(posting.articleId);
+  if (!match) {
+    match = newCandidate(context, posting.articleId, kind);
+    matches.set(posting.articleId, match);
+  }
+  if (RANK[kind] < RANK[match.kind]) match.kind = kind;
+  match.flags |= posting.flags;
+  match.sourceMask |= posting.sourceMask;
+  const frequency = postingFrequency(context, posting);
+  if (frequency !== null && (match.frequencyTotal === null || frequency > match.frequencyTotal)) {
+    match.frequencyTotal = frequency;
+  }
+  if (headword) {
+    exactIds.add(posting.articleId);
+    addReason(match, { type: 'headword', rawExact: match.key === rawQuery });
+  } else {
+    addReason(match, { type: 'form', matched: word });
+    const feature = displayGrammar(context.data.searchIndex, posting.grammarId);
+    if (feature && !match.features.includes(feature)) match.features.push(feature);
   }
 }
 
+function collectPrefix(
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  word: string,
+  posting: BinaryAnalysis,
+): void {
+  const headword = !!(posting.flags & analysisFlags.headword);
+  let match = matches.get(posting.articleId);
+  if (match && match.kind !== 'prefix') return;
+  const frequency = headword ? null : postingFrequency(context, posting);
+  if (!match) {
+    match = newCandidate(context, posting.articleId, 'prefix');
+    matches.set(posting.articleId, match);
+  } else if (
+    match.prefixHeadword ||
+    (!headword && frequencyRank(frequency) <= frequencyRank(match.frequencyTotal))
+  ) {
+    // At most one representative prefix reading per article. Avoid retaining
+    // thousands of form reasons while the user is typing a short query.
+    return;
+  }
+  match.prefixHeadword = headword;
+  match.prefixGrammarId = headword ? 0 : posting.grammarId;
+  match.flags = posting.flags;
+  match.sourceMask = posting.sourceMask;
+  match.frequencyTotal = frequency;
+  match.reasons = [{ type: 'prefix', matched: word }];
+}
+
+/** One range scan over the binary index, no separate headword or morphology lookup. */
+function collectMatches(
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  rawQuery: string,
+  query: string,
+) {
+  const exactIds = new Set<number>();
+  const index = context.data.searchIndex;
+  for (const word of index.prefix(query)) {
+    for (const posting of index.analyses(word)) {
+      if (word.word === query)
+        collectExact(context, matches, exactIds, rawQuery, word.word, posting);
+      else collectPrefix(context, matches, word.word, posting);
+    }
+  }
+  return exactIds;
+}
+
 function collectOriginalReferences(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  exactIds: number[],
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  exactIds: Set<number>,
 ) {
   for (const sourceId of exactIds) {
-    for (const link of getSearchLinks(index, sourceId)) {
-      const [targetId, grammar, tags, display, sense, context] = link;
-
-      // Lexical links are search candidates only from reference-only entries.
-      if (grammar || index.aliasIds.has(sourceId)) {
-        addSearchMatch(index, matches, targetId, 'reference', {
+    for (const [targetId, grammar, tags, display, sense, refContext] of getSearchLinks(
+      context,
+      sourceId,
+    )) {
+      if (grammar || context.aliasIds.has(sourceId)) {
+        addReference(context, matches, targetId, 'reference', {
           type: 'reference',
           from: sourceId,
           grammar: !!grammar,
           tags,
           display,
           sense,
-          context,
+          context: refContext,
         });
       }
     }
@@ -268,226 +374,161 @@ function hasSingleReferenceTarget(links: ReferenceLink[]) {
   return new Set(links.map(([targetId]) => targetId)).size === 1;
 }
 
-function selectChainLinks(index: SearchIndex, match: SearchMatch) {
-  const links = getSearchLinks(index, match.id);
+function selectChainLinks(context: SearchContext, match: Candidate) {
+  const links = getSearchLinks(context, match.id);
   if (
-    index.aliasIds.has(match.id) &&
+    context.aliasIds.has(match.id) &&
     hasSingleReferenceTarget(links) &&
     links.every(([, , , , sense]) => !sense)
-  ) {
+  )
     return links;
-  }
-
-  // Follow a participle only when the independent morphology analysis agrees
-  // and the original source points to a single, unambiguous participial target.
   const participialLinks = links.filter(
     ([, grammar, tags, , sense]) => grammar && tags.includes('participium') && !sense,
   );
-  const isParticiple = match.features.some((feature) => feature.startsWith('V.PTCP;'));
-  if (isParticiple && hasSingleReferenceTarget(participialLinks)) {
-    return participialLinks;
-  }
-
-  return [];
+  const isParticiple = match.features.some((feature) => feature.startsWith('V.PTCP'));
+  // An exact inflection of a source-defined participle may be coded ADJ by
+  // a declension source. The original, unambiguous participial link remains authoritative.
+  const sourceParticiple =
+    match.reasons.some((reason) => reason.type === 'form') &&
+    context.data.previews?.[match.id]?.grammar.some((label) => label.pos === 'V.PTCP');
+  return (isParticiple || sourceParticiple) && hasSingleReferenceTarget(participialLinks)
+    ? participialLinks
+    : [];
 }
 
-function collectReferenceChains(index: SearchIndex, matches: Map<number, SearchMatch>) {
-  // Snapshot the initial matches: targets added here must not trigger recursion.
+function collectReferenceChains(context: SearchContext, matches: Map<number, Candidate>) {
   for (const match of [...matches.values()]) {
+    if (match.kind === 'prefix') continue;
     const incoming = match.reasons.filter((reason) => reason.type === 'reference');
-    if (incoming.some((reason) => reason.sense)) {
-      continue;
-    }
-
-    for (const link of selectChainLinks(index, match)) {
-      const [targetId, grammar, tags, display, sense, context] = link;
-      if (targetId === match.id || incoming.some((reason) => reason.from === targetId)) {
-        continue;
-      }
-
-      addSearchMatch(index, matches, targetId, 'chain', {
+    if (incoming.some((reason) => reason.sense)) continue;
+    for (const [targetId, grammar, tags, display, sense, refContext] of selectChainLinks(
+      context,
+      match,
+    )) {
+      if (targetId === match.id || incoming.some((reason) => reason.from === targetId)) continue;
+      addReference(context, matches, targetId, 'chain', {
         type: 'chain',
         via: match.id,
         grammar: !!grammar,
         tags,
         display,
         sense,
-        context,
+        context: refContext,
       });
     }
   }
 }
 
-function collectPrefixMatches(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  query: string,
-) {
-  const { headwords, idsByNormalizedKey } = index;
-  const start = findPrefixStart(headwords, query);
-
-  for (let position = start; position < headwords.length; position++) {
-    const headword = headwords[position];
-    if (!headword.startsWith(query)) {
-      break;
-    }
-    if (headword === query) {
-      continue;
-    }
-    for (const id of idsByNormalizedKey.get(headword) ?? []) {
-      addSearchMatch(index, matches, id, 'prefix', { type: 'prefix', matched: headword });
-    }
-  }
-}
-
-function collectFragmentMatches(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  query: string,
-) {
-  for (const headword of index.headwords) {
-    if (headword === query || headword.startsWith(query) || !headword.includes(query)) {
-      continue;
-    }
-    for (const id of index.idsByNormalizedKey.get(headword) ?? []) {
-      addSearchMatch(index, matches, id, 'fragment', { type: 'fragment', matched: headword });
-    }
-  }
-}
-
-function collectPartialReferences(index: SearchIndex, matches: Map<number, SearchMatch>) {
-  // Expand original grammar links once, without overriding existing evidence.
+function collectPartialReferences(context: SearchContext, matches: Map<number, Candidate>) {
   const partialMatches = [...matches.values()].filter(
-    (match) => match.kind === 'prefix' || match.kind === 'fragment',
+    (match) => match.kind === 'prefix' && match.prefixHeadword,
   );
-  const existingIds = new Set(matches.keys());
-
   for (const match of partialMatches) {
-    for (const link of getSearchLinks(index, match.id)) {
-      const [targetId, grammar, tags, display, sense, context] = link;
-      if (!grammar || !tags?.length || targetId === match.id || existingIds.has(targetId)) {
-        continue;
-      }
-
-      addSearchMatch(index, matches, targetId, 'partialReference', {
+    for (const [targetId, grammar, tags, display, sense, refContext] of getSearchLinks(
+      context,
+      match.id,
+    )) {
+      if (!grammar || !tags?.length || targetId === match.id) continue;
+      addReference(context, matches, targetId, 'partialReference', {
         type: 'partialReference',
         from: match.id,
-        matchKind: match.kind,
+        matchKind: 'prefix',
         grammar: true,
         tags,
         display,
         sense,
-        context,
+        context: refContext,
       });
     }
   }
 }
 
-function morphologyEvidenceRank(match: SearchMatch) {
-  // Evidence from both sources is preferred, then UniMorph, then headings.
-  switch (match.flags) {
-    case 3:
-      return 0;
-    case 2:
-      return 1;
-    case 1:
-      return 2;
-    default:
-      return 3;
-  }
+function evidenceRank(match: SearchMatch) {
+  // UniMorph and Wiktextract share lineage; never count them as independent votes.
+  const sources = match.sourceMask;
+  return (
+    Number(!!(sources & sourceBits.kuzavinis)) +
+    Number(!!(sources & sourceBits.latincy)) +
+    Number(!!(sources & sourceBits.latinflexi)) +
+    Number(!!(sources & (sourceBits.unimorph | sourceBits.wiktextract)))
+  );
 }
 
-function sortSearchMatches(matches: Map<number, SearchMatch>, rawQuery: string) {
+function sortSearchMatches(matches: Map<number, Candidate>, rawQuery: string) {
   const collator = new Intl.Collator('lt', { sensitivity: 'base' });
   return [...matches.values()].sort((left, right) => {
-    const rankDifference = RANK[left.kind] - RANK[right.kind];
-    if (rankDifference !== 0) {
-      return rankDifference;
-    }
-
+    const rank = RANK[left.kind] - RANK[right.kind];
+    if (rank) return rank;
     if (left.kind === 'exact') {
-      const exactDifference = Number(right.key === rawQuery) - Number(left.key === rawQuery);
-      if (exactDifference !== 0) {
-        return exactDifference;
-      }
+      const exact = Number(right.key === rawQuery) - Number(left.key === rawQuery);
+      if (exact) return exact;
     }
-
-    if (left.kind === 'morphology') {
-      const evidenceDifference = morphologyEvidenceRank(left) - morphologyEvidenceRank(right);
-      if (evidenceDifference !== 0) {
-        return evidenceDifference;
-      }
+    if (left.kind === 'prefix') {
+      const heading = Number(right.prefixHeadword) - Number(left.prefixHeadword);
+      if (heading) return heading;
     }
-
+    if (left.kind === 'morphology' || (left.kind === 'prefix' && !left.prefixHeadword)) {
+      const frequency = frequencyRank(right.frequencyTotal) - frequencyRank(left.frequencyTotal);
+      if (frequency) return frequency;
+      const evidence = evidenceRank(right) - evidenceRank(left);
+      if (evidence) return evidence;
+    }
     return collator.compare(left.key, right.key) || compareSearchKeys(left.key, right.key);
   });
 }
 
-function isReferenceOnlyMatch(match: SearchMatch) {
+function isReferenceOnlyMatch(match: Candidate) {
   return (
     ['reference', 'chain', 'partialReference'].includes(match.kind) &&
-    !match.reasons.some((reason) => reason.type === 'form' || reason.type === 'headword')
+    !match.reasons.some((reason) => ['form', 'headword', 'prefix'].includes(reason.type))
   );
 }
 
-/** Hide only redundant unambiguous redirects, never independent evidence. */
 function compactSearchMatches(
-  index: SearchIndex,
-  matches: Map<number, SearchMatch>,
-  sortedMatches: SearchMatch[],
+  context: SearchContext,
+  matches: Map<number, Candidate>,
+  sorted: Candidate[],
 ) {
-  const hiddenIds = new Set();
-
-  for (const match of sortedMatches) {
-    if (hiddenIds.has(match.id)) {
-      continue;
-    }
-
+  const hidden = new Set<number>();
+  for (const match of sorted) {
+    if (hidden.has(match.id)) continue;
     let id = match.id;
     const visited = new Set([id]);
-
-    while (index.aliasIds.has(id)) {
-      const links = getSearchLinks(index, id);
-      if (!hasSingleReferenceTarget(links) || links.some(([, , , , sense]) => sense)) {
-        break;
-      }
-
-      const targetId = links[0][0];
-      if (visited.has(targetId)) {
-        break;
-      }
-      visited.add(targetId);
-
-      const candidate = matches.get(targetId);
-      if (!candidate || RANK[candidate.kind] < RANK[match.kind]) {
-        break;
-      }
-      if (isReferenceOnlyMatch(candidate)) {
-        hiddenIds.add(targetId);
-      }
-
-      id = targetId;
+    while (context.aliasIds.has(id)) {
+      const links = getSearchLinks(context, id);
+      if (!hasSingleReferenceTarget(links) || links.some(([, , , , sense]) => sense)) break;
+      const target = links[0][0];
+      if (visited.has(target)) break;
+      visited.add(target);
+      const candidate = matches.get(target);
+      if (!candidate || RANK[candidate.kind] < RANK[match.kind]) break;
+      if (isReferenceOnlyMatch(candidate)) hidden.add(target);
+      id = target;
     }
   }
-
-  return sortedMatches.filter((match) => !hiddenIds.has(match.id));
+  return sorted.filter((match) => !hidden.has(match.id));
 }
 
-function summarizeSearchMatches(
+function summarize(
+  context: SearchContext,
   rawQuery: string,
-  normalizedQuery: string,
-  matches: SearchMatch[],
+  query: string,
+  matches: Candidate[],
   limit: number,
 ): SearchResponse {
   const counts: SearchResponse['counts'] = {};
-  for (const match of matches) {
-    counts[match.kind] = (counts[match.kind] || 0) + 1;
-  }
-
+  for (const match of matches) counts[match.kind] = (counts[match.kind] || 0) + 1;
+  const results = matches.slice(0, limit).map(({ prefixHeadword, prefixGrammarId, ...match }) => {
+    if (match.kind === 'prefix' && !prefixHeadword && prefixGrammarId) {
+      const feature = displayGrammar(context.data.searchIndex, prefixGrammarId);
+      if (feature) match.features = [feature];
+    }
+    return match;
+  });
   return {
     query: rawQuery,
-    normalized: normalizedQuery,
-    results: matches.slice(0, limit),
+    normalized: query,
+    results,
     counts,
     total: matches.length,
     truncated: matches.length > limit,
@@ -495,51 +536,46 @@ function summarizeSearchMatches(
 }
 
 function searchDictionaryIndex(
-  index: SearchIndex,
+  context: SearchContext,
   input: string,
-  { limit = 50, compact = false }: { limit?: number; compact?: boolean } = {},
+  { limit = 50, compact = false } = {},
 ) {
   const rawQuery = cleanQuery(input);
-  const normalizedQuery = norm(rawQuery);
-
-  if (!normalizedQuery || normalizedQuery.length > MAX_QUERY_LENGTH) {
-    return summarizeSearchMatches(rawQuery, normalizedQuery, [], 0);
-  }
-
-  const matches = new Map<number, SearchMatch>();
-  const exactIds = index.idsByNormalizedKey.get(normalizedQuery) || [];
-
-  collectDirectMatches(index, matches, rawQuery, normalizedQuery, exactIds);
-  collectOriginalReferences(index, matches, exactIds);
-  collectReferenceChains(index, matches);
-  collectPrefixMatches(index, matches, normalizedQuery);
-
-  if (normalizedQuery.length >= MIN_FRAGMENT_LENGTH) {
-    collectFragmentMatches(index, matches, normalizedQuery);
-    collectPartialReferences(index, matches);
-  }
-
-  let sortedMatches = sortSearchMatches(matches, rawQuery);
-  if (compact) {
-    sortedMatches = compactSearchMatches(index, matches, sortedMatches);
-  }
-
-  return summarizeSearchMatches(rawQuery, normalizedQuery, sortedMatches, limit);
+  const query = norm(rawQuery);
+  if (!query || query.length > MAX_QUERY_LENGTH) return summarize(context, rawQuery, query, [], 0);
+  const matches = new Map<number, Candidate>();
+  const exactIds = collectMatches(context, matches, rawQuery, query);
+  collectOriginalReferences(context, matches, exactIds);
+  collectReferenceChains(context, matches);
+  if (query.length >= MIN_REFERENCE_PREFIX_LENGTH) collectPartialReferences(context, matches);
+  let sorted = sortSearchMatches(matches, rawQuery);
+  if (compact) sorted = compactSearchMatches(context, matches, sorted);
+  return summarize(context, rawQuery, query, sorted, Math.max(0, limit));
 }
 
 export type SearchEngine = ReturnType<typeof createSearch>;
 
-/** Prepare an index once and expose the existing search and reference API. */
+/** Prepare metadata and expose the existing search and reference API. No search structure is built. */
 export function createSearch(data: DictionaryData) {
-  const index = buildSearchIndex(data);
-
+  if (data.searchIndex.header.articleCount !== data.keys.length)
+    throw new Error('Search index article count mismatch');
+  const context = { data, aliasIds: new Set(data.aliases) };
   return {
     search: (input: string, options?: { limit?: number; compact?: boolean }) =>
-      searchDictionaryIndex(index, input, options),
-    lookupRef: (target: string) =>
-      index.idByKey.get(target) ?? index.idsByNormalizedKey.get(norm(target))?.[0] ?? null,
-    links: (id: number) => getSearchLinks(index, id),
-    isAlias: (id: number) => index.aliasIds.has(id),
+      searchDictionaryIndex(context, input, options),
+    lookupRef: (target: string) => {
+      const word = data.searchIndex.exact(norm(target));
+      if (!word) return null;
+      let fallback: number | null = null;
+      for (const posting of data.searchIndex.analyses(word)) {
+        if (!(posting.flags & analysisFlags.headword)) continue;
+        if (data.keys[posting.articleId] === target) return posting.articleId;
+        if (fallback === null || posting.articleId < fallback) fallback = posting.articleId;
+      }
+      return fallback;
+    },
+    links: (id: number) => getSearchLinks(context, id),
+    isAlias: (id: number) => context.aliasIds.has(id),
     keys: data.keys,
     articles: data.articles,
   };

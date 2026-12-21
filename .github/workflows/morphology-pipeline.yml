@@ -64,3 +64,11 @@ jobs:
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
+      - name: Preserve web assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphology-web-assets
+          path: morphology/pipeline/data/11_web/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

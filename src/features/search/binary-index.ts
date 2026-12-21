@@ -360,6 +360,15 @@ export function openBinaryIndex(
     };
   }
 
+  /** Read just the total corpus count for ranking; do not allocate a frequency object. */
+  function frequencyTotalAt(id: number): number | null {
+    if (id === -1) return null;
+    checkId(id, header.frequencyCount, 'frequency');
+    const value = data.getInt32(header.frequencyOffset + id * FREQUENCY_BYTES, LITTLE_ENDIAN);
+    if (value < -1) fail('frequency below missing sentinel');
+    return value === -1 ? null : value;
+  }
+
   /** Explicit O(file size) verification for tests/builds; not called on open. */
   function validate(): void {
     let count = 0;
@@ -396,5 +405,15 @@ export function openBinaryIndex(
     for (let id = 0; id < header.frequencyCount; id++) frequencyAt(id);
   }
 
-  return { header, prefix, exact, analysisAt, analyses, grammarAt, frequencyAt, validate };
+  return {
+    header,
+    prefix,
+    exact,
+    analysisAt,
+    analyses,
+    grammarAt,
+    frequencyAt,
+    frequencyTotalAt,
+    validate,
+  };
 }

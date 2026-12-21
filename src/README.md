@@ -126,3 +126,16 @@ The controller decomposition build (`5b28220df932c149`) has 292,733 raw JavaScri
 The feature organization build (`e86a562d1ebca517`) has 292,930 raw JavaScript bytes (92,129 gzip bytes using `gzip -n`); the stylesheet and standalone PWA helper are byte-identical.
 
 The design-system build (`aa0eda9c81e5de61`) emits 21,947 raw CSS bytes (5,391 gzip bytes using `gzip -n`), down from 25,682 (6,378 gzip). JavaScript remains about 293 KB raw. The original theme, dictionary data and standalone PWA helper remain unchanged.
+
+
+## Binary search data
+
+The locked `asset-manifest.json` and original source JSON blobs remain the
+pipeline's canonical input. The application uses `search-asset-manifest.json`:
+a KZIX binary search asset, compact JSON article metadata (keys, previews,
+aliases, original references), and the unchanged original dictionary text.
+The app loads metadata and binary in parallel, validates hashes and dictionary
+identity, then loads text progressively. No legacy JSON forms/features are
+published. See [KZIX](../morphology/BINARY_INDEX.md) and
+[the pipeline](../morphology/README.md). To update runtime assets, run stages
+10 and 11 with `11_prepare_web_assets.py --install`, then build as usual.

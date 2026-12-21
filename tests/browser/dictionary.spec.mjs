@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const buildInfo = JSON.parse(readFileSync('docs/build-info.json', 'utf8'));
-const indexAsset = '**/data/search-index-*.json.gz';
+const indexAsset = '**/data/search-index-*.bin.gz';
 const dictionaryAsset = '**/data/dictionary-*.json.gz';
 
 function result(page, word) {
@@ -82,7 +82,14 @@ test('search previews, morphology, references, and navigation', async ({ page })
   await page.locator('#forward').click();
   await expectArticle(page, 'puella', 'merg');
   await search(page, 'fui');
-  await expect(result(page, 'prosum')).toHaveAttribute('data-kind', 'partialReference');
+  await expect(result(page, 'prosum')).toHaveCount(0);
+  await expect(result(page, 'sum')).toBeVisible();
+  await search(page, 'est');
+  await expect(result(page, 'sum')).toHaveAttribute('data-kind', 'morphology');
+  await expect(result(page, 'sum')).toContainText(/praesens.*indicativus/);
+  await search(page, 'eram');
+  await expect(result(page, 'sum')).toContainText('imperfectum');
+  await search(page, 'fui');
   await result(page, 'fui').click();
   await expectArticle(page, 'fui', 'fuī');
   await expect(page.locator('.inline-reference')).toHaveCount(1);

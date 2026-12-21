@@ -8,11 +8,7 @@ The current pre-1.0 version is defined in [VERSION](VERSION). A separate determi
 
 The application shell now uses separate, versioned JavaScript and stylesheet resources instead of embedding both in HTML. The service worker pre-caches the complete shell for offline use.
 
-The search engine now separates index construction, match collection, reference expansion, ranking and result summarization into named functions. Its public API, search behavior and dictionary data are unchanged.
-
-Search engine and search tests are formatted consistently with Prettier; no search behaviour changes.
-
-Search no longer guesses misspelled headwords or inflected forms. Exact, morphological, reference, prefix and substring matches are unchanged, including within the indexes.
+Search now uses a single precomputed [KZIX binary prefix index](morphology/BINARY_INDEX.md) for original headwords and inflected forms, with historical frequency ranking and original dictionary reference expansion. Substring and typo guessing are deliberately absent. The browser does not download the legacy JSON form map. The original article and preview data remain unchanged.
 
 Reference-only articles now expand subsequent reference-only targets inline, with cycle and duplicate protection.
 
@@ -64,13 +60,13 @@ Run `npm ci` to install the pinned React runtime and development tools, then `np
 
 ## Install as an app
 
-Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported browser. Tap **Įdiegti programėlę** on the welcome screen for illustrated installation instructions automatically matched to your browser, device and preferred language (Lithuanian or English). If the browser provides a native installation prompt, the dialog also offers an Install now button. You can manually change operating system, browser or language using separate dropdowns. The reusable module is documented in [src/README.md](src/README.md#reusable-pwa-installation-help). On Android Chrome, you can also use the browser menu → Install app (or Add to Home screen). On iOS Safari, use Share → Add to Home Screen. The PWA uses standalone mode with its own book icon, without reusing the VU logo as the application icon. Once both original data downloads finish, it can work offline subject to available browser storage.
+Open the [live application](https://skyjur.github.io/kuzavinis/) in a supported browser. Tap **Įdiegti programėlę** on the welcome screen for illustrated installation instructions automatically matched to your browser, device and preferred language (Lithuanian or English). If the browser provides a native installation prompt, the dialog also offers an Install now button. You can manually change operating system, browser or language using separate dropdowns. The reusable module is documented in [src/README.md](src/README.md#reusable-pwa-installation-help). On Android Chrome, you can also use the browser menu → Install app (or Add to Home screen). On iOS Safari, use Share → Add to Home Screen. The PWA uses standalone mode with its own book icon, without reusing the VU logo as the application icon. Once the search index, article metadata and dictionary downloads finish, it can work offline subject to available browser storage.
 
 ## Licence and attribution
 
-The original Kuzavinis software code and original software documentation were developed with AI assistance and are released under the [MIT License](LICENSE), © 2026 Kuzavinis contributors, to the extent that the contributors hold applicable rights. This licence does not apply to the dictionary content, UniMorph data or derived data, VU/FLF logo or other third-party rights. The full MIT text and separate rights notices are available offline in the welcome-screen copyright and licensing dialog.
+The original Kuzavinis software code and original software documentation were developed with AI assistance and are released under the [MIT License](LICENSE), © 2026 Kuzavinis contributors, to the extent that the contributors hold applicable rights. This licence does not apply to the dictionary content, morphological source data or derived data, VU/FLF logo or other third-party rights. The full MIT text and separate rights notices are available offline in the welcome-screen copyright and licensing dialog.
 
 - **Kazimieras Kuzavinis**, *Lotynų–lietuvių kalbų žodynas* (2nd edition, 2007). Digital edition: © Vilniaus universitetas, 2009–2011. [Original VU dictionary page](https://www.flf.vu.lt/institutai/arksi/struktura/kfk/lotynu-lietuviu-kalbu-zodynas). The original rights notice remains in the application. This is an independent student project; it is not an official VU website.
 - **UniMorph Latin** ([unimorph/lat](https://github.com/unimorph/lat)), sourced from English Wiktionary. Contributors: Kyle Gorman, Arya McCarthy, Ryan Cotterell, Khuyagbaatar Batsuren. The UniMorph data and derived UniMorph analyses/index mappings are available under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The app filters and aligns morphology with dictionary entries; automatic analyses can contain errors.
 
-The dictionary's copyright is distinct from the application's original code and the UniMorph data licence.
+The dictionary's copyright is distinct from the application's original code and the morphological source licences. See [morphology source attribution](src/MORPHOLOGY_SOURCES.md) for every source and version.

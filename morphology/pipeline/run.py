@@ -25,6 +25,7 @@ STEPS = [
     ("08", "08_validate.py", "validated"),
     ("09", "09_export.py", "exported"),
     ("10", "10_compile_binary_index.py", "binary"),
+    ("11", "11_prepare_web_assets.py", "web"),
 ]
 
 

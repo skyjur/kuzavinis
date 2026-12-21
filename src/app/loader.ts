@@ -4,6 +4,7 @@ import { startApp } from './controller.ts';
 import type { LoadStage } from '../features/dictionary/dictionary.ts';
 import type { BootState } from '../features/navigation/browser-navigation.ts';
 import type { DictionaryData } from '../features/search/search.ts';
+import { openBinaryIndex } from '../features/search/binary-index.ts';
 
 // Versioned assets: the lightweight search index always completes first.
 const DATA_CACHE = 'kuzavinis-data-v1';
@@ -22,8 +23,9 @@ interface AssetManifest {
   entryCount: number;
   index: AssetInfo;
   dictionary: AssetInfo;
+  search: AssetInfo;
 }
-async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
+async function readAsset<T>(asset: AssetInfo, interpret: (raw: ArrayBuffer) => T): Promise<T> {
   const url = new URL(asset.path, location.href).href;
   let cache = null;
   try {
@@ -32,7 +34,7 @@ async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
     console.warn('Data cache not available:', error);
   }
   async function decode(bytes) {
-    // Some servers transparently decode Content-Encoding: gzip. Accept raw JSON
+    // Some servers transparently decode Content-Encoding: gzip. Accept raw bytes
     // only if its independently known size and hash match too.
     let raw = bytes;
     if (
@@ -47,9 +49,7 @@ async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
     }
     if (raw.byteLength !== asset.rawBytes || (await sha256(raw)) !== asset.rawSha)
       throw new Error('Žodyno duomenys pažeisti.');
-    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-    if (!validate(value)) throw new Error('Nesutampa žodyno duomenų versijos.');
-    return value;
+    return interpret(raw);
   }
   if (cache) {
     try {
@@ -78,6 +78,15 @@ async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
     }
   return value;
 }
+function readJsonAsset<T>(asset: AssetInfo, validate: (value: T) => boolean): Promise<T> {
+  return readAsset(asset, (raw) => {
+    const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)) as T;
+    if (!validate(value)) throw new Error('Nesutampa žodyno duomenų versijos.');
+    return value;
+  });
+}
+type ArticleMetadata = Omit<DictionaryData, 'articles' | 'searchIndex'> & { schemaVersion: number };
+
 export function bootstrap({ version, assets }: { version: string; assets: AssetManifest }) {
   const $ = (id) => document.getElementById(id);
   const license = $('aboutDialog').querySelector('.license-text').textContent;
@@ -135,19 +144,23 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     paintBoot();
     let data: DictionaryData;
     try {
-      data = await readAsset(
-        assets.index,
-        (x) =>
-          x.schemaVersion === 2 &&
-          Array.isArray(x.keys) &&
-          x.keys.length === assets.entryCount &&
-          Array.isArray(x.previews) &&
-          x.previews.length === x.keys.length &&
-          !!x.forms &&
-          Array.isArray(x.features) &&
-          !!x.refs &&
-          Array.isArray(x.aliases),
-      );
+      const [metadata, searchIndex] = await Promise.all([
+        readJsonAsset<ArticleMetadata>(
+          assets.index,
+          (x) =>
+            x.schemaVersion === 3 &&
+            Array.isArray(x.keys) &&
+            x.keys.length === assets.entryCount &&
+            Array.isArray(x.previews) &&
+            x.previews.length === x.keys.length &&
+            !!x.refs &&
+            Array.isArray(x.aliases),
+        ),
+        readAsset(assets.search, (raw) => openBinaryIndex(raw, assets.dictionary.rawSha)),
+      ]);
+      if (searchIndex.header.articleCount !== metadata.keys.length)
+        throw new Error('Nesutampa žodyno duomenų versijos.');
+      data = { ...metadata, searchIndex, articles: [] };
     } catch (error) {
       console.warn('Index loading failed:', error);
       booting = false;
@@ -157,7 +170,6 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
     }
     document.removeEventListener('keydown', onShortcut);
     ui.update({ boot: false });
-    data.articles = [];
     status('dictionary');
     startApp(
       data,
@@ -165,7 +177,7 @@ export function bootstrap({ version, assets }: { version: string; assets: AssetM
         ui,
         status,
         loadDictionary: () =>
-          readAsset(
+          readJsonAsset<string[]>(
             assets.dictionary,
             (x) =>
               Array.isArray(x) &&
