@@ -1,8 +1,8 @@
-import { Navigation } from './navigation.mjs';
-import { alphabetKey } from '../indexes/alphabet.mjs';
+import { Navigation, type NavigationState } from './navigation.ts';
+import { alphabetKey } from '../indexes/alphabet.ts';
 
 /** Complete navigation snapshot. Named fields make history transitions explicit. */
-export function createNavigationState(overrides = {}) {
+export function createNavigationState(overrides: Partial<NavigationState> = {}): NavigationState {
   return {
     query: '',
     entryId: null,
@@ -57,7 +57,7 @@ export function createBrowserNavigation({
   let browserSync = true;
   let pendingNav = false;
   let travelTimer;
-  const hashFor = (s) => {
+  const hashFor = (s: NavigationState) => {
     let p = new URLSearchParams();
     if (s.query) p.set('q', s.query);
     if (s.indexPrefix !== null && s.indexPrefix !== '@saved') p.set('index', s.indexPrefix);
@@ -72,7 +72,7 @@ export function createBrowserNavigation({
   } catch {
     browserSync = false;
   }
-  function push(s) {
+  function push(s: NavigationState) {
     if (nav.push(s) && browserSync) {
       try {
         browser.history.pushState({ zodynas: sessionId, index: nav.index }, '', hashFor(s));

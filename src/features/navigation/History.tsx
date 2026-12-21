@@ -1,6 +1,6 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
-import { closeOutside } from '../../shared/dialog.mjs';
+import { Button } from '../../shared/Button.tsx';
+import { closeOutside } from '../../shared/dialog.ts';
 
 export function History({ recent, onEntry, onClear }) {
   return (

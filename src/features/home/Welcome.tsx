@@ -1,4 +1,16 @@
 import React from 'react';
+import type { WordList } from '../word-lists/word-lists.ts';
+
+interface WelcomeProps {
+  version: string;
+  wordLists: WordList[];
+  onOpenAlphabet?: () => void;
+  onOpenGrammar?: () => void;
+  onOpenList?: (list: WordList) => void;
+  onAbout?: () => void;
+  boot?: boolean;
+  bootError?: boolean;
+}
 
 export function Welcome({
   version,
@@ -9,7 +21,7 @@ export function Welcome({
   onAbout,
   boot = false,
   bootError = false,
-}) {
+}: WelcomeProps) {
   return (
     <div className="welcome">
       <div className="welcome-inner">

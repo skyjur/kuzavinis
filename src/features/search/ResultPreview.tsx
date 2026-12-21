@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
+import { Button } from '../../shared/Button.tsx';
 
 const POS_COLOR = {
   V: 'verb',
@@ -20,7 +20,7 @@ const STATUS = {
   depth_limit: 'Nuorodų grandinė per ilga',
 };
 
-function GrammarLabel({ text, pos, title }) {
+function GrammarLabel({ text, pos, title }: { text: string; pos: string; title?: string }) {
   return (
     <span className={'grammar-tag pos-' + (POS_COLOR[pos] || 'other')} title={title}>
       {text}
@@ -32,7 +32,15 @@ function GrammarLabels({ labels, formatPreview }) {
     <GrammarLabel key={index} text={formatPreview(label)} pos={label.pos} />
   ));
 }
-function ReferenceGrammar({ tags, node, formatReference }) {
+function ReferenceGrammar({
+  tags,
+  node,
+  formatReference,
+}: {
+  tags: string[];
+  node?: { grammar?: { pos: string }[] };
+  formatReference: (tags: string[]) => string;
+}) {
   if (!tags?.length) return null;
   const pos = tags.includes('participium')
     ? 'V.PTCP'
@@ -141,7 +149,7 @@ function scopedPreview(r, data) {
   const reasons = r.reasons.filter((x) =>
     ['reference', 'chain', 'partialReference'].includes(x.type),
   );
-  const nums = [...new Set(reasons.map((x) => x.sense || 0))];
+  const nums = [...new Set<number>(reasons.map((x) => x.sense || 0))];
   const number =
     ['reference', 'chain', 'partialReference'].includes(r.kind) && nums.length === 1 ? nums[0] : 0;
   return {
@@ -150,7 +158,7 @@ function scopedPreview(r, data) {
   };
 }
 
-function Branch({ branch, prefix, formats }) {
+function Branch({ branch, prefix = undefined, formats }) {
   return (
     <>
       <ResultPath nodes={branch.path} steps={branch.steps} prefix={prefix} formats={formats} />

@@ -1,13 +1,21 @@
+export interface WordList {
+  name: string;
+  words: string[];
+}
+
 /** Persisted lists; list identity is stable for an active view. */
 export function createWordLists({ idMap, storage, onSaveError }) {
   const LIST_STORE = 'zodynas-v1.word-lists';
-  let wordLists = [];
+  let wordLists: WordList[] = [];
   try {
     const raw = JSON.parse(storage.getItem(LIST_STORE) || '[]');
     if (Array.isArray(raw))
       wordLists = raw
         .filter((x) => x && typeof x.name === 'string' && Array.isArray(x.words))
-        .map((x) => ({ name: x.name, words: [...new Set(x.words.filter((k) => idMap.has(k)))] }));
+        .map((x) => ({
+          name: x.name,
+          words: [...new Set<string>(x.words.filter((k) => idMap.has(k)))],
+        }));
   } catch {}
   const sortedWords = (list) =>
     [...list.words].sort(
@@ -20,7 +28,7 @@ export function createWordLists({ idMap, storage, onSaveError }) {
       onSaveError();
     }
   }
-  function nameList(list, name) {
+  function nameList(list: WordList | null, name: string) {
     if (!name?.trim()) return null;
     if (list) {
       list.name = name.trim();
@@ -31,17 +39,17 @@ export function createWordLists({ idMap, storage, onSaveError }) {
     saveLists();
     return list;
   }
-  function toggle(list, word, checked) {
+  function toggle(list: WordList, word: string, checked: boolean) {
     list.words = checked
       ? [...new Set([...list.words, word])]
       : list.words.filter((key) => key !== word);
     saveLists();
   }
-  function remove(list) {
+  function remove(list: WordList) {
     wordLists = wordLists.filter((item) => item !== list);
     saveLists();
   }
-  function ids(list) {
+  function ids(list: WordList) {
     return sortedWords(list).map((key) => idMap.get(key));
   }
   return {

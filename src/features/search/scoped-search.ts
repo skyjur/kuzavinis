@@ -1,19 +1,22 @@
-import { alphabetKey } from '../indexes/alphabet.mjs';
-import { formatLatinFeature as ft, formatLatinReference as gt } from '../dictionary/grammar.mjs';
+import type { SearchMatch, SearchResponse } from './search.ts';
+import type { NavigationState } from '../navigation/navigation.ts';
+import type { createDictionarySession } from '../dictionary/dictionary.ts';
+import { alphabetKey } from '../indexes/alphabet.ts';
+import { formatLatinFeature as ft, formatLatinReference as gt } from '../dictionary/grammar.ts';
 
-export function searchScope(state) {
+export function searchScope(state: NavigationState) {
   return state.indexPrefix === '@saved'
     ? { prefix: null, tag: null }
     : { prefix: state.indexPrefix, tag: state.grammarTag };
 }
 
 /** Cache scoped candidate sets separately from the most recent query. */
-export function createScopedSearch(dictionary) {
+export function createScopedSearch(dictionary: ReturnType<typeof createDictionarySession>) {
   const { engine, keys, getSourceGrammar } = dictionary;
   let cacheKey = '',
-    cacheResult = null;
-  const scopeCache = new Map();
-  function scopeLabel(s) {
+    cacheResult: SearchResponse = null;
+  const scopeCache = new Map<string, Set<number>>();
+  function scopeLabel(s: NavigationState) {
     const { prefix, tag } = searchScope(s);
     return [
       tag !== null
@@ -26,7 +29,7 @@ export function createScopedSearch(dictionary) {
       .filter(Boolean)
       .join(' › ');
   }
-  function getSearch(q, limit, state) {
+  function getSearch(q: string, limit: number, state: NavigationState) {
     const { prefix, tag } = searchScope(state);
     const scope = JSON.stringify([prefix, tag, dictionary.state]);
     const k = JSON.stringify([q, limit, scope]);
@@ -43,7 +46,9 @@ export function createScopedSearch(dictionary) {
           scopeCache.set(
             scope,
             new Set(
-              Array.from(ids).filter((id) => !prefix || alphabetKey(keys[id]).startsWith(prefix)),
+              Array.from<number>(ids).filter(
+                (id) => !prefix || alphabetKey(keys[id]).startsWith(prefix),
+              ),
             ),
           );
         }
@@ -54,7 +59,7 @@ export function createScopedSearch(dictionary) {
     }
     return cacheResult;
   }
-  function resultMeta(r) {
+  function resultMeta(r: SearchMatch) {
     if (r.kind === 'exact' && r.alias) {
       const tg = [...new Set(engine.links(r.id).map((l) => keys[l[0]]))];
       return tg.length ? 'Nuoroda → ' + tg.join(', ') : 'Nuoroda';

@@ -48,7 +48,7 @@ export function createWordListView({
       });
     }
     draw();
-    document.querySelector('.word-list-dialog').showModal();
+    document.querySelector<HTMLDialogElement>('.word-list-dialog').showModal();
   }
   async function printList(list) {
     if (!list.words.length) {

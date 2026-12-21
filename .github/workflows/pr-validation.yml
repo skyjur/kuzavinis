@@ -24,6 +24,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run format:check
+      - name: Check TypeScript
+        run: npm run typecheck
       - name: Rebuild and validate deployment
         run: |
           python src/build_web.py

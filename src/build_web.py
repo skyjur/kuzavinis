@@ -18,9 +18,9 @@ def build_identity(assets):
     # The validated asset manifest identifies both canonical dictionary blobs.
     sources = [
         R/'VERSION', R/'LICENSE', R/'package.json', R/'package-lock.json',
-        R/'vite.config.mjs', P/'build_web.py', P/'template.html',
+        R/'vite.config.mjs', R/'tsconfig.json', P/'build_web.py', P/'template.html',
         *sorted(file for folder in ('app', 'features', 'shared', 'styles') for file in (P/folder).rglob('*')
-                if file.is_file() and file.suffix in ('.js', '.jsx', '.mjs', '.css')),
+                if file.is_file() and file.suffix in ('.js', '.jsx', '.mjs', '.ts', '.tsx', '.css')),
         P/'asset-manifest.json', P/'sw.js', P/'manifest.webmanifest',
     ]
     fingerprints = {

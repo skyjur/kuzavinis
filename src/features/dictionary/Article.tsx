@@ -1,5 +1,17 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
+import { Button } from '../../shared/Button.tsx';
+import type { WordList } from '../word-lists/word-lists.ts';
+import type { SearchEngine } from '../search/search.ts';
+
+export interface EntryProps {
+  engine: SearchEngine;
+  keys: string[];
+  wordLists: WordList[];
+  onChoose: (word: string, onClose?: () => void) => void;
+  onClose?: () => void;
+  onEntry?: (id: number, options?: { sense?: number }) => void;
+  onAbbr?: (element: HTMLElement) => void;
+}
 
 const BLOCKED_TAGS = new Set([
   'script',
@@ -16,7 +28,17 @@ const BLOCKED_TAGS = new Set([
 const ALLOWED_TAGS = new Set(['b', 'i', 'br', 'strong', 'em', 'acronym']);
 
 /** Convert original dictionary markup to a safe React tree. No original HTML is injected. */
-export function SafeArticle({ id, engine, keys, senses = new Set(), onEntry, onAbbr }) {
+export function SafeArticle({
+  id,
+  engine,
+  keys,
+  senses = new Set<number>(),
+  onEntry,
+  onAbbr,
+}: Pick<EntryProps, 'engine' | 'keys' | 'onEntry' | 'onAbbr'> & {
+  id: number;
+  senses?: Set<number>;
+}) {
   const doc = new DOMParser().parseFromString(engine.articles[id], 'text/html');
   function convert(node, key) {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
@@ -109,7 +131,13 @@ export function SafeArticle({ id, engine, keys, senses = new Set(), onEntry, onA
   return Array.from(doc.body.childNodes, convert);
 }
 
-export function Bookmark({ word, wordLists, onChoose, className = '', onClose }) {
+export function Bookmark({
+  word,
+  wordLists,
+  onChoose,
+  className = '',
+  onClose,
+}: Pick<EntryProps, 'wordLists' | 'onChoose' | 'onClose'> & { word: string; className?: string }) {
   const saved = wordLists.some((list) => list.words.includes(word));
   return (
     <Button

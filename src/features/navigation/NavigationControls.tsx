@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
+import { Button } from '../../shared/Button.tsx';
 
 function NavButton({ id, disabled, onClick }) {
   const title = { back: 'Atgal (Alt + ←)', forward: 'Pirmyn (Alt + →)', historyBtn: 'Istorija' }[

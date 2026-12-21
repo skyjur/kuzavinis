@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { AppShell } from './AppShell.jsx';
+import { AppShell } from './AppShell.tsx';
 
 process.stdout.write(
   renderToStaticMarkup(

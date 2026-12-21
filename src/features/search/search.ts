@@ -1,5 +1,38 @@
 /** Kuzavinis search engine; no DOM, network, or external dependencies. */
 
+export interface GrammarLabel {
+  pos: string;
+  label: string;
+}
+interface PreviewNode {
+  key: string;
+  number: number;
+  label: string;
+  grammar: GrammarLabel[];
+}
+interface PreviewBranch {
+  path: PreviewNode[];
+  steps: { tags: string[]; evidence: string; display: string }[];
+  intermediate: { meaning: string; label: string }[];
+  meaning: string;
+  status: string;
+}
+export interface ArticlePreview {
+  own: string;
+  grammar: GrammarLabel[];
+  branches: PreviewBranch[];
+}
+export interface DictionaryData {
+  keys: string[];
+  articles: string[];
+  forms: Record<string, [number, number, ...number[]][]>;
+  features: string[];
+  refs: Record<number, [number, number, string[], string, number, string][]>;
+  aliases: number[];
+  previews?: ArticlePreview[];
+  scopedPreviews?: Record<number, Record<number, ArticlePreview>>;
+}
+
 const MAX_QUERY_LENGTH = 128;
 const MIN_FRAGMENT_LENGTH = 3;
 const RANK = {
@@ -12,7 +45,39 @@ const RANK = {
   partialReference: 6,
 };
 
-export function norm(value) {
+export type MatchKind = keyof typeof RANK;
+interface SearchReason {
+  type: 'headword' | 'form' | 'reference' | 'chain' | 'prefix' | 'fragment' | 'partialReference';
+  rawExact?: boolean;
+  matched?: string;
+  from?: number;
+  via?: number;
+  matchKind?: MatchKind;
+  grammar?: boolean;
+  tags?: string[];
+  display?: string;
+  sense?: number;
+  context?: string;
+}
+export interface SearchMatch {
+  id: number;
+  key: string;
+  kind: MatchKind;
+  flags: number;
+  features: string[];
+  reasons: SearchReason[];
+  alias: boolean;
+}
+export interface SearchResponse {
+  query: string;
+  normalized: string;
+  results: SearchMatch[];
+  counts: Partial<Record<MatchKind, number>>;
+  total: number;
+  truncated: boolean;
+}
+
+export function norm(value: unknown) {
   return String(value)
     .trim()
     .toLowerCase()
@@ -25,7 +90,7 @@ export function norm(value) {
     .replace(/\s+/gu, ' ');
 }
 
-export function cleanQuery(value) {
+export function cleanQuery(value: unknown) {
   const trimmed = String(value).trim();
   return trimmed.replace(/^[\s"'“”„‘’«»([{.,;:!?]+|[\s"'“”„‘’«»\])}.,;:!?]+$/gu, '') || trimmed;
 }
@@ -57,9 +122,9 @@ function findPrefixStart(headwords, query) {
   return start;
 }
 
-function buildSearchIndex(data) {
+function buildSearchIndex(data: DictionaryData) {
   const { keys, forms, features, refs, aliases } = data;
-  const idsByNormalizedKey = new Map();
+  const idsByNormalizedKey = new Map<string, number[]>();
   const idByKey = new Map(keys.map((key, id) => [key, id]));
 
   for (let id = 0; id < keys.length; id++) {
@@ -83,7 +148,9 @@ function buildSearchIndex(data) {
 }
 
 // Canonical reference tuples: [targetId, grammar, tags, display, sense, context].
-function getSearchLinks(index, id) {
+type SearchIndex = ReturnType<typeof buildSearchIndex>;
+
+function getSearchLinks(index: SearchIndex, id: number) {
   return index.refs[id] || [];
 }
 
@@ -91,7 +158,15 @@ function getSearchLinks(index, id) {
  * Collect evidence by original article ID. A stronger kind replaces a weaker
  * kind, but all distinct reasons, flags and morphological features are kept.
  */
-function addSearchMatch(index, matches, id, kind, reason, flags = 0, featureIds = []) {
+function addSearchMatch(
+  index: SearchIndex,
+  matches: Map<number, SearchMatch>,
+  id: number,
+  kind: MatchKind,
+  reason: SearchReason,
+  flags = 0,
+  featureIds: number[] = [],
+) {
   if (!Number.isInteger(id) || id < 0 || id >= index.keys.length) {
     return;
   }
@@ -373,8 +448,13 @@ function compactSearchMatches(index, matches, sortedMatches) {
   return sortedMatches.filter((match) => !hiddenIds.has(match.id));
 }
 
-function summarizeSearchMatches(rawQuery, normalizedQuery, matches, limit) {
-  const counts = {};
+function summarizeSearchMatches(
+  rawQuery: string,
+  normalizedQuery: string,
+  matches: SearchMatch[],
+  limit: number,
+): SearchResponse {
+  const counts: SearchResponse['counts'] = {};
   for (const match of matches) {
     counts[match.kind] = (counts[match.kind] || 0) + 1;
   }
@@ -390,9 +470,13 @@ function summarizeSearchMatches(rawQuery, normalizedQuery, matches, limit) {
 }
 
 function searchDictionaryIndex(
-  index,
-  input,
-  { limit = 50, compact = false, allowedIds = null } = {},
+  index: SearchIndex,
+  input: string,
+  {
+    limit = 50,
+    compact = false,
+    allowedIds = null,
+  }: { limit?: number; compact?: boolean; allowedIds?: Set<number> | null } = {},
 ) {
   const rawQuery = cleanQuery(input);
   const normalizedQuery = norm(rawQuery);
@@ -401,7 +485,7 @@ function searchDictionaryIndex(
     return summarizeSearchMatches(rawQuery, normalizedQuery, [], 0);
   }
 
-  const matches = new Map();
+  const matches = new Map<number, SearchMatch>();
   const exactIds = index.idsByNormalizedKey.get(normalizedQuery) || [];
 
   collectDirectMatches(index, matches, rawQuery, normalizedQuery, exactIds);
@@ -422,16 +506,21 @@ function searchDictionaryIndex(
   return summarizeSearchMatches(rawQuery, normalizedQuery, sortedMatches, limit);
 }
 
+export type SearchEngine = ReturnType<typeof createSearch>;
+
 /** Prepare an index once and expose the existing search and reference API. */
-export function createSearch(data) {
+export function createSearch(data: DictionaryData) {
   const index = buildSearchIndex(data);
 
   return {
-    search: (input, options) => searchDictionaryIndex(index, input, options),
-    lookupRef: (target) =>
+    search: (
+      input: string,
+      options?: { limit?: number; compact?: boolean; allowedIds?: Set<number> | null },
+    ) => searchDictionaryIndex(index, input, options),
+    lookupRef: (target: string) =>
       index.idByKey.get(target) ?? index.idsByNormalizedKey.get(norm(target))?.[0] ?? null,
-    links: (id) => getSearchLinks(index, id),
-    isAlias: (id) => index.aliasIds.has(id),
+    links: (id: number) => getSearchLinks(index, id),
+    isAlias: (id: number) => index.aliasIds.has(id),
     keys: data.keys,
     articles: data.articles,
   };

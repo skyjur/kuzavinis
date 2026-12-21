@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {extractSourceGrammar,createSourceGrammarIndex} from '../src/features/indexes/source-grammar.mjs';
-import {createAlphabetIndex} from '../src/features/indexes/alphabet.mjs';
+import {extractSourceGrammar,createSourceGrammarIndex} from '../src/features/indexes/source-grammar.ts';
+import {createAlphabetIndex} from '../src/features/indexes/alphabet.ts';
 
 const manifest=JSON.parse(readFileSync(new URL('../src/asset-manifest.json',import.meta.url)));
 const articles=JSON.parse(gunzipSync(readFileSync(new URL('../src/'+manifest.dictionary.path,import.meta.url))));

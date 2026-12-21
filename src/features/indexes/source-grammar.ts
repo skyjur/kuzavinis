@@ -27,7 +27,7 @@ const sourceGrammarGroups=[
  ['other','Aliae notae','kitos gramatinės žymos','']
 ];
 export function createSourceGrammarIndex(articles,previews=[]){
- const byLabel=new Map(),glosses=new Map();
+ const byLabel=new Map<string, number[]>(),glosses=new Map<string, string>();
  const nouns=new Map([['all',[]],['masculinum',[]],['femininum',[]],['neutrum',[]]]);
  const genders=[['masculinum','vyr. g.'],['femininum','mot. g.'],['neutrum','bev. g.']];
  for(let id=0;id<articles.length;id++){
@@ -50,7 +50,7 @@ export function createSourceGrammarIndex(articles,previews=[]){
  const root={key:'',label:'Gramatinis indeksas',children:[]};nodes.set('',root);
  function addGroup(id,label,gloss,children){
   if(!children.length)return;
-  const key='@group:'+id,ids=[...new Set(children.flatMap(child=>members.get(child.key)||[]))].sort((a,b)=>a-b);
+  const key='@group:'+id,ids=[...new Set<number>(children.flatMap(child=>members.get(child.key)||[]))].sort((a,b)=>a-b);
   const group={key,label,gloss,count:ids.length,parent:'',children:children.map(child=>child.key)};
   nodes.set(key,group);members.set(key,ids);root.children.push(key);
   for(const child of children)nodes.set(child.key,{...child,parent:key});

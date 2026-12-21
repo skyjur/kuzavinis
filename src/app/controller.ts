@@ -1,26 +1,26 @@
-import { norm } from '../features/search/search.mjs';
+import { norm, type DictionaryData } from '../features/search/search.ts';
 import {
   formatLatinFeature as ft,
   formatLatinReference as gt,
   formatLatinPreview,
-} from '../features/dictionary/grammar.mjs';
+} from '../features/dictionary/grammar.ts';
 import {
   createNavigationState,
   initialNavigation,
   createBrowserNavigation,
-} from '../features/navigation/browser-navigation.mjs';
-import { createDictionarySession } from '../features/dictionary/dictionary.mjs';
-import { createScopedSearch, searchScope } from '../features/search/scoped-search.mjs';
-import { createRecentEntries } from '../features/navigation/recent-entries.mjs';
-import { createWordLists } from '../features/word-lists/word-lists.mjs';
-import { createWordListView } from '../features/word-lists/word-list-view.mjs';
-import { createIndexView } from '../features/indexes/index-view.mjs';
-import { createArticleView } from '../features/dictionary/article-view.mjs';
+} from '../features/navigation/browser-navigation.ts';
+import { createDictionarySession } from '../features/dictionary/dictionary.ts';
+import { createScopedSearch, searchScope } from '../features/search/scoped-search.ts';
+import { createRecentEntries } from '../features/navigation/recent-entries.ts';
+import { createWordLists } from '../features/word-lists/word-lists.ts';
+import { createWordListView } from '../features/word-lists/word-list-view.ts';
+import { createIndexView } from '../features/indexes/index-view.ts';
+import { createArticleView } from '../features/dictionary/article-view.ts';
 
-export function startApp(data, resources, boot, version) {
+export function startApp(data: DictionaryData, resources, boot, version: string) {
   const $ = (id) => document.getElementById(id);
   const ui = resources.ui;
-  const $input = $('query');
+  const $input = $('query') as HTMLInputElement;
   const $results = $('results');
   const $pane = $('articlePane');
   const $article = $('article');
@@ -74,7 +74,7 @@ export function startApp(data, resources, boot, version) {
     openAlphabet,
     openGrammar,
     viewList,
-    openAbout: () => $('aboutDialog').showModal(),
+    openAbout: () => ($('aboutDialog') as HTMLDialogElement).showModal(),
     articleElement: $article,
     pane: $pane,
   });
@@ -360,9 +360,10 @@ export function startApp(data, resources, boot, version) {
     if ($('abbrPop').classList.contains('open')) ui.update({ abbr: '' });
   }
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-abbr]') && !e.target.closest('#abbrPop')) hideAbbr();
+    const target = e.target as Element;
+    if (!target.closest('[data-abbr]') && !target.closest('#abbrPop')) hideAbbr();
   });
-  const dialog = $('historyDialog');
+  const dialog = $('historyDialog') as HTMLDialogElement;
   function renderHistory() {
     ui.update({
       recent: recent.entries,

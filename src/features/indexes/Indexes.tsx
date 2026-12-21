@@ -1,6 +1,7 @@
 import React from 'react';
-import { Button } from '../../shared/Button.jsx';
-import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
+import { Button } from '../../shared/Button.tsx';
+import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.tsx';
+import type { EntryProps } from '../dictionary/Article.tsx';
 
 export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onGrammar, parent }) {
   const crumbs = [{ label: 'Pradžia', action: onHome }];
@@ -54,7 +55,18 @@ export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onG
     </div>
   );
 }
-export function IndexEntries({ info, onLevel, dictionaryState, onRetry, ...entryProps }) {
+export function IndexEntries({
+  info,
+  onLevel,
+  dictionaryState,
+  onRetry,
+  ...entryProps
+}: EntryProps & {
+  info: ReturnType<ReturnType<typeof import('./alphabet.ts').createAlphabetIndex>['browse']>;
+  onLevel: (part: string) => void;
+  dictionaryState: string;
+  onRetry: () => void;
+}) {
   return (
     <>
       {info.entries.length > 0 &&

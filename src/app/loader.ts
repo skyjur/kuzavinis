@@ -1,6 +1,7 @@
 import '../styles/index.css';
-import { mountApp } from './mountApp.jsx';
-import { startApp } from './controller.mjs';
+import { mountApp } from './mountApp.tsx';
+import { startApp } from './controller.ts';
+import type { DictionaryData } from '../features/search/search.ts';
 
 // Versioned assets: the lightweight search index always completes first.
 const DATA_CACHE = 'kuzavinis-data-v1';
@@ -8,7 +9,19 @@ const sha256 = async (bytes) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
-async function readAsset(asset, validate) {
+interface AssetInfo {
+  path: string;
+  compressedBytes: number;
+  compressedSha: string;
+  rawBytes: number;
+  rawSha: string;
+}
+interface AssetManifest {
+  entryCount: number;
+  index: AssetInfo;
+  dictionary: AssetInfo;
+}
+async function readAsset(asset: AssetInfo, validate: (value) => boolean) {
   const url = new URL(asset.path, location.href).href;
   let cache = null;
   try {
@@ -63,20 +76,20 @@ async function readAsset(asset, validate) {
     }
   return value;
 }
-export function bootstrap({ version, assets }) {
+export function bootstrap({ version, assets }: { version: string; assets: AssetManifest }) {
   const $ = (id) => document.getElementById(id);
   const license = $('aboutDialog').querySelector('.license-text').textContent;
   const ui = mountApp($('react-root'), {
     version,
     license,
   });
-  const input = $('query');
+  const input = $('query') as HTMLInputElement;
   const boot = { changed: false, query: '', submit: false };
   let booting = false;
   try {
     boot.query = new URLSearchParams(location.hash.slice(1)).get('q') || '';
   } catch {}
-  function status(state, tryAgain) {
+  function status(state: string, tryAgain?: () => void) {
     ui.update({ stage: state, retry: tryAgain || null });
   }
   function paintBoot(error = false) {
@@ -105,7 +118,12 @@ export function bootstrap({ version, assets }) {
       input.select();
     }
   }
-  ui.update({ onInput, onSubmit, onClear, onAbout: () => $('aboutDialog').showModal() });
+  ui.update({
+    onInput,
+    onSubmit,
+    onClear,
+    onAbout: () => ($('aboutDialog') as HTMLDialogElement).showModal(),
+  });
   document.addEventListener('keydown', onShortcut);
   paintBoot();
   async function start() {
@@ -113,7 +131,7 @@ export function bootstrap({ version, assets }) {
     booting = true;
     status('index');
     paintBoot();
-    let data;
+    let data: DictionaryData;
     try {
       data = await readAsset(
         assets.index,

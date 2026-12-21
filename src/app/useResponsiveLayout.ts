@@ -61,7 +61,7 @@ export function useResponsiveLayout(boot, initialSmall) {
       applySidebarWidth();
       if (save) saveSidebarWidth();
     }
-    function finishDrag(event) {
+    function finishDrag(event?: PointerEvent) {
       if (!drag || (event && event.pointerId !== drag.id)) return;
       const id = drag.id;
       drag = null;

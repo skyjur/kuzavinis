@@ -66,6 +66,7 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
       'package.json',
       'package-lock.json',
       'vite.config.mjs',
+      'tsconfig.json',
     ]) {
       cpSync(join(root, file), join(directory, file));
     }
@@ -87,23 +88,28 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     writeFileSync(join(directory, 'README.md'), 'Documentation-only change');
     assert.deepEqual(build(), initial);
 
+    appendFileSync(join(directory, 'tsconfig.json'), '\n');
+    const configChange = build();
+    assert.notEqual(configChange.buildId, initial.buildId);
+    assert.equal(configChange.version, initial.version);
+
     appendFileSync(
-      join(directory, 'src/features/home/Welcome.jsx'),
+      join(directory, 'src/features/home/Welcome.tsx'),
       '\n// React identity regression test\n',
     );
     const reactChange = build();
-    assert.notEqual(reactChange.buildId, initial.buildId);
+    assert.notEqual(reactChange.buildId, configChange.buildId);
     assert.equal(reactChange.version, initial.version);
 
     appendFileSync(
-      join(directory, 'src/features/dictionary/dictionary.mjs'),
+      join(directory, 'src/features/dictionary/dictionary.ts'),
       '\n// Application module identity regression test\n',
     );
     const appChange = build();
     assert.notEqual(appChange.buildId, reactChange.buildId);
     assert.equal(appChange.version, initial.version);
 
-    writeFileSync(join(directory, 'src/shared/build-identity-test.mjs'), '// New shared module');
+    writeFileSync(join(directory, 'src/shared/build-identity-test.ts'), '// New shared module');
     const sharedChange = build();
     assert.notEqual(sharedChange.buildId, appChange.buildId);
     assert.equal(sharedChange.version, initial.version);
