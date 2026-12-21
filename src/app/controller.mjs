@@ -71,7 +71,6 @@ export function startApp(data, resources, boot, version) {
     entryProps,
     goHome,
     showResults,
-    openEntry,
     openAlphabet,
     openGrammar,
     viewList,
@@ -131,9 +130,6 @@ export function startApp(data, resources, boot, version) {
       articleScroll: !mobile() || showingArticle ? $pane.scrollTop : s.articleScroll,
       limit: s.query === draft ? resultLimit : s.limit,
     });
-  }
-  function updateButtons() {
-    ui.update({ canBack: nav.canBack, canForward: nav.canForward });
   }
   function setView(showArticle) {
     ui.update({
@@ -287,7 +283,6 @@ export function startApp(data, resources, boot, version) {
     hideAbbr();
     renderResults();
     renderArticle(s);
-    updateButtons();
     requestAnimationFrame(() => {
       $results.scrollTop = s.listScroll || 0;
       $pane.scrollTop = s.articleScroll || 0;
@@ -428,5 +423,4 @@ export function startApp(data, resources, boot, version) {
   if (boot.submit && draft.trim() && result.results.length)
     openEntry(result.results[0].id, { fromSearch: true });
   loadDictionary();
-  return { loadDictionary };
 }

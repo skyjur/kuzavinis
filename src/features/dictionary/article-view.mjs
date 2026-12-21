@@ -9,7 +9,6 @@ export function createArticleView({
   entryProps,
   goHome,
   showResults,
-  openEntry,
   openAlphabet,
   openGrammar,
   viewList,
@@ -41,7 +40,6 @@ export function createArticleView({
       dictionaryState: dictionary.state,
       onHome: goHome,
       onResults: showResults,
-      onEntry: openEntry,
       onRetry: loadDictionary,
       formatReference: formatLatinReference,
     });

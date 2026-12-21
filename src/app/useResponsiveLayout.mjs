@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 const WIDTH_STORE = 'zodynas-v1.sidebar-width';
 const MOBILE_QUERY = '(max-width:820px)';
 
-export function sidebarBounds(viewportWidth) {
+function sidebarBounds(viewportWidth) {
   return { min: 250, max: Math.max(250, Math.min(640, viewportWidth - 368)) };
 }
 
