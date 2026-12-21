@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {formatLatinFeature,formatLatinReference,formatLatinPreview} from '../src/grammar.mjs';
+import {formatLatinFeature,formatLatinReference,formatLatinPreview} from '../src/features/dictionary/grammar.mjs';
 const features={
  'N;GEN;PL':'nomen substantivum · genetivus · pluralis',
  'ADJ;NOM;MASC+FEM;SG':'nomen adiectivum · nominativus · masculinum / femininum · singularis',

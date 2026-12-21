@@ -36,7 +36,7 @@ test('HTML links to standalone content-versioned JavaScript and CSS', () => {
     page,
     /__(?:APP_VERSION|BUILD_ID|STYLE_HASH|SCRIPT_HASH|MIT_LICENSE|BOOT_MARKUP|CODE)__/,
   );
-  assert.equal(read('docs/app.css'), read('src/styles.css'));
+  assert.equal(read('docs/app.css'), read('src/styles/styles.css'));
   assert.ok(page.includes('Copyright (c) 2026 ZodynasApp contributors'));
 });
 
@@ -86,24 +86,35 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     writeFileSync(join(directory, 'README.md'), 'Documentation-only change');
     assert.deepEqual(build(), initial);
 
-    appendFileSync(join(directory, 'src/ui/Welcome.jsx'), '\n// React identity regression test\n');
+    appendFileSync(
+      join(directory, 'src/features/home/Welcome.jsx'),
+      '\n// React identity regression test\n',
+    );
     const reactChange = build();
     assert.notEqual(reactChange.buildId, initial.buildId);
     assert.equal(reactChange.version, initial.version);
 
     appendFileSync(
-      join(directory, 'src/app/dictionary.mjs'),
+      join(directory, 'src/features/dictionary/dictionary.mjs'),
       '\n// Application module identity regression test\n',
     );
     const appChange = build();
     assert.notEqual(appChange.buildId, reactChange.buildId);
     assert.equal(appChange.version, initial.version);
 
-    appendFileSync(join(directory, 'src/styles.css'), '\n/* Shell identity regression test */\n');
+    writeFileSync(join(directory, 'src/shared/build-identity-test.mjs'), '// New shared module');
+    const sharedChange = build();
+    assert.notEqual(sharedChange.buildId, appChange.buildId);
+    assert.equal(sharedChange.version, initial.version);
+
+    appendFileSync(
+      join(directory, 'src/styles/styles.css'),
+      '\n/* Shell identity regression test */\n',
+    );
     const changed = build();
     assert.equal(changed.version, initial.version);
     assert.equal(changed.displayVersion, initial.displayVersion);
-    assert.notEqual(changed.buildId, appChange.buildId);
+    assert.notEqual(changed.buildId, sharedChange.buildId);
     assert.ok(
       readFileSync(join(directory, 'docs/sw.js'), 'utf8').includes(
         `kuzavinis-shell-${initial.displayVersion}-${changed.buildId}`,

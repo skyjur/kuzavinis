@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { closeOutside } from './WordLists.jsx';
+import { closeOutside } from '../../shared/dialog.mjs';
 
 import {
   osNames as OS_NAMES,
   browserNames as BROWSER_NAMES,
   choices as CHOICES,
   actions as ACTIONS,
-} from '../pwa-guide.mjs';
+} from './pwa-guide.mjs';
 
 function SelectField({ id, label, value, onChange, options }) {
   return (

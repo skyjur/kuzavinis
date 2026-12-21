@@ -1,6 +1,6 @@
-import { createSearch } from '../search.mjs';
-import { createAlphabetIndex } from '../alphabet.mjs';
-import { createSourceGrammarIndex } from '../source-grammar.mjs';
+import { createSearch } from '../search/search.mjs';
+import { createAlphabetIndex } from '../indexes/alphabet.mjs';
+import { createSourceGrammarIndex } from '../indexes/source-grammar.mjs';
 
 /** Progressive dictionary session: the index is available before articles are downloaded. */
 export function createDictionarySession(data, resources, onChange) {

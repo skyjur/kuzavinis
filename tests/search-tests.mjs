@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { createSearch, norm, cleanQuery } from '../src/search.mjs';
+import { createSearch, norm, cleanQuery } from '../src/features/search/search.mjs';
 const original = new URL('../app_v1c2/runtime-data.json', import.meta.url);
 const manifest = JSON.parse(
   fs.readFileSync(new URL('../src/asset-manifest.json', import.meta.url)),

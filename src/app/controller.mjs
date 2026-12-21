@@ -1,21 +1,21 @@
-import { norm } from '../search.mjs';
+import { norm } from '../features/search/search.mjs';
 import {
   formatLatinFeature as ft,
   formatLatinReference as gt,
   formatLatinPreview,
-} from '../grammar.mjs';
+} from '../features/dictionary/grammar.mjs';
 import {
   createNavigationState,
   initialNavigation,
   createBrowserNavigation,
-} from './browser-navigation.mjs';
-import { createDictionarySession } from './dictionary.mjs';
-import { createScopedSearch, searchScope } from './scoped-search.mjs';
-import { createRecentEntries } from './recent-entries.mjs';
-import { createWordLists } from './word-lists.mjs';
-import { createWordListView } from './word-list-view.mjs';
-import { createIndexView } from './index-view.mjs';
-import { createArticleView } from './article-view.mjs';
+} from '../features/navigation/browser-navigation.mjs';
+import { createDictionarySession } from '../features/dictionary/dictionary.mjs';
+import { createScopedSearch, searchScope } from '../features/search/scoped-search.mjs';
+import { createRecentEntries } from '../features/navigation/recent-entries.mjs';
+import { createWordLists } from '../features/word-lists/word-lists.mjs';
+import { createWordListView } from '../features/word-lists/word-list-view.mjs';
+import { createIndexView } from '../features/indexes/index-view.mjs';
+import { createArticleView } from '../features/dictionary/article-view.mjs';
 
 export function startApp(data, resources, boot, version) {
   const $ = (id) => document.getElementById(id);

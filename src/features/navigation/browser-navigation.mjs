@@ -1,5 +1,5 @@
-import { Navigation } from '../navigation.mjs';
-import { alphabetKey } from '../alphabet.mjs';
+import { Navigation } from './navigation.mjs';
+import { alphabetKey } from '../indexes/alphabet.mjs';
 
 /** Complete navigation snapshot. Named fields make history transitions explicit. */
 export function createNavigationState(overrides = {}) {

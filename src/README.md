@@ -6,11 +6,30 @@ PR builds produce the same canonical files as main. The trusted Pages publisher 
 
 v1c4 adds the VU brand palette and linked FLF credit to the welcome screen while preserving the original layout, morphology colors, and responsive controls. The original Lithuanian RGB FLF logo is stored as src/assets/flf-logo.svg (converted from the faculty style guide PDF via pdftocairo -svg); the build copies it to docs/assets. It is displayed on white in both themes and cached by the service worker. This is an independent student project. The existing v1c3 data assets keep the same names/hashes to preserve caches.
 
-The generated HTML contains the initial UI and attribution, but no embedded application JavaScript or stylesheet. Edit `src/ui/` for React components and `styles.css` for CSS; `template.html` contains only the document shell. Vite compiles the complete client module graph (entry `loader.js`) into a production IIFE, and a separate build-time rendering entry generates the initial HTML from the same React components. The Python builder supplies version and verified asset metadata and writes the existing `docs/app.js`. This preserves the single script URL, content hash, preview transformation and offline shell. React owns the view model and application DOM; `src/app/controller.mjs` coordinates query drafts, navigation transitions, scroll and view updates. Separate modules own progressive dictionary loading, scoped search, history, saved lists and article/index view models. The responsive layout hook owns viewport and sidebar state. The bundle includes React, React DOM and scheduler; Vite emits their notices into `docs/THIRD_PARTY_LICENSES.md`. None of these files contains dictionary or morphology data. The versioned gzip search index (`keys`, `forms`, `features`, `refs`, `aliases`, `previews`, `scopedPreviews`, statistics) is requested first; the independent ordered article array is requested only after the index has been verified, parsed and installed in the search engine. The same 34,119 source articles and all previous search data are preserved.
+The generated HTML contains the initial UI and attribution, but no embedded application JavaScript or stylesheet. Edit `src/features/` for feature UI and logic, `src/app/` for application composition, and `src/styles/styles.css` for CSS; `template.html` contains only the document shell. Vite compiles the complete client module graph (entry `app/loader.js`) into a production IIFE, and a separate build-time rendering entry generates the initial HTML from the same React components. The Python builder supplies version and verified asset metadata and writes the existing `docs/app.js`. This preserves the single script URL, content hash, preview transformation and offline shell. React owns the view model and application DOM; `src/app/controller.mjs` coordinates query drafts, navigation transitions, scroll and view updates. Separate modules own progressive dictionary loading, scoped search, history, saved lists and article/index view models. The responsive layout hook owns viewport and sidebar state. The bundle includes React, React DOM and scheduler; Vite emits their notices into `docs/THIRD_PARTY_LICENSES.md`. None of these files contains dictionary or morphology data. The versioned gzip search index (`keys`, `forms`, `features`, `refs`, `aliases`, `previews`, `scopedPreviews`, statistics) is requested first; the independent ordered article array is requested only after the index has been verified, parsed and installed in the search engine. The same 34,119 source articles and all previous search data are preserved.
 
 The initial form is interactive before the index is available. Search text and early Enter submissions survive initial loading. When the index is ready, complete result previews and grammar appear; only opening full articles can wait on the second file. A compact spinner and retry controls communicate both phases independently.
 
 The assets use content-addressed paths, SHA-256 integrity verification, and Cache Storage (compressed bytes). Failed downloads can be retried, and corrupt cached files are replaced. A service worker pre-caches the HTML, corresponding JavaScript and CSS, logo and installation assets as one shell. Navigation prefers the current online page; offline navigation falls back to the last successfully installed complete shell, never a partial online update. Browser storage may be unavailable, cleared or evicted. No separate decompression library is required: `DecompressionStream('gzip')` and Web Crypto are built into modern secure-context browsers.
+
+## Source organization
+
+Keep the UI, data transformations and feature-specific state together. The shell and bootstrap code coordinate features rather than own their implementations.
+
+| Location | Responsibility |
+| --- | --- |
+| `src/app/` | App state, shell, controller, bootstrap, SSR entry and responsive layout |
+| `src/features/search/` | Search algorithm, scope, query dock and result previews |
+| `src/features/dictionary/` | Progressive loading, grammar formatting, safe articles and reusable article rows |
+| `src/features/indexes/` | Alphabetical and source-grammar indexes, browsing UI |
+| `src/features/word-lists/` | Saved-word persistence, dialogs, reading and print views |
+| `src/features/navigation/` | History, deep links, navigation state and controls |
+| `src/features/installation/` | React install help, shared guide and standalone classic adapter |
+| `src/features/home/` | Welcome and attribution dialogs |
+| `src/shared/` | Domain-independent helpers used by multiple features |
+| `src/styles/` | CSS, currently one unchanged stylesheet |
+
+Features do not import app composition; shared utilities do not import features or app modules. Import the focused module directly when one feature needs another's domain API. Keep application-level wiring in the app directory. Do not introduce placeholder folders, barrel files or generic abstractions simply for symmetry. The dependency-free search, grammar and index modules remain independent of React. Canonical data, assets, service worker, build and deployment tools retain their existing locations.
 
 ## Build and tests
 
@@ -26,7 +45,7 @@ The browser suite covers loading and retry, search, article navigation, indexes,
 
 ## Reusable PWA installation help
 
-The app uses the React `InstallHelp.jsx` component, with shared platform detection, guide text, options and styles in `pwa-guide.mjs`. For other websites, the build still generates `docs/pwa-install.js`, a standalone MIT-licensed classic JavaScript module from the shared guide and the compatibility adapter in `src/pwa-install.js`. The standalone renderer is not included in the app bundle. It does not create a manifest or service worker; those remain the host application's responsibility.
+The app uses the React `InstallHelp.jsx` component, with shared platform detection, guide text, options and styles in `features/installation/pwa-guide.mjs`. For other websites, the build still generates `docs/pwa-install.js`, a standalone MIT-licensed classic JavaScript module from the shared guide and the compatibility adapter in `src/features/installation/pwa-install.js`. The standalone renderer is not included in the app bundle. It does not create a manifest or service worker; those remain the host application's responsibility.
 
 ```html
 <button type="button" data-pwa-install aria-haspopup="dialog">Install app</button>
@@ -44,15 +63,15 @@ Run `node --test tests/pwa-install-tests.cjs` to check detection and installatio
 
 ## Latin grammatical terminology
 
-`grammar.mjs` formats UniMorph features, dictionary reference tags and precomputed preview labels in Latin. Compound tense codes are rendered as imperfectum, perfectum, plusquamperfectum and futurum exactum. Original dictionary article text, source abbreviations and the canonical search/index assets are unchanged. Run `node --test tests/grammar-tests.mjs` to validate all indexed grammatical labels and features.
+`features/dictionary/grammar.mjs` formats UniMorph features, dictionary reference tags and precomputed preview labels in Latin. Compound tense codes are rendered as imperfectum, perfectum, plusquamperfectum and futurum exactum. Original dictionary article text, source abbreviations and the canonical search/index assets are unchanged. Run `node --test tests/grammar-tests.mjs` to validate all indexed grammatical labels and features.
 
 ## Alphabetical index
 
-`alphabet.mjs` groups all original headwords by accent-insensitive letter prefixes without folding J into I or using generated morphological forms. More than 100 entries are divided into non-empty next-letter groups, with exact-prefix headwords shown separately. Breadcrumbs and the Up control navigate hierarchy; history preserves the chosen prefix and scrolling. Tested by `node --test tests/alphabet-tests.mjs`.
+`features/indexes/alphabet.mjs` groups all original headwords by accent-insensitive letter prefixes without folding J into I or using generated morphological forms. More than 100 entries are divided into non-empty next-letter groups, with exact-prefix headwords shown separately. Breadcrumbs and the Up control navigate hierarchy; history preserves the chosen prefix and scrolling. Tested by `node --test tests/alphabet-tests.mjs`.
 
 ## Original grammatical labels
 
-`source-grammar.mjs` scans the original dictionary article HTML for existing Latin grammar abbreviation titles. It excludes general abbreviations et ceteri and scilicet, deduplicates by article, and keeps source terms verbatim. Counts describe articles containing the label (including in usage examples), not inferred headword morphology. No UniMorph forms or features are used here. Large groups reuse the alphabet index. Run `node --test tests/source-grammar-tests.mjs`.
+`features/indexes/source-grammar.mjs` scans the original dictionary article HTML for existing Latin grammar abbreviation titles. It excludes general abbreviations et ceteri and scilicet, deduplicates by article, and keeps source terms verbatim. Counts describe articles containing the label (including in usage examples), not inferred headword morphology. No UniMorph forms or features are used here. Large groups reuse the alphabet index. Run `node --test tests/source-grammar-tests.mjs`.
 
 The index reading view renders the original article HTML through the existing safe article renderer. It uses a full-width reading column and batches of 20 articles; internal links open individual articles and Back restores the index level, page size and scroll.
 
@@ -78,3 +97,5 @@ baseline pixel-for-pixel in the local Chromium environment.
 The full React presentation build (`49e8c314543f1025`) has 317,095 raw JavaScript bytes (96,400 gzip bytes). The dictionary assets and CSS are unchanged.
 
 The controller decomposition build (`5b28220df932c149`) has 292,733 raw JavaScript bytes (92,120 gzip bytes using `gzip -n`). It has no new runtime dependencies or data/CSS changes.
+
+The feature organization build (`e86a562d1ebca517`) has 292,930 raw JavaScript bytes (92,129 gzip bytes using `gzip -n`); the stylesheet and standalone PWA helper are byte-identical.

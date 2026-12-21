@@ -1,4 +1,4 @@
-/** DOM-free history state machine. Browser integration is in app/browser-navigation.mjs. */
+/** DOM-free history state machine. Browser integration is in browser-navigation.mjs. */
 const copy=s=>({...s});
 export class Navigation {
  constructor(initial){this.states=[copy(initial)];this.index=0;}

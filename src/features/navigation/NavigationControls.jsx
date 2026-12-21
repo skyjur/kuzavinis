@@ -1,0 +1,64 @@
+import React from 'react';
+
+function NavButton({ id, disabled, onClick }) {
+  const title = { back: 'Atgal (Alt + ←)', forward: 'Pirmyn (Alt + →)', historyBtn: 'Istorija' }[
+    id
+  ];
+  const label = { back: 'Atgal', forward: 'Pirmyn', historyBtn: 'Istorija' }[id];
+  return (
+    <button
+      id={id}
+      type="button"
+      className={'iconbtn' + (id === 'back' ? ' dock-back' : '')}
+      title={title}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {id === 'historyBtn' ? (
+          <>
+            <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7" />
+            <path d="M12 7v5l3 2" />
+          </>
+        ) : (
+          <path d={id === 'back' ? 'M19 12H5m7-7-7 7 7 7' : 'M5 12h14m-7-7 7 7-7 7'} />
+        )}
+      </svg>
+    </button>
+  );
+}
+export function NavigationControls({
+  small,
+  canBack,
+  canForward,
+  boot,
+  showArticle,
+  onBack,
+  onForward,
+  onHistory,
+}) {
+  const actions = { back: onBack, forward: onForward, historyBtn: onHistory };
+  const order = small ? ['historyBtn', 'forward', 'back'] : ['back', 'forward', 'historyBtn'];
+  return (
+    <nav id="navControls" className="dock-nav" aria-label="Naršymas">
+      {order.map((id) => (
+        <NavButton
+          key={id}
+          id={id}
+          onClick={actions[id]}
+          disabled={
+            id === 'historyBtn' ? boot : id === 'back' ? !canBack && !showArticle : !canForward
+          }
+        />
+      ))}
+    </nav>
+  );
+}

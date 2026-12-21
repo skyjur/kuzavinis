@@ -10,58 +10,48 @@ No Next.js, Redux, class components, UI framework or Tailwind dependency is requ
 
 ## Implementation status
 
-The homepage pilot was followed by the full presentation migration. All running app views are now JSX components under `src/ui/`, including the search dock, history and legal dialogs, result paths, dictionary articles, indexes, saved-word and print views, and installation help. The initial HTML is rendered at build time from the same component tree. The original HTML-to-DOM article renderer has been replaced by a React allowlist renderer that preserves safe reference and abbreviation handling without injecting source HTML.
+The homepage pilot was followed by the full presentation migration. All running app views are now JSX components, including the search dock, history and legal dialogs, result paths, dictionary articles, indexes, saved-word and print views, and installation help. The initial HTML is rendered at build time from the same component tree. The original HTML-to-DOM article renderer has been replaced by a React allowlist renderer that preserves safe reference and abbreviation handling without injecting source HTML.
 
 The monolithic controller was then decomposed into ES modules; Vite now bundles the entire application import graph rather than concatenating classic scripts. `App.jsx` owns the React view model and `useResponsiveLayout.mjs` owns viewport and resizer state with lifecycle-managed event listeners. `mountApp.jsx` remains a small synchronous bridge for existing scroll and focus behavior. The coordinator (`src/app/controller.mjs`) owns query drafts, navigation transitions, and view orchestration; the independent services have explicit inputs and small interfaces. Browser storage and navigation remain ordinary testable JavaScript instead of React hooks because they also represent domain state and browser integration, not component-local concerns. Theme selection continues to use the existing CSS media query.
 
-| Module | Responsibility |
-| --- | --- |
-| `app/dictionary.mjs` | Article download/retry state and lazy indexes |
-| `app/scoped-search.mjs` | Scope, candidate cache, result labels |
-| `app/browser-navigation.mjs` | Deep links and browser history synchronization |
-| `app/recent-entries.mjs`, `app/word-lists.mjs` | Persisted domain models |
-| `app/article-view.mjs`, `app/index-view.mjs`, `app/word-list-view.mjs` | View-specific orchestration |
-| `ui/App.jsx`, `ui/useResponsiveLayout.mjs` | React view and layout state |
+The source is now organized by feature, with associated UI, logic and state colocated. The app shell imports the search dock and history/navigation views; dictionary article list components are shared by indexes and saved words, and generic dialog behavior lives in `shared/dialog.mjs`.
 
-The independently reusable classic PWA installation helper remains available as a generated compatibility script, separate from the React application. Remaining work includes gradually eliminating the synchronous view bridge where it simplifies state ownership, feature-based component organization, CSS/design tokens, and static checks.
-
-## Target structure
-
-This is illustrative, not a mandatory file-by-file decomposition.
+## Current structure
 
 ```text
 src/
-  ui/
-    App.jsx
-    components/
-      SearchBar.jsx
-      SearchResults.jsx
-      DictionaryArticle.jsx
-      AlphabetIndex.jsx
-      GrammarIndex.jsx
-      WordLists.jsx
-      Navigation.jsx
-      Dialog.jsx
-    styles/
-      tokens.css
-      components.css
   app/
+    App.jsx
+    AppShell.jsx
     controller.mjs
-    dictionary.mjs
-    scoped-search.mjs
-    browser-navigation.mjs
-    …
-  search.mjs
-  grammar.mjs
-  alphabet.mjs
-  source-grammar.mjs
-  navigation.mjs
-  loader.js
-  sw.js
+    loader.js
+    mountApp.jsx
+    renderBoot.jsx
+    useResponsiveLayout.mjs
+    vite.boot.config.mjs
+  features/
+    search/
+    dictionary/
+    indexes/
+    word-lists/
+    navigation/
+    installation/
+    home/
+  shared/
+    dialog.mjs
+  styles/
+    styles.css
   data/
+  assets/
+  build_web.py
+  prepare_preview.py
+  template.html
+  sw.js
 ```
 
-Organize components by responsibility. Existing independent modules may retain their current locations and interfaces; do not move files solely for symmetry. Keep browser integrations (loading, storage, history, installation, service worker) outside presentation components where practical.
+See the [source organization guide](README.md#source-organization) for feature ownership. The build hashes runtime sources recursively in the app, features, shared and styles directories. The independent classic PWA helper remains a generated compatibility artifact; dictionary data and static deployment paths are unchanged.
+
+Remaining work includes simplifying the synchronous view bridge where it improves state ownership, consolidating CSS and reusable design tokens, and gradual ESLint/static checks. Keep dependency direction clear: feature modules must not import app composition, shared helpers must be feature-independent, and domain logic must remain usable without React. Do not move files solely for symmetry.
 
 ## Phases and acceptance criteria
 

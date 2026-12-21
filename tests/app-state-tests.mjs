@@ -4,13 +4,15 @@ import {
   createNavigationState,
   initialNavigation,
   createBrowserNavigation,
-} from '../src/app/browser-navigation.mjs';
-import { createAlphabetIndex } from '../src/alphabet.mjs';
-import { createDictionarySession } from '../src/app/dictionary.mjs';
-import { createScopedSearch, searchScope } from '../src/app/scoped-search.mjs';
-import { createRecentEntries } from '../src/app/recent-entries.mjs';
-import { createWordLists } from '../src/app/word-lists.mjs';
-import { fitSidebarWidth } from '../src/ui/useResponsiveLayout.mjs';
+} from '../src/features/navigation/browser-navigation.mjs';
+import { createAlphabetIndex } from '../src/features/indexes/alphabet.mjs';
+import { createDictionarySession } from '../src/features/dictionary/dictionary.mjs';
+import { createScopedSearch, searchScope } from '../src/features/search/scoped-search.mjs';
+import { createRecentEntries } from '../src/features/navigation/recent-entries.mjs';
+import { createWordLists } from '../src/features/word-lists/word-lists.mjs';
+import { fitSidebarWidth } from '../src/app/useResponsiveLayout.mjs';
+
+import { closeOutside } from '../src/shared/dialog.mjs';
 
 const keys = ['amo', 'puella', 'sum'];
 const idMap = new Map(keys.map((key, id) => [key, id]));
@@ -179,4 +181,17 @@ test('sidebar width clamps to the desktop viewport and preserves default sizing'
   assert.equal(fitSidebarWidth(null, 1440), 418);
   assert.equal(fitSidebarWidth(999, 1000), 632);
   assert.equal(fitSidebarWidth(100, 1440), 250);
+});
+
+test('shared dialog helper closes only for clicks outside the dialog bounds', () => {
+  let closes = 0;
+  const dialog = {
+    getBoundingClientRect: () => ({ left: 10, right: 100, top: 10, bottom: 100 }),
+    close: () => closes++,
+  };
+  closeOutside({ currentTarget: dialog, target: {}, clientX: 0, clientY: 0 });
+  closeOutside({ currentTarget: dialog, target: dialog, clientX: 50, clientY: 50 });
+  assert.equal(closes, 0);
+  closeOutside({ currentTarget: dialog, target: dialog, clientX: 0, clientY: 50 });
+  assert.equal(closes, 1);
 });

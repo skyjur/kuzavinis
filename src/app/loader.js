@@ -1,5 +1,5 @@
-import { mountApp } from './ui/mountApp.jsx';
-import { startApp } from './app/controller.mjs';
+import { mountApp } from './mountApp.jsx';
+import { startApp } from './controller.mjs';
 
 // Versioned assets: the lightweight search index always completes first.
 const DATA_CACHE = 'kuzavinis-data-v1';
@@ -159,6 +159,7 @@ export function bootstrap({ version, assets }) {
   start();
   // The service worker caches the application shell for offline reloads. Data
   // caching remains independent; a failure to register does not block search.
+  // The URL is relative to the deployed page, not this source module.
   if ('serviceWorker' in navigator && location.protocol !== 'file:')
     navigator.serviceWorker
       .register('./sw.js')
