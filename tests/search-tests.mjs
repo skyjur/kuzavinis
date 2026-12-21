@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createSearch, norm, cleanQuery } from '../src/features/search/search.ts';
+import { createSearchSession } from '../src/features/search/search-session.ts';
 import { openBinaryIndex, analysisFlags, sourceBits } from '../src/features/search/binary-index.ts';
 import { binaryFixture } from './helpers/binary-fixture.mjs';
 
@@ -208,10 +209,10 @@ test('cap and counts consistent, full result stable', () => {
   );
   assert.deepEqual(engine.search('a', { limit: 5 }), r);
 });
-test('no duplicated target entries', () => {
+test('no duplicated target homonyms', () => {
   for (let q of ['abditum', 'esse', 'puellae', 'a', 'amare']) {
     let r = results(q);
-    assert.equal(new Set(r.map((x) => x.id)).size, r.length);
+    assert.equal(new Set(r.map((x) => `${x.id}:${x.homonym?.id || ''}`)).size, r.length);
   }
 });
 test('all data references point to original articles', () => {
@@ -300,5 +301,131 @@ test('frequency ranking distinguishes positive, zero and missing', () => {
       ['beta', null],
       ['alpha', 0],
     ],
+  );
+});
+
+test('pipeline lexical objects separate exact headwords without requiring article HTML', () => {
+  const e = createSearch({ ...data, articles: [] });
+  const matches = e.search('liber').results.filter((result) => result.key === 'liber');
+  assert.deepEqual(
+    matches.map((result) => result.homonym.label),
+    ['līber', 'liber', 'Līber'],
+  );
+  assert.match(matches[0].homonym.preview.own, /laisvas/);
+  assert.match(matches[1].homonym.preview.own, /knyga/);
+  assert.match(matches[2].homonym.preview.own, /Liberis/);
+  assert.ok(matches[0].features.every((f) => f.startsWith('ADJ;')));
+  assert.ok(matches[1].features.every((f) => f.startsWith('N;')));
+  assert.ok(matches[2].features.every((f) => f.startsWith('PROPN;')));
+  const canis = e.search('canis').results.filter((result) => result.key === 'canis');
+  assert.deepEqual(
+    canis.map((result) => result.homonym.label),
+    ['canis', 'Canis'],
+  );
+  assert.match(canis[0].homonym.preview.own, /šuo/);
+  assert.match(canis[1].homonym.preview.own, /žvaigždynas/);
+});
+
+test('librum ranks liber 2 first and keeps unresolved liber and libra evidence separate', () => {
+  const matches = engine.search('librum', { compact: true }).results;
+  assert.deepEqual(
+    matches.map(({ key, kind, objectId, uncertainHomonym }) => ({
+      key,
+      kind,
+      objectId,
+      uncertainHomonym,
+    })),
+    [
+      { key: 'liber', kind: 'morphology', objectId: '2', uncertainHomonym: false },
+      { key: 'liber', kind: 'morphology', objectId: null, uncertainHomonym: true },
+      { key: 'libra', kind: 'morphology', objectId: null, uncertainHomonym: true },
+    ],
+  );
+
+  const [book, unresolvedLiber, unresolvedLibra] = matches;
+  assert.match(book.homonym.preview.own, /knyga/);
+  assert.equal(unresolvedLiber.sourceMask, sourceBits.wiktextract);
+  assert.deepEqual(unresolvedLiber.features, ['N;ACC;SG']);
+  assert.equal(unresolvedLibra.sourceMask, sourceBits.latincy);
+  assert.deepEqual(unresolvedLibra.features, ['N;GEN;FEM;PL']);
+});
+
+test('website search hides unresolved matches before counting and limiting results', () => {
+  const session = createSearchSession(engine);
+  const match = session.getSearch('librum', 1);
+  assert.deepEqual(
+    match.results.map(({ key, objectId }) => [key, objectId]),
+    [['liber', '2']],
+  );
+  assert.equal(match.total, 1);
+  assert.deepEqual(match.counts, { morphology: 1 });
+  assert.equal(match.truncated, false);
+  assert.equal(session.getSearch('abdicarat', 60).total, 0);
+  assert.ok(engine.search('abdicarat').results.some((result) => result.uncertainHomonym));
+});
+
+test('binary object postings preserve exact source-specific morphology and unresolved evidence', () => {
+  assert.equal(data.searchIndex.header.version, 2);
+  assert.equal(data.searchIndex.header.objectIdentity, data.objectIdentity);
+  data.searchIndex.validate((id) => data.homonyms[id]?.length || 1);
+  for (const [query, key, objectId] of [
+    ['librum', 'liber', '2'],
+    ['oris', 'os', '1'],
+    ['ossis', 'os', '2'],
+  ]) {
+    const matches = results(query).filter((r) => r.key === key && r.kind === 'morphology');
+    const scoped = matches.find((r) => r.objectId === objectId);
+    assert.ok(scoped, query);
+    const required =
+      sourceBits.unimorph |
+      sourceBits.latincy |
+      sourceBits.wiktextract |
+      (query === 'librum' ? sourceBits.latinflexi : 0);
+    assert.equal(scoped.sourceMask & required, required);
+    assert.equal(scoped.frequencyTotal, query === 'librum' ? 3321 : null);
+    assert.ok(scoped.features.length, query);
+    assert.ok(
+      matches.some((r) => r.objectId === null && r.uncertainHomonym),
+      query,
+    );
+  }
+  const liberum = results('liberum').filter((r) => r.key === 'liber');
+  assert.deepEqual(
+    liberum.map((r) => r.objectId),
+    ['1', 'section-3', null],
+  );
+  assert.ok(liberum[0].features.every((f) => f.startsWith('ADJ;')));
+  assert.ok(liberum[1].features.every((f) => f.startsWith('PROPN;')));
+  assert.ok(liberum[2].uncertainHomonym);
+  const legit = results('legit').filter((r) => r.key === 'lego');
+  const reading = legit.find((r) => r.objectId === '1');
+  assert.ok(reading);
+  assert.ok(reading.sourceMask & sourceBits.latincy);
+  assert.ok(reading.sourceMask & sourceBits.wiktextract);
+  assert.ok(legit.some((r) => r.objectId === null && r.uncertainHomonym));
+  assert.ok(!legit.some((r) => r.objectId === '2'));
+  const edo = results('esse').filter((r) => r.key === 'edo' && r.kind === 'reference');
+  assert.equal(edo.length, 1);
+  assert.equal(edo[0].objectId, '2');
+  assert.deepEqual(edo[0].features, []);
+});
+
+test('source numbering collisions do not reuse object IDs or translation previews', () => {
+  const matches = results('capella').filter((result) => result.key === 'capella');
+  assert.equal(matches.length, 4);
+  assert.equal(new Set(matches.map((result) => result.homonym.id)).size, 4);
+  assert.deepEqual(
+    matches.map((result) => result.homonym.number),
+    [1, 2, 1, 2],
+  );
+  assert.match(matches[0].homonym.preview.own, /ožkelė/);
+  assert.match(matches[2].homonym.preview.own, /Kapela/);
+  assert.equal(results('sum').filter((result) => result.key === 'sum').length, 1);
+});
+
+test('a different object catalog is rejected', () => {
+  assert.throws(
+    () => createSearch({ ...data, objectIdentity: '00'.repeat(32) }),
+    /object identity/,
   );
 });

@@ -33,13 +33,17 @@ export function SafeArticle({
   engine,
   keys,
   senses = new Set<number>(),
+  selectedHomonym,
   onEntry,
   onAbbr,
 }: Pick<EntryProps, 'engine' | 'keys' | 'onEntry' | 'onAbbr'> & {
   id: number;
   senses?: Set<number>;
+  selectedHomonym?: string;
 }) {
+  const scopes = engine.homonyms(id);
   const doc = new DOMParser().parseFromString(engine.articles[id], 'text/html');
+  const boldNodes = Array.from(doc.body.querySelectorAll('b'));
   function convert(node, key) {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
@@ -121,10 +125,23 @@ export function SafeArticle({
           {children}
         </abbr>
       );
+    const homonym =
+      tag === 'b' &&
+      scopes.find(
+        (scope) =>
+          boldNodes[scope.anchorIndex] === node && scope.anchor === node.textContent.trim(),
+      );
     const match = tag === 'b' && /^\s*(\d+)\.\s*\p{L}/u.exec(node.textContent);
     return React.createElement(
       tag,
-      { key, className: match && senses.has(Number(match[1])) ? 'referenced-sense' : undefined },
+      {
+        key,
+        'data-homonym': homonym ? homonym.id : undefined,
+        className:
+          (homonym && homonym.id === selectedHomonym) || (match && senses.has(Number(match[1])))
+            ? 'referenced-sense'
+            : undefined,
+      },
       children,
     );
   }
@@ -202,6 +219,10 @@ export function DictionaryArticle({
 }) {
   const id = state.entryId;
   const word = keys[id];
+  const selectedScope = engine.homonyms(id).find((scope) => scope.id === state.homonym);
+  const selectedLabel = selectedScope
+    ? (selectedScope.number ? selectedScope.number + '. ' : '') + selectedScope.label
+    : word;
   const inline = dictionaryState === 'ready' ? collectInlineReferences(id, engine, articles) : [];
   const targets = new Set(inline.map(({ target }) => target));
   const seen = new Set();
@@ -242,7 +263,7 @@ export function DictionaryArticle({
           </button>
           <span className="alphabet-sep">›</span>
           <span className="alphabet-current" aria-current="page">
-            {word}
+            {selectedLabel}
           </span>
         </nav>
       )}
@@ -255,7 +276,14 @@ export function DictionaryArticle({
       {dictionaryState === 'ready' ? (
         <>
           <div className="article-body primary-article">
-            <SafeArticle id={id} engine={engine} keys={keys} onEntry={onEntry} onAbbr={onAbbr} />
+            <SafeArticle
+              id={id}
+              engine={engine}
+              keys={keys}
+              selectedHomonym={state.homonym}
+              onEntry={onEntry}
+              onAbbr={onAbbr}
+            />
           </div>
           {inline.map(({ target, senses }) => (
             <section

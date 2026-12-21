@@ -1,4 +1,4 @@
-"""Reusable, database-independent KZIX v1 encoder (stdlib only).
+"""Reusable, database-independent KZIX encoder (stdlib only).
 
 Input: an iterable of WordRecord instances with unique ASCII keys in strictly
 increasing byte order, containing Analysis records. Output: a binary stream
@@ -15,11 +15,13 @@ import tempfile
 import shutil
 
 MAGIC = b"KZIX"
-VERSION = 1
+VERSION = 2
 CHECKPOINT_STRIDE = 32
 HEADER = struct.Struct("<4sHH12I32s")
 WORD_HEADER = struct.Struct("<BH")
-ANALYSIS = struct.Struct("<HHiBB")
+HEADER_V2_SIZE = HEADER.size + 32
+ANALYSIS_V1 = struct.Struct("<HHiBB")
+ANALYSIS = struct.Struct("<HHiBBH")
 GRAMMAR = struct.Struct("<HH10B")
 FREQUENCY = struct.Struct("<5i")
 
@@ -59,6 +61,7 @@ class Analysis:
     frequency: Frequency | None = None
     source_mask: int = 0
     flags: int = 0
+    object_ordinal: int = 0  # 0 = unresolved; 1..n = source order within article
 
 
 @dataclass(frozen=True)
@@ -120,7 +123,8 @@ def table_id(table: dict[bytes, int], record: bytes, limit: int, label: str) -> 
 
 
 def encode_analysis(
-    analysis: Analysis, article_count: int, grammars: dict[bytes, int], frequencies: dict[bytes, int]
+    analysis: Analysis, article_count: int, grammars: dict[bytes, int], frequencies: dict[bytes, int],
+    format_version: int
 ) -> bytes:
     article_id = require_uint(analysis.article_id, 16, "article ID")
     if article_id >= article_count:
@@ -134,12 +138,20 @@ def encode_analysis(
     if flags & FREQUENCY_CONFLICT and frequency is not None:
         raise ValueError("Conflicting frequency must be missing")
     frequency_id = -1 if frequency is None else table_id(frequencies, frequency, 2**31, "frequency")
-    return ANALYSIS.pack(article_id, grammar_id, frequency_id, source_mask, flags)
+    ordinal = require_uint(analysis.object_ordinal, 16, "object ordinal")
+    if flags & HEADWORD and ordinal:
+        raise ValueError("Headword postings are article-level")
+    if format_version == 1:
+        if ordinal:
+            raise ValueError("KZIX v1 cannot store object ordinals")
+        return ANALYSIS_V1.pack(article_id, grammar_id, frequency_id, source_mask, flags)
+    return ANALYSIS.pack(article_id, grammar_id, frequency_id, source_mask, flags, ordinal)
 
 
 def write_index(
     records: Iterable[WordRecord], output: BinaryIO, *, article_count: int,
     article_identity: bytes = bytes(32), checkpoint_stride: int = CHECKPOINT_STRIDE,
+    object_identity: bytes = bytes(32), format_version: int = VERSION,
 ) -> dict[str, int]:
     """Compile sorted records into KZIX; no seeking or closing of output required.
 
@@ -149,6 +161,10 @@ def write_index(
     """
     if type(article_count) is not int or not 0 <= article_count <= 65536:
         raise ValueError("Article count exceeds the uint16 ID space")
+    if format_version not in (1, 2) or len(object_identity) != 32:
+        raise ValueError("Invalid format version or object identity")
+    if format_version == 1 and object_identity != bytes(32):
+        raise ValueError("KZIX v1 cannot store object identity")
     if len(article_identity) != 32:
         raise ValueError("Article identity must be 32 bytes")
     require_uint(checkpoint_stride, 32, "checkpoint stride")
@@ -173,12 +189,12 @@ def write_index(
             stream.write(WORD_HEADER.pack(len(key), count))
             stream.write(key)
             for analysis in record.analyses:
-                stream.write(encode_analysis(analysis, article_count, grammars, frequencies))
+                stream.write(encode_analysis(analysis, article_count, grammars, frequencies, format_version))
             previous = key
             words += 1
             analyses += count
 
-        checkpoint_offset = HEADER.size
+        checkpoint_offset = HEADER_V2_SIZE if format_version == 2 else HEADER.size
         words_offset = checkpoint_offset + 4 * len(checkpoints)
         grammar_offset = words_offset + stream.tell()
         frequency_offset = grammar_offset + GRAMMAR.size * len(grammars)
@@ -188,7 +204,9 @@ def write_index(
                   grammar_offset, frequency_offset)
         for value in fields:
             require_uint(value, 32, "header field")
-        output.write(HEADER.pack(MAGIC, VERSION, HEADER.size, *fields, article_identity))
+        output.write(HEADER.pack(MAGIC, format_version, checkpoint_offset, *fields, article_identity))
+        if format_version == 2:
+            output.write(object_identity)
         for offset in checkpoints:
             output.write(struct.pack("<I", words_offset + offset))
         stream.seek(0)

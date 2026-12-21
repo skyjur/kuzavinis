@@ -6,6 +6,7 @@ import {
   type BinaryAnalysis,
   type openBinaryIndex,
 } from './binary-index.ts';
+import type { Homonym } from './homonyms.ts';
 
 export interface GrammarLabel {
   pos: string;
@@ -45,6 +46,8 @@ export interface DictionaryData {
   aliases: number[];
   previews?: ArticlePreview[];
   scopedPreviews?: Record<number, Record<number, ArticlePreview>>;
+  homonyms?: Record<number, Homonym[]>;
+  objectIdentity?: string;
 }
 
 const MAX_QUERY_LENGTH = 128;
@@ -82,6 +85,10 @@ export interface SearchMatch {
   features: string[];
   reasons: SearchReason[];
   alias: boolean;
+  /** Article-local object identity; null means unresolved morphology. */
+  objectId: string | null;
+  homonym?: Homonym;
+  uncertainHomonym?: boolean;
 }
 export interface SearchResponse {
   query: string;
@@ -123,11 +130,13 @@ function compareSearchKeys(left: string, right: string) {
 type SearchContext = {
   data: DictionaryData;
   aliasIds: Set<number>;
+  homonyms: (id: number) => Homonym[];
 };
 
 type Candidate = SearchMatch & {
   prefixHeadword: boolean;
   prefixGrammarId: number;
+  scopePostings?: { word: string; posting: BinaryAnalysis }[];
 };
 
 const POS_CODES: Partial<Record<string, string>> = {
@@ -220,6 +229,7 @@ function getSearchLinks(context: SearchContext, id: number) {
 function newCandidate(context: SearchContext, id: number, kind: MatchKind): Candidate {
   return {
     id,
+    objectId: null,
     key: context.data.keys[id],
     kind,
     alias: context.aliasIds.has(id),
@@ -291,6 +301,9 @@ function collectExact(
     exactIds.add(posting.articleId);
     addReason(match, { type: 'headword', rawExact: match.key === rawQuery });
   } else {
+    if (context.homonyms(posting.articleId).length) {
+      (match.scopePostings ??= []).push({ word, posting });
+    }
     addReason(match, { type: 'form', matched: word });
     const feature = displayGrammar(context.data.searchIndex, posting.grammarId);
     if (feature && !match.features.includes(feature)) match.features.push(feature);
@@ -307,6 +320,12 @@ function collectPrefix(
   let match = matches.get(posting.articleId);
   if (match && match.kind !== 'prefix') return;
   const frequency = headword ? null : postingFrequency(context, posting);
+  if (match && !headword && !match.prefixHeadword && match.scopePostings?.[0]?.word === word) {
+    match.scopePostings.push({ word, posting });
+    if (frequencyRank(frequency) > frequencyRank(match.frequencyTotal))
+      match.frequencyTotal = frequency;
+    return;
+  }
   if (!match) {
     match = newCandidate(context, posting.articleId, 'prefix');
     matches.set(posting.articleId, match);
@@ -324,6 +343,9 @@ function collectPrefix(
   match.sourceMask = posting.sourceMask;
   match.frequencyTotal = frequency;
   match.reasons = [{ type: 'prefix', matched: word }];
+  if (context.homonyms(posting.articleId).length) {
+    match.scopePostings = headword ? [] : [{ word, posting }];
+  }
 }
 
 /** One range scan over the binary index, no separate headword or morphology lookup. */
@@ -337,6 +359,8 @@ function collectMatches(
   const index = context.data.searchIndex;
   for (const word of index.prefix(query)) {
     for (const posting of index.analyses(word)) {
+      if (posting.objectOrdinal > (context.homonyms(posting.articleId).length || 1))
+        throw new Error('Invalid dictionary object ordinal');
       if (word.word === query)
         collectExact(context, matches, exactIds, rawQuery, word.word, posting);
       else collectPrefix(context, matches, word.word, posting);
@@ -454,9 +478,9 @@ function evidenceRank(match: SearchMatch) {
   );
 }
 
-function sortSearchMatches(matches: Map<number, Candidate>, rawQuery: string) {
+function sortSearchMatches(matches: Iterable<Candidate>, rawQuery: string) {
   const collator = new Intl.Collator('lt', { sensitivity: 'base' });
-  return [...matches.values()].sort((left, right) => {
+  return [...matches].sort((left, right) => {
     const rank = RANK[left.kind] - RANK[right.kind];
     if (rank) return rank;
     if (left.kind === 'exact') {
@@ -468,6 +492,8 @@ function sortSearchMatches(matches: Map<number, Candidate>, rawQuery: string) {
       if (heading) return heading;
     }
     if (left.kind === 'morphology' || (left.kind === 'prefix' && !left.prefixHeadword)) {
+      const unresolved = Number(!!left.uncertainHomonym) - Number(!!right.uncertainHomonym);
+      if (unresolved) return unresolved;
       const frequency = frequencyRank(right.frequencyTotal) - frequencyRank(left.frequencyTotal);
       if (frequency) return frequency;
       const evidence = evidenceRank(right) - evidenceRank(left);
@@ -509,22 +535,124 @@ function compactSearchMatches(
   return sorted.filter((match) => !hidden.has(match.id));
 }
 
+/** Read explicit object ordinals from the binary. Zero is unresolved; never infer a homonym from grammar. */
+function expandHomonyms(context: SearchContext, match: Candidate): Candidate[] {
+  const scopes = context.homonyms(match.id);
+  if (!scopes.length) return [{ ...match, objectId: '0' }];
+  const headword = match.kind === 'exact' || (match.kind === 'prefix' && match.prefixHeadword);
+  const rows = new Map<string | null, Candidate>();
+
+  function rowFor(scope?: Homonym) {
+    const objectId = scope?.id ?? null;
+    let row = rows.get(objectId);
+    if (!row) {
+      row = {
+        ...match,
+        objectId,
+        homonym: scope,
+        uncertainHomonym: !scope,
+        flags: 0,
+        sourceMask: 0,
+        frequencyTotal: null,
+        features: [],
+        reasons: [],
+        prefixGrammarId: 0,
+      };
+      rows.set(objectId, row);
+    }
+    return row;
+  }
+
+  if (headword) {
+    for (const scope of scopes) {
+      const row = rowFor(scope);
+      row.reasons = match.reasons.filter(
+        (reason) => reason.type === 'headword' || reason.type === 'prefix',
+      );
+      row.flags = analysisFlags.headword;
+      row.sourceMask = sourceBits.kuzavinis;
+    }
+  }
+
+  for (const reason of match.reasons) {
+    if (!('sense' in reason)) continue;
+    const matching = scopes.filter((scope) => reason.sense > 0 && scope.number === reason.sense);
+    if (matching.length === 1) {
+      const row = rowFor(matching[0]);
+      addReason(row, reason);
+      row.sourceMask |= sourceBits.kuzavinis;
+    } else if (!headword) {
+      addReason(rowFor(), reason);
+    }
+  }
+
+  for (const { word, posting } of match.scopePostings || []) {
+    if (posting.objectOrdinal) {
+      const scope = scopes[posting.objectOrdinal - 1];
+      if (!scope) throw new Error('Invalid dictionary object ordinal');
+      addScopePosting(rowFor(scope), word, posting);
+    } else if (!headword) {
+      addScopePosting(rowFor(), word, posting);
+    }
+  }
+
+  function addScopePosting(row: Candidate, word: string, posting: BinaryAnalysis) {
+    row.sourceMask |= posting.sourceMask;
+    row.flags |= posting.flags;
+    const frequency = postingFrequency(context, posting);
+    if (frequency !== null && (row.frequencyTotal === null || frequency > row.frequencyTotal)) {
+      row.frequencyTotal = frequency;
+    }
+    const feature = displayGrammar(context.data.searchIndex, posting.grammarId);
+    if (feature && !row.features.includes(feature)) row.features.push(feature);
+    addReason(row, { type: match.kind === 'prefix' ? 'prefix' : 'form', matched: word });
+  }
+
+  const result = [];
+  for (const scope of scopes) {
+    const row = rows.get(scope.id);
+    if (row) result.push(row);
+  }
+  const unresolved = rows.get(null);
+  if (unresolved) result.push(unresolved);
+  for (const row of result) {
+    if (!headword) row.kind = bestReasonKind(row.reasons);
+  }
+  return result;
+}
+
+function bestReasonKind(reasons: SearchReason[]): MatchKind {
+  return reasons.reduce<MatchKind>((best, reason) => {
+    const kind =
+      reason.type === 'form' ? 'morphology' : reason.type === 'headword' ? 'exact' : reason.type;
+    return RANK[kind] < RANK[best] ? kind : best;
+  }, 'partialReference');
+}
+
 function summarize(
   context: SearchContext,
   rawQuery: string,
   query: string,
   matches: Candidate[],
   limit: number,
+  includeUnresolved: boolean,
 ): SearchResponse {
+  const expanded = matches.flatMap((match) => expandHomonyms(context, match));
+  const visible = includeUnresolved
+    ? expanded
+    : expanded.filter((match) => !match.uncertainHomonym);
+  matches = sortSearchMatches(visible, rawQuery);
   const counts: SearchResponse['counts'] = {};
   for (const match of matches) counts[match.kind] = (counts[match.kind] || 0) + 1;
-  const results = matches.slice(0, limit).map(({ prefixHeadword, prefixGrammarId, ...match }) => {
-    if (match.kind === 'prefix' && !prefixHeadword && prefixGrammarId) {
-      const feature = displayGrammar(context.data.searchIndex, prefixGrammarId);
-      if (feature) match.features = [feature];
-    }
-    return match;
-  });
+  const results = matches
+    .slice(0, limit)
+    .map(({ prefixHeadword, prefixGrammarId, scopePostings, ...match }) => {
+      if (match.kind === 'prefix' && !prefixHeadword && prefixGrammarId) {
+        const feature = displayGrammar(context.data.searchIndex, prefixGrammarId);
+        if (feature) match.features = [feature];
+      }
+      return match;
+    });
   return {
     query: rawQuery,
     normalized: query,
@@ -535,22 +663,25 @@ function summarize(
   };
 }
 
+type SearchOptions = { limit?: number; compact?: boolean; includeUnresolved?: boolean };
+
 function searchDictionaryIndex(
   context: SearchContext,
   input: string,
-  { limit = 50, compact = false } = {},
+  { limit = 50, compact = false, includeUnresolved = true }: SearchOptions = {},
 ) {
   const rawQuery = cleanQuery(input);
   const query = norm(rawQuery);
-  if (!query || query.length > MAX_QUERY_LENGTH) return summarize(context, rawQuery, query, [], 0);
+  if (!query || query.length > MAX_QUERY_LENGTH)
+    return summarize(context, rawQuery, query, [], 0, includeUnresolved);
   const matches = new Map<number, Candidate>();
   const exactIds = collectMatches(context, matches, rawQuery, query);
   collectOriginalReferences(context, matches, exactIds);
   collectReferenceChains(context, matches);
   if (query.length >= MIN_REFERENCE_PREFIX_LENGTH) collectPartialReferences(context, matches);
-  let sorted = sortSearchMatches(matches, rawQuery);
+  let sorted = sortSearchMatches(matches.values(), rawQuery);
   if (compact) sorted = compactSearchMatches(context, matches, sorted);
-  return summarize(context, rawQuery, query, sorted, Math.max(0, limit));
+  return summarize(context, rawQuery, query, sorted, Math.max(0, limit), includeUnresolved);
 }
 
 export type SearchEngine = ReturnType<typeof createSearch>;
@@ -559,9 +690,16 @@ export type SearchEngine = ReturnType<typeof createSearch>;
 export function createSearch(data: DictionaryData) {
   if (data.searchIndex.header.articleCount !== data.keys.length)
     throw new Error('Search index article count mismatch');
-  const context = { data, aliasIds: new Set(data.aliases) };
+  if (
+    data.objectIdentity &&
+    data.searchIndex.header.version === 2 &&
+    data.searchIndex.header.objectIdentity !== data.objectIdentity
+  )
+    throw new Error('Search index dictionary object identity mismatch');
+  const homonyms = (id: number) => data.homonyms?.[id] || [];
+  const context = { data, aliasIds: new Set(data.aliases), homonyms };
   return {
-    search: (input: string, options?: { limit?: number; compact?: boolean }) =>
+    search: (input: string, options?: SearchOptions) =>
       searchDictionaryIndex(context, input, options),
     lookupRef: (target: string) => {
       const word = data.searchIndex.exact(norm(target));
@@ -575,6 +713,7 @@ export function createSearch(data: DictionaryData) {
       return fallback;
     },
     links: (id: number) => getSearchLinks(context, id),
+    homonyms,
     isAlias: (id: number) => context.aliasIds.has(id),
     keys: data.keys,
     articles: data.articles,

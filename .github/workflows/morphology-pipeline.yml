@@ -43,6 +43,7 @@ jobs:
             morphology/pipeline/data/
             !morphology/pipeline/data/**/*.tmp
             !morphology/pipeline/data/07_merged/index.sqlite
+            !morphology/pipeline/data/07b_objects/index.sqlite
             !morphology/pipeline/data/09_exported/index.sqlite.gz
             !morphology/pipeline/data/10_binary/search.bin
             !morphology/pipeline/data/10_binary/search.bin.gz

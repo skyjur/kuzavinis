@@ -25,14 +25,15 @@ for exact versions, URLs, source byte sizes and SHA-256 digests.
 | Stage | Outputs in data/ | Purpose |
 | --- | --- | --- |
 | 00 | 00_sources | Locked source snapshots, report |
-| 01 | 01_kuzavinis | All article IDs, original references, heading-derived forms |
+| 01 | 01_kuzavinis | All article IDs, lexical object catalog, original references, heading-derived forms |
 | 02 | 02_latincy | Whitaker/LatinCy generated forms, raw UD tags, unmatched lemmas |
 | 03 | 03_wiktextract | Wiktionary tables and explicit form-of records, rejects |
 | 04 | 04_latinflexi | LatInfLexi paradigms, lexeme/cell IDs, period frequencies, rejects |
 | 04b | 04b_unimorph | UniMorph source records (not the old merged mappings) |
 | 05 | 05_normalized | Canonical grammatical features + original tags, rejects |
-| 06 | 06_aligned | Accepted article IDs + alignment reason, rejects with candidates |
+| 06 | 06_aligned | Accepted article IDs and alignment reasons, rejects with candidates |
 | 07 | 07_merged | Relational, indexed SQLite database |
+| 07b | 07b_objects | Independent lexical-object alignment, scoped SQLite copy and per-lexeme audit |
 | 08 | 08_validated | Regression checks and source coverage |
 | 09 | 09_exported | Portable gzip database and checksums |
 | 10 | 10_binary | Compact versioned binary prefix index, gzip and report |
@@ -97,7 +98,7 @@ foreign keys are validated. The complete SQLite database is a development-time
 source for the compact KZIX search asset, not a proposed browser download.
 The binary reader is integrated into the application; original dictionary references and previews are a separate non-searchable metadata asset.
 
-Example (after decompressing the portable database or using 07_merged):
+Example (after decompressing the portable database or using 07b_objects):
 
 ```sql
 SELECT k.headword, a.grammar, e.source_id, e.original_form,
@@ -134,3 +135,68 @@ artifacts without changing the audit SQLite database or dropping original
 headwords. Stage 11 writes the runtime asset manifest and two payloads, and
 `--install` explicitly copies them to canonical application source. Run
 `python src/build_web.py` to refresh generated deployment files.
+
+## Inspect the installed search index
+
+Run from the repository root with Node.js 24. No package install is needed
+for these commands.
+
+```sh
+node morphology/inspect-index.mjs word librum
+node morphology/inspect-index.mjs word librum --articles
+node morphology/inspect-index.mjs article 17612
+node morphology/inspect-index.mjs article 17612 --html
+```
+
+`word` normalizes the form and does an exact lookup in the binary index
+named by `src/search-asset-manifest.json`. It prints every posting in index
+order, before the web search groups, filters, or ranks it. Postings include
+the article ID, object ordinal, grammar masks and decoded features, source
+mask and names, flags, and frequency counts when present. Source names
+describe the evidence retained in the binary; raw source records and the
+alignment rationale are in the pipeline's SQLite database and audit.
+
+Copy the zero-based `articleId` into `article` for the dictionary entry,
+its homonym metadata and original HTML. `--articles` includes those entries
+with the word report, once per article. `--html` returns the original
+dictionary HTML instead of JSON. An absent key returns empty postings and
+exit status 1; invalid input or unreadable assets return status 2.
+
+## Object-level morphology (KZIX v2)
+
+Stage 06 aligns records to articles; stage 07 merges their morphology and
+retains source evidence. Stage 07b independently resolves that evidence to
+lexical objects from stage 01. It copies the stage 07 database, preserving
+its analysis IDs, source records and raw morphology. No source download or
+binary migration is needed for this pass.
+
+Single-object articles use object `0`. Multi-object articles group source
+evidence by native lexeme ID: LatinCy entry ID, LatInfLexi lexeme ID,
+Wiktextract table entry line, or UniMorph's exact lemma and POS (which has
+no separate etymology ID). Wiktextract form-of records do not establish a
+shared etymology and are handled individually. The resolver uses compatible
+lexical POS and explicit printed diagnostic cells (singular genitive or
+present active infinitive), when all competing signatures are known.
+Quantity is used only when explicitly available. Reviewed UniMorph mappings
+are checked against observed genitives. Unknown or ambiguous groups stay
+unassigned; the pass never copies evidence to every homonym.
+
+Stage 07b writes nullable `object_id` and `object_alignment_method` on
+evidence, a per-group `lexemes.jsonl.gz` audit and counts by source in
+`report.json`. Stage 10 groups postings by object, keeping source masks and
+frequencies separate. KZIX v2 binds ordinal order to the object catalog hash.
+
+To reuse an archived stage 07 database from the same locked source and
+dictionary snapshot, run:
+
+```sh
+python morphology/pipeline/01_extract_kuzavinis.py
+python morphology/pipeline/07b_align_objects.py --database /path/to/index.sqlite --database-sha EXPECTED_SHA256
+python morphology/pipeline/08_validate.py
+python morphology/pipeline/10_compile_binary_index.py
+python morphology/pipeline/11_prepare_web_assets.py --install
+python src/build_web.py --target data
+```
+
+The archive checksum, source lock and article catalog must match. The
+original archive is not modified. Ordinary full builds use run.py.

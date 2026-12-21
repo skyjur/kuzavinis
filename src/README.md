@@ -147,3 +147,51 @@ identity, then loads text progressively. No legacy JSON forms/features are
 published. See [KZIX](../morphology/BINARY_INDEX.md) and
 [the pipeline](../morphology/README.md). To update runtime assets, run stages
 10 and 11 with `11_prepare_web_assets.py --install`, then build as usual.
+
+### Lexical objects and homonyms
+
+The Python dictionary extractor writes `objects.jsonl.gz` in stage 01.
+The object identity is the original article ID plus its article-local object ID
+(`0` for a single-entry article, a unique original number, or a section ID).
+Object metadata retains the printed spelling, heading, source annotation titles,
+anchor text and bold-node ordinal, and scope-specific preview. The original
+article text and article IDs are unchanged. Stage 11 uses the same extractor
+to compile the multi-object groups into the `homonyms` metadata field.
+Numbered translation senses are not separate lexical objects. Numbering that
+restarts within a name group is preserved, but never treated as an unambiguous
+reference target. Unnumbered previews are source excerpts, not generated translations.
+
+Regenerate just the metadata without rebuilding the morphology index:
+
+```sh
+python morphology/pipeline/01_extract_kuzavinis.py
+python morphology/pipeline/11_prepare_web_assets.py --metadata-only --install
+python src/build_web.py --target data
+```
+
+KZIX v2 stores a 16-bit object ordinal directly in every analysis posting:
+zero is article-level/unresolved; positive ordinals identify objects in source
+order (the sole object of an unsplit article is ordinal 1). The binary header
+binds that order to the dictionary metadata via an additional SHA-256 identity.
+Exact headwords remain article-level, with independent lexical objects displayed
+from metadata. Morphological evidence is attached only to its encoded object;
+the consumer never infers a homonym from grammar or HTML.
+
+Stage 07b independently assigns nullable object IDs using the existing
+stage 07 SQLite evidence and source lexeme paradigms. Stage 10 groups
+evidence by article, form, grammar and object, keeping source masks and
+frequencies separate. Ambiguous source lexemes remain unassigned.
+
+To build new v2 data, run the morphology pipeline and install the compiled
+assets, then refresh deployment data:
+
+```sh
+python morphology/pipeline/run.py
+python morphology/pipeline/11_prepare_web_assets.py --install
+python src/build_web.py --target data
+```
+
+For reusing an existing SQLite archive without downloading sources, see
+[morphology/README.md](../morphology/README.md#object-level-morphology-kzix-v2).
+The reader retains v1 compatibility; new data is generated directly from
+SQLite as v2.

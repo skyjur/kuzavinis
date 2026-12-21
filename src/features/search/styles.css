@@ -85,6 +85,12 @@
   overflow-wrap: anywhere;
   letter-spacing: -0.15px;
 }
+.word .homonym-number {
+  font-size: 0.65em;
+  line-height: 0;
+  vertical-align: super;
+  margin-inline-start: 0.1em;
+}
 .result-meta {
   font-size: var(--text-sm);
   color: var(--muted);

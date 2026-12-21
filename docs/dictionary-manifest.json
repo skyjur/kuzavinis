@@ -8,18 +8,18 @@
   },
   "entryCount": 34119,
   "index": {
-    "compressedBytes": 839842,
-    "compressedSha": "ddcd914cde33cd288f5aefb223ec3a3784bde7104c4f0d593b0fdede5919c6ee",
-    "path": "data/dictionary-metadata-ddcd914cde33.json.gz",
-    "rawBytes": 6652902,
-    "rawSha": "4697273a174884ce5f8c6afb0725734a7625edb37612e6e8d712d6081d183a6a"
+    "compressedBytes": 1006387,
+    "compressedSha": "d25150db33de0d44b5ee77730a1a87c6dc71cf51c5217f6210b41b06f9ca5b5f",
+    "path": "data/dictionary-metadata-d25150db33de.json.gz",
+    "rawBytes": 8080877,
+    "rawSha": "0844ece96f810148c5554e2c7dac610fce81d71aac6dc96fa773e4ac626017a1"
   },
   "schemaVersion": 1,
   "search": {
-    "compressedBytes": 11347043,
-    "compressedSha": "78e517c8f497221bdf43760aa6a3accc9bf0b0ebfad211102d6c248d540282d3",
-    "path": "data/search-index-78e517c8f497.bin.gz",
-    "rawBytes": 39101227,
-    "rawSha": "aa9be5205e8c5ac4a96ce34a51b885fc2d3066691fda608fe8c35b59f9ea9d13"
+    "compressedBytes": 11653810,
+    "compressedSha": "361ec2fc2abb70aba93cc5ce8e25a0e6969c805a1174d815d4dc5c6c0b67a2ec",
+    "path": "data/search-index-361ec2fc2abb.bin.gz",
+    "rawBytes": 44391541,
+    "rawSha": "e0306eb6c7255f9862c2bfc3c2a4f75cb22d7d53e40e3df4f67b3ef22dc6aa2f"
   }
 }

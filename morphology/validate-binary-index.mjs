@@ -18,7 +18,14 @@ const bytes = fs.readFileSync(new URL('search.bin', dir));
 const report = JSON.parse(fs.readFileSync(new URL('report.json', dir)));
 assert.deepEqual(gunzipSync(fs.readFileSync(new URL('search.bin.gz', dir))), bytes);
 const index = openBinaryIndex(bytes, manifest.dictionary.rawSha);
-index.validate();
+const web = new URL('./pipeline/data/11_web/', import.meta.url);
+const webManifest = JSON.parse(fs.readFileSync(new URL('search-asset-manifest.json', web)));
+const objects = JSON.parse(
+  gunzipSync(fs.readFileSync(new URL(webManifest.index.path.split('/').pop(), web))),
+);
+assert.equal(index.header.version, 2);
+assert.equal(index.header.objectIdentity, objects.objectIdentity);
+index.validate((articleId) => objects.homonyms[articleId]?.length || 1);
 assert.equal(index.header.wordCount, report.counts.words);
 assert.equal(index.header.analysisCount, report.counts.analyses);
 
@@ -59,6 +66,19 @@ for (const [word, tense, person, total] of [
   );
   assert.ok(matching.some((row) => row.sourceMask & sourceBits.latincy));
 }
+const liber = original.keys.indexOf('liber');
+const librum = [...index.analyses(index.exact('librum'))].filter((row) => row.articleId === liber);
+const bookSources = librum
+  .filter((row) => row.objectOrdinal === 2)
+  .reduce((mask, row) => mask | row.sourceMask, 0);
+const requiredBookSources =
+  sourceBits.unimorph | sourceBits.latincy | sourceBits.latinflexi | sourceBits.wiktextract;
+assert.equal(bookSources & requiredBookSources, requiredBookSources);
+assert.ok(
+  [...index.analyses(index.exact('liberum'))].every(
+    (row) => row.articleId !== liber || row.objectOrdinal !== 2,
+  ),
+);
 const puellae = index.exact('puellae');
 for (const grammaticalCase of ['genitive', 'dative', 'nominative', 'vocative']) {
   assert.ok(
