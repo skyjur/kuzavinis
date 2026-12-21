@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 
 const BLOCKED_TAGS = new Set([
   'script',
@@ -111,9 +112,10 @@ export function SafeArticle({ id, engine, keys, senses = new Set(), onEntry, onA
 export function Bookmark({ word, wordLists, onChoose, className = '', onClose }) {
   const saved = wordLists.some((list) => list.words.includes(word));
   return (
-    <button
+    <Button
       type="button"
-      className={'smallbtn' + (className ? ' ' + className : '')}
+      variant="compact"
+      className={className}
       title="Išsaugoti žodį"
       aria-label="Išsaugoti žodį"
       onClick={() => onChoose(word, onClose)}
@@ -129,7 +131,7 @@ export function Bookmark({ word, wordLists, onChoose, className = '', onClose })
       >
         <path d="M6 4h12v17l-6-4-6 4z" />
       </svg>
-    </button>
+    </Button>
   );
 }
 
@@ -261,9 +263,9 @@ export function DictionaryArticle({
           ) : (
             <>
               <span>Žodyno straipsnių įkelti nepavyko.</span>
-              <button type="button" className="smallbtn" onClick={onRetry}>
+              <Button type="button" variant="compact" onClick={onRetry}>
                 Bandyti dar kartą
-              </button>
+              </Button>
             </>
           )}
         </div>

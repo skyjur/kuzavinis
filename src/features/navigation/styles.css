@@ -1,0 +1,58 @@
+/* History and responsive navigation controls. */
+.history-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 11px 0;
+  gap: 10px;
+  font: 700 19px var(--serif);
+}
+.history-row:hover {
+  color: var(--accent);
+}
+.history-row span {
+  font: var(--text-sm) var(--sans);
+  color: var(--muted);
+}
+.dock-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+.dock-back:not(:disabled) {
+  background: var(--accent);
+  color: var(--surface);
+}
+.dock-back:not(:disabled):hover {
+  background: var(--accent-strong);
+  color: var(--surface);
+}
+.bottom-dock .dock-nav #forward:disabled,
+.bottom-dock .dock-nav #back:disabled {
+  display: none;
+}
+@media (max-width: 820px) {
+  .bottom-dock .dock-nav {
+    gap: 1px;
+  }
+}
+@media (min-width: 821px) {
+  .bottom-dock .dock-nav #forward:disabled,
+  .bottom-dock .dock-nav #back:disabled {
+    display: grid;
+  }
+  .dock-back:not(:disabled) {
+    background: transparent;
+    color: var(--ink);
+  }
+  .dock-back:not(:disabled):hover {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+}

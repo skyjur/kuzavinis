@@ -1,0 +1,68 @@
+/* Shared native button styles and empty states. */
+.iconbtn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  flex: none;
+}
+.iconbtn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--accent);
+}
+.iconbtn svg {
+  width: 20px;
+  height: 20px;
+}
+.more {
+  width: calc(100% - 24px);
+  margin: var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 10px;
+  border-radius: var(--radius-button);
+  color: var(--accent);
+  font-weight: 600;
+}
+.more:hover {
+  background: var(--hover);
+}
+.empty-copy {
+  padding: var(--space-4) 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.smallbtn {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-button);
+  padding: 7px 10px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.smallbtn:hover {
+  background: var(--accent-soft);
+}
+.smallbtn svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .result,
+  .iconbtn,
+  .smallbtn,
+  .more {
+    transition:
+      background 0.12s,
+      border-color 0.12s;
+  }
+}

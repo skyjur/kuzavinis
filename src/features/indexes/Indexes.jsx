@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 import { ArticleListEntry, WaitingForArticles } from '../dictionary/ArticleListEntry.jsx';
 
 export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onGrammar, parent }) {
@@ -39,14 +40,15 @@ export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onG
         ))}
       </nav>
       {(prefix || tag) && (
-        <button
+        <Button
           type="button"
-          className="smallbtn alphabet-up"
+          variant="compact"
+          className="alphabet-up"
           aria-label="Grįžti į aukštesnį indekso lygį"
           onClick={() => (prefix ? openLevel(prefix.slice(0, -1)) : onGrammar(parent || ''))}
         >
           ↑ Aukštyn
-        </button>
+        </Button>
       )}
       {info && <div className="alphabet-count">{info.total.toLocaleString('lt-LT')} įrašų</div>}
     </div>

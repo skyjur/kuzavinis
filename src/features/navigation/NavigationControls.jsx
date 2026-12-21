@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/Button.jsx';
 
 function NavButton({ id, disabled, onClick }) {
   const title = { back: 'Atgal (Alt + ←)', forward: 'Pirmyn (Alt + →)', historyBtn: 'Istorija' }[
@@ -6,10 +7,11 @@ function NavButton({ id, disabled, onClick }) {
   ];
   const label = { back: 'Atgal', forward: 'Pirmyn', historyBtn: 'Istorija' }[id];
   return (
-    <button
+    <Button
       id={id}
       type="button"
-      className={'iconbtn' + (id === 'back' ? ' dock-back' : '')}
+      variant="icon"
+      className={id === 'back' ? 'dock-back' : ''}
       title={title}
       aria-label={label}
       disabled={disabled}
@@ -32,7 +34,7 @@ function NavButton({ id, disabled, onClick }) {
           <path d={id === 'back' ? 'M19 12H5m7-7-7 7 7 7' : 'M5 12h14m-7-7 7 7-7 7'} />
         )}
       </svg>
-    </button>
+    </Button>
   );
 }
 export function NavigationControls({

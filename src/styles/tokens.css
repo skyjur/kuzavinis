@@ -1,0 +1,68 @@
+/* Theme palette, typography, spacing and reusable control geometry. */
+:root {
+  color-scheme: light;
+  --bg: #f4f2f3;
+  --surface: #ffffff;
+  --ink: #414141;
+  --muted: #6a6267;
+  --version: #7b7277;
+  --line: #dcdcdc;
+  --accent: #78003f;
+  --accent-soft: #f5e7ee;
+  --accent-strong: #58002e;
+  --hover: #f1edef;
+  --focus: #ad245d;
+  --rose: #e64164;
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shadow: 0 6px 24px #3b142218;
+  --pos-verb: #984326;
+  --pos-noun: #235c9b;
+  --pos-adjective: #6c4298;
+  --pos-pronoun: #08746c;
+  --pos-adverb: #875e16;
+  --pos-other: #626d65;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 20px;
+  --radius-sm: 4px;
+  --radius-button: 7px;
+  --radius-md: 8px;
+  --radius-card: 9px;
+  --radius-lg: 12px;
+  --control-touch-size: 44px;
+  --control-desktop-size: 40px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #211b20;
+    --surface: #2b242a;
+    --ink: #f5eff2;
+    --muted: #c0b4bb;
+    --version: #a99ba3;
+    --line: #4e424a;
+    --accent: #f4aac9;
+    --accent-soft: #422133;
+    --accent-strong: #ffd4e6;
+    --hover: #342631;
+    --focus: #e64164;
+    --rose: #e64164;
+    --shadow: 0 6px 24px #0005;
+    --pos-verb: #ffc09e;
+    --pos-noun: #a6d0ff;
+    --pos-adjective: #d9b8ff;
+    --pos-pronoun: #91e2d4;
+    --pos-adverb: #f3d28b;
+    --pos-other: #b9c3ba;
+  }
+}

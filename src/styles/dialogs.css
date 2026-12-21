@@ -1,0 +1,40 @@
+/* Shared dialog surfaces and structural styles. */
+dialog {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+  width: min(440px, calc(100% - 32px));
+  max-height: 80vh;
+  padding: 0;
+}
+dialog::backdrop {
+  background: #0005;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.dialog-head h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.dialog-body {
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+  max-height: 56vh;
+}
+.dialog-body p {
+  line-height: 1.6;
+  color: var(--muted);
+}
+.dialog-foot {
+  padding: var(--space-3) var(--space-5);
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}

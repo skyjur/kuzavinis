@@ -40,7 +40,12 @@ src/
   shared/
     dialog.mjs
   styles/
-    styles.css
+    index.css
+    tokens.css
+    base.css
+    controls.css
+    dialogs.css
+    layout.css
   data/
   assets/
   build_web.py
@@ -51,7 +56,7 @@ src/
 
 See the [source organization guide](README.md#source-organization) for feature ownership. The build hashes runtime sources recursively in the app, features, shared and styles directories. The independent classic PWA helper remains a generated compatibility artifact; dictionary data and static deployment paths are unchanged.
 
-Remaining work includes simplifying the synchronous view bridge where it improves state ownership, consolidating CSS and reusable design tokens, and gradual ESLint/static checks. Keep dependency direction clear: feature modules must not import app composition, shared helpers must be feature-independent, and domain logic must remain usable without React. Do not move files solely for symmetry.
+The CSS design system is now split into tokens, base, shared controls/dialogs, layout and colocated feature styles. Vite compiles the ordered CSS imports into a single content-versioned stylesheet; common button variants are shared React controls. See the [design system guide](README.md#design-system). Remaining work includes simplifying the synchronous view bridge where it improves state ownership and gradual ESLint/static checks. Keep dependency direction clear: feature modules must not import app composition, shared helpers must be feature-independent, and domain logic must remain usable without React. Do not move files solely for symmetry.
 
 ## Phases and acceptance criteria
 
