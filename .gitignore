@@ -4,3 +4,5 @@ test-results/
 
 .react-build-*/
 .browser-site-*/
+
+__pycache__/
