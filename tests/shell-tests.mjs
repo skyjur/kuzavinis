@@ -72,10 +72,18 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     }
 
     function build() {
-      execFileSync('python', ['src/build_web.py'], { cwd: directory });
+      execFileSync('python', ['src/build_web.py', '--target', 'app'], { cwd: directory });
       return JSON.parse(readFileSync(join(directory, 'docs/build-info.json'), 'utf8'));
     }
 
+    execFileSync('python', ['src/build_web.py', '--target', 'data'], { cwd: directory });
+    const dictionaryManifest = readFileSync(
+      join(directory, 'docs/dictionary-manifest.json'),
+      'utf8',
+    );
+    assert.equal(dictionaryManifest, read('docs/dictionary-manifest.json'));
+    rmSync(join(directory, 'src/data'), { recursive: true });
+    rmSync(join(directory, 'src/search-asset-manifest.json'));
     const initial = build();
     assert.deepEqual(initial, buildInfo);
     for (const artifact of ['app.js', 'app.css', 'index.html', 'pwa-install.js']) {
@@ -121,6 +129,10 @@ test('identical build inputs reproduce the same identity; CSS changes do not bum
     const changed = build();
     assert.equal(changed.version, initial.version);
     assert.equal(changed.displayVersion, initial.displayVersion);
+    assert.equal(
+      readFileSync(join(directory, 'docs/dictionary-manifest.json'), 'utf8'),
+      dictionaryManifest,
+    );
     assert.notEqual(changed.buildId, sharedChange.buildId);
     assert.ok(
       readFileSync(join(directory, 'docs/sw.js'), 'utf8').includes(
@@ -150,7 +162,8 @@ test('published PR previews receive a dev label, independent cache and accurate 
       previewRead('index.html').includes(`<span class="welcome-version">${expected}</span>`),
     );
     assert.ok(js.includes(`const APP_VERSION = "${expected}";`));
-    assert.ok(js.includes('preview-24-kuzavinis-data-'));
+    assert.ok(js.includes('kuzavinis-dictionary-v2'));
+    assert.ok(!js.includes('preview-24-kuzavinis-dictionary-v2'));
     assert.ok(js.includes('preview-24.zodynas-v1.'));
     const previewWorker = previewRead('sw.js');
     const previewHash = resourceHash(js);
