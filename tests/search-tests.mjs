@@ -325,6 +325,30 @@ test('pipeline lexical objects separate exact headwords without requiring articl
   assert.match(canis[1].homonym.preview.own, /žvaigždynas/);
 });
 
+test('librum ranks liber 2 first and keeps unresolved liber and libra evidence separate', () => {
+  const matches = engine.search('librum', { compact: true }).results;
+  assert.deepEqual(
+    matches.map(({ key, kind, objectId, uncertainHomonym }) => ({
+      key,
+      kind,
+      objectId,
+      uncertainHomonym,
+    })),
+    [
+      { key: 'liber', kind: 'morphology', objectId: '2', uncertainHomonym: false },
+      { key: 'liber', kind: 'morphology', objectId: null, uncertainHomonym: true },
+      { key: 'libra', kind: 'morphology', objectId: null, uncertainHomonym: true },
+    ],
+  );
+
+  const [book, unresolvedLiber, unresolvedLibra] = matches;
+  assert.match(book.homonym.preview.own, /knyga/);
+  assert.equal(unresolvedLiber.sourceMask, sourceBits.wiktextract);
+  assert.deepEqual(unresolvedLiber.features, ['N;ACC;SG']);
+  assert.equal(unresolvedLibra.sourceMask, sourceBits.latincy);
+  assert.deepEqual(unresolvedLibra.features, ['N;GEN;FEM;PL']);
+});
+
 test('binary object postings preserve exact source-specific morphology and unresolved evidence', () => {
   assert.equal(data.searchIndex.header.version, 2);
   assert.equal(data.searchIndex.header.objectIdentity, data.objectIdentity);
