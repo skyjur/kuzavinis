@@ -18,7 +18,7 @@ STAGES = {
     "wiktextract": "03_wiktextract", "latinflexi": "04_latinflexi",
     "unimorph": "04b_unimorph", "normalized": "05_normalized",
     "aligned": "06_aligned", "merged": "07_merged",
-    "validated": "08_validated", "exported": "09_exported",
+    "validated": "08_validated", "exported": "09_exported", "binary": "10_binary",
 }
 VERSION = 1
 

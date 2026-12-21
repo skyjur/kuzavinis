@@ -24,6 +24,7 @@ STEPS = [
     ("07", "07_merge.py", "merged"),
     ("08", "08_validate.py", "validated"),
     ("09", "09_export.py", "exported"),
+    ("10", "10_compile_binary_index.py", "binary"),
 ]
 
 

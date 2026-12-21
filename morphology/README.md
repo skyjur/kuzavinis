@@ -37,9 +37,10 @@ for exact versions, URLs, source byte sizes and SHA-256 digests.
 | 07 | 07_merged | Relational, indexed SQLite database |
 | 08 | 08_validated | Regression checks and source coverage |
 | 09 | 09_exported | Portable gzip database and checksums |
+| 10 | 10_binary | Compact versioned binary prefix index, gzip and report |
 
 The GitHub workflow builds the database and preserves all stage files in
-downloadable artifacts, including rejection reports and source snapshots.
+downloadable artifacts, including rejection reports and source snapshots. Stage 10 uses the standalone, database-independent Python encoder and emits a second artifact for the TypeScript consumer. See [KZIX binary format](BINARY_INDEX.md).
 These are large and not tracked in the Git history. Artifacts expire after
 90 days; archive the exact raw source files for longer-term reproducibility.
 In particular, the Kaikki download URL is mutable: if its SHA changes, restore
@@ -94,7 +95,8 @@ are not corpus counts.
 
 `source` retains version, URL, licence, family and locked input manifest. All
 foreign keys are validated. The complete SQLite database is a development-time
-source for future compact search assets, not a proposed browser download.
+source for the compact KZIX search asset, not a proposed browser download.
+The binary reader exists but is not yet integrated with live search.
 
 Example (after decompressing the portable database or using 07_merged):
 
