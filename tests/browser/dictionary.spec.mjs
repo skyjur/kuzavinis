@@ -18,6 +18,11 @@ async function expectStage(page, stage) {
 
 async function openReady(page, url = './') {
   await page.goto(url);
+  const status = page.locator('#dataStatus');
+  await expect(status).toHaveAttribute('data-stage', /^(download|ready)$/);
+  if ((await status.getAttribute('data-stage')) === 'download') {
+    await page.getByRole('button', { name: /Atsisiųsti žodyno failus/ }).click();
+  }
   await expectStage(page, 'ready');
 }
 
@@ -38,37 +43,63 @@ function deferred() {
   return { promise, release };
 }
 
-test('early input and Enter survive staged loading', async ({ page }) => {
-  const index = deferred();
-  const dictionary = deferred();
-  await page.route(indexAsset, async (route) => {
-    await index.promise;
-    await route.continue();
+test('first visit downloads nothing until consent and unlocks all controls together', async ({
+  page,
+}) => {
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
   });
+  const dictionary = deferred();
   await page.route(dictionaryAsset, async (route) => {
     await dictionary.promise;
     await route.continue();
   });
   try {
     await page.goto('./');
-    await expectStage(page, 'index');
+    await expectStage(page, 'download');
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    await expect(page.locator('#query')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Abėcėlinis indeksas' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Gramatinis indeksas' })).toBeDisabled();
+    await expect(page.locator('#historyBtn')).toBeDisabled();
     await page.locator('#bootAbout').click();
     await expect(page.locator('#aboutDialog')).toBeVisible();
     await page.locator('#aboutClose').click();
-    await search(page, 'amo');
-    await page.locator('#query').press('Enter');
-    await expect(page.locator('#query')).toHaveValue('amo');
-    index.release();
-    await expectStage(page, 'dictionary');
-    await expect(page.locator('#entryHeading')).toHaveText('amo');
-    await expect(page.locator('#article')).toContainText('Įkeliamas žodyno straipsnis');
+    expect(requests).toEqual([]);
+
+    const bytes = Object.values(runtimeAssets)
+      .filter((asset) => asset?.compressedBytes)
+      .reduce((sum, asset) => sum + asset.compressedBytes, 0);
+    const size = new Intl.NumberFormat('lt-LT', { maximumFractionDigits: 1 }).format(bytes / 1e6);
+    await page.getByRole('button', { name: `Atsisiųsti žodyno failus (${size} MB)` }).click();
+    await expectStage(page, 'downloading');
+    await expect(page.locator('#dictionaryProgress')).toHaveAttribute('value', /^(8[0-9]|9[0-9])$/);
+    await expect(page.locator('#query')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Abėcėlinis indeksas' })).toBeDisabled();
     dictionary.release();
     await expectStage(page, 'ready');
+    await expect(page.getByText('Žodynas paruoštas darbui!')).toBeVisible();
+    await expect(page.locator('#query')).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Abėcėlinis indeksas' })).toBeEnabled();
+    expect(requests).toHaveLength(3);
+    await search(page, 'amo');
+    await result(page, 'amo').click();
     await expectArticle(page, 'amo', 'myl');
   } finally {
-    index.release();
     dictionary.release();
   }
+});
+
+test('offline first visit without data stays disabled', async ({ page, context }) => {
+  await page.goto('./');
+  await expectStage(page, 'download');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  await page.reload();
+  await expectStage(page, 'download');
+  await expect(page.locator('#query')).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Atsisiųsti žodyno failus/ })).toBeVisible();
 });
 
 test('compact grammatical readings group alternatives and expand without navigating', async ({
@@ -159,18 +190,28 @@ test('search previews, morphology, references, and navigation', async ({ page })
   await expect(page.locator('.pwa-help')).not.toBeVisible();
 });
 
-test('independent loading errors can be retried without losing search', async ({ page }) => {
+test('download errors can be retried without re-fetching validated files', async ({ page }) => {
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
+  });
   await page.route(indexAsset, (route) => route.abort(), { times: 1 });
   await page.route(dictionaryAsset, (route) => route.abort(), { times: 1 });
   await page.goto('./');
-  await search(page, 'amo');
-  await expectStage(page, 'index-error');
-  await page.locator('#dataStatus').click();
-  await expectStage(page, 'dictionary-error');
-  await result(page, 'amo').click();
-  await expect(page.locator('#entryHeading')).toHaveText('amo');
-  await page.locator('#article').getByRole('button', { name: 'Bandyti dar kartą' }).click();
+  await expectStage(page, 'download');
+  await page.getByRole('button', { name: /Atsisiųsti žodyno failus/ }).click();
+  await expectStage(page, 'download-error');
+  await expect(page.locator('#query')).toBeDisabled();
+  await page.getByRole('button', { name: /Bandyti dar kartą/ }).click();
+  await expectStage(page, 'download-error');
+  await expect(page.locator('#query')).toBeDisabled();
+  await page.getByRole('button', { name: /Bandyti dar kartą/ }).click();
   await expectStage(page, 'ready');
+  expect(requests.filter((url) => url.includes(runtimeAssets.index.path))).toHaveLength(1);
+  expect(requests.filter((url) => url.includes(runtimeAssets.search.path))).toHaveLength(2);
+  expect(requests.filter((url) => url.includes(runtimeAssets.dictionary.path))).toHaveLength(2);
+  await search(page, 'amo');
+  await result(page, 'amo').click();
   await expectArticle(page, 'amo', 'myl');
 });
 
@@ -245,7 +286,7 @@ test('saved words survive reload and can be reopened', async ({ page }) => {
   await expect(page.locator('.saved-entry')).toContainText('myl');
 });
 
-test('corrupt cached index is replaced', async ({ page }) => {
+test('corrupt cached index requires explicit consent before replacement', async ({ page }) => {
   await openReady(page);
   await page.evaluate(async () => {
     const cache = await caches.open('kuzavinis-data-v1');
@@ -253,11 +294,17 @@ test('corrupt cached index is replaced', async ({ page }) => {
     const index = requests.find((request) => request.url.includes('search-index-'));
     await cache.put(index, new Response('corrupt'));
   });
-  const downloaded = page.waitForResponse(
-    (response) => response.url().includes('search-index-') && response.ok(),
-  );
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
+  });
   await page.reload();
-  await downloaded;
+  await expectStage(page, 'download');
+  expect(requests).toEqual([]);
+  await expect(page.locator('#query')).toBeDisabled();
+  await page.getByRole('button', { name: /Atsisiųsti žodyno failus/ }).click();
+  await expectStage(page, 'ready');
+  expect(requests).toHaveLength(1);
   await expectStage(page, 'ready');
   await search(page, 'amo');
   await expect(result(page, 'amo')).toBeVisible();
@@ -270,8 +317,14 @@ test('offline reload preserves articles, reference expansion and indexes', async
   await openReady(page);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/data/')) requests.push(request.url());
+  });
   await page.reload();
   await expectStage(page, 'ready');
+  await expect(page.getByText('Žodynas paruoštas darbui!')).toBeVisible();
+  expect(requests).toEqual([]);
   await search(page, 'amo');
   await result(page, 'amo').click();
   await expectArticle(page, 'amo', 'myl');

@@ -1,5 +1,4 @@
 import React, { createRef } from 'react';
-import { Button } from '../shared/Button.tsx';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { App, type AppHandle, type AppModel } from './App.tsx';
@@ -20,7 +19,7 @@ export function mountApp(container, { version, license }) {
     license,
     installModel,
     boot: true,
-    stage: 'index',
+    stage: 'checking',
     home: true,
     small: matchMedia('(max-width:820px)').matches,
     recent: [],
@@ -35,24 +34,6 @@ export function mountApp(container, { version, license }) {
   }
   return {
     update,
-    bootResults({ query, error, onRetry }) {
-      update({
-        query,
-        home: !query.trim(),
-        results: query.trim() ? (
-          <>
-            <div className="empty-copy">
-              {error ? 'Nepavyko įkelti paieškos indekso.' : 'Įkeliamas paieškos indeksas…'}
-            </div>
-            {error && (
-              <Button type="button" variant="fullWidth" onClick={onRetry}>
-                Bandyti dar kartą
-              </Button>
-            )}
-          </>
-        ) : null,
-      });
-    },
     search(props, count) {
       update({ results: <SearchResults {...props} />, count });
     },

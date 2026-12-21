@@ -73,7 +73,10 @@ export function AppShell({ model }: { model: AppModel }) {
                   version={version}
                   wordLists={[]}
                   boot
-                  bootError={stage === 'index-error'}
+                  stage={stage}
+                  downloadBytes={model.downloadBytes}
+                  downloadProgress={model.downloadProgress}
+                  onDownload={model.onDownload}
                   onAbout={model.onAbout}
                 />
               ) : (

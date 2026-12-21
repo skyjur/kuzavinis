@@ -4,6 +4,10 @@ import { Button } from '../../shared/Button.tsx';
 import { NavigationControls } from '../navigation/NavigationControls.tsx';
 
 const STATUS = {
+  checking: 'Tikrinami išsaugoti žodyno failai',
+  download: 'Atsisiųskite žodyno failus',
+  downloading: 'Atsisiunčiami žodyno failai',
+  'download-error': 'Nepavyko atsisiųsti žodyno failų',
   index: 'Įkeliamas paieškos indeksas',
   dictionary: 'Atsiunčiami žodyno straipsniai',
   ready: 'Žodynas paruoštas',
@@ -47,6 +51,7 @@ export function SearchDock({
   showArticle,
 }: SearchDockProps) {
   const error = Boolean(retry);
+  const idle = stage === 'download' || stage === 'download-error';
   return (
     <div className="bottom-dock" id="bottomDock">
       <form id="searchForm" className="searchbar" role="search" onSubmit={onSubmit}>
@@ -70,6 +75,7 @@ export function SearchDock({
           spellCheck={false}
           aria-label="Ieškoti lotyniško žodžio"
           placeholder={boot ? 'Ieškoti žodžio…' : 'Ieškoti žodžio'}
+          disabled={boot}
           value={query}
           onChange={(event) => onInput?.(event.target.value)}
           onFocus={onFocus}
@@ -85,7 +91,7 @@ export function SearchDock({
           aria-label={STATUS[stage]}
           title={STATUS[stage]}
           disabled={!error}
-          hidden={stage === 'ready'}
+          hidden={stage === 'ready' || idle}
           onClick={retry || undefined}
         >
           {error ? '!' : stage !== 'ready' && <span className="data-spinner" aria-hidden="true" />}

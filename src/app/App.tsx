@@ -10,6 +10,9 @@ export interface AppModel extends SearchDockProps {
   version: string;
   license: string;
   home: boolean;
+  downloadBytes?: number;
+  downloadProgress?: number;
+  onDownload?: () => void;
   recent: RecentEntry[];
   count: string;
   results: React.ReactNode;
