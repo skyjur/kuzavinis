@@ -123,6 +123,18 @@ test('compact grammatical readings group alternatives and expand without navigat
   await expect(morphology).toHaveText('gen./dat. sg.; nom./voc. pl.');
 });
 
+test('all search match types appear in one ranked list without group headings', async ({
+  page,
+}) => {
+  await openReady(page);
+  await search(page, 'amare');
+  await expect(result(page, 'amare')).toHaveAttribute('data-kind', 'exact');
+  await expect(result(page, 'amo')).toHaveAttribute('data-kind', 'morphology');
+  await expect(result(page, 'amarus')).toHaveAttribute('data-kind', 'morphology');
+  await expect(page.locator('#results .result').first()).toHaveAttribute('data-kind', 'exact');
+  await expect(page.locator('#results .group-label')).toHaveCount(0);
+});
+
 test('search previews, morphology, references, and navigation', async ({ page }) => {
   await openReady(page);
   await search(page, 'puellārum');

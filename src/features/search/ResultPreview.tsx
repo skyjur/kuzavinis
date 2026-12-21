@@ -355,15 +355,6 @@ function ResultPreview({ r, context, meta, expanded }) {
   );
 }
 
-const GROUPS = {
-  exact: 'Tikslūs atitikmenys',
-  reference: 'Žodyno nuorodos',
-  morphology: 'Morfologiniai atitikmenys',
-  chain: 'Susiję per nuorodas',
-  prefix: 'Žodžio pradžia',
-  partialReference: 'Gramatinės nuorodos iš dalinių atitikmenų',
-};
-
 interface SearchResultContext {
   data: DictionaryData;
   keys: string[];
@@ -449,20 +440,15 @@ export function SearchResults({ context, selectedId, onEntry, onMore, resultMeta
     );
   return (
     <>
-      {result.results.map((r, index) => (
-        <React.Fragment key={r.id}>
-          {(index === 0 || result.results[index - 1].kind !== r.kind) && (
-            <div className="group-label">{GROUPS[r.kind]}</div>
-          )}
-          <SearchResult
-            key={context.draft + ':' + r.id}
-            r={r}
-            context={context}
-            selectedId={selectedId}
-            onEntry={onEntry}
-            meta={resultMeta(r)}
-          />
-        </React.Fragment>
+      {result.results.map((r) => (
+        <SearchResult
+          key={context.draft + ':' + r.id}
+          r={r}
+          context={context}
+          selectedId={selectedId}
+          onEntry={onEntry}
+          meta={resultMeta(r)}
+        />
       ))}
       {result.truncated && (
         <Button type="button" variant="fullWidth" onClick={onMore}>
