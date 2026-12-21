@@ -1,12 +1,14 @@
 /**
- * Dependency-free, read-only consumer for KZIX v1 (see morphology/BINARY_INDEX.md).
+ * Dependency-free, read-only consumer for KZIX v1/v2 (see morphology/BINARY_INDEX.md).
  * Opening an index reads only its header. Words and individual postings are
  * decoded lazily; full validation is explicit and intended for build checks.
  */
 
-const HEADER_BYTES = 88;
+const HEADER_BYTES_V1 = 88;
+const HEADER_BYTES_V2 = 120;
 const WORD_HEADER_BYTES = 3;
-const ANALYSIS_BYTES = 10;
+const ANALYSIS_BYTES_V1 = 10;
+const ANALYSIS_BYTES_V2 = 12;
 const GRAMMAR_BYTES = 14;
 const FREQUENCY_BYTES = 20;
 const LITTLE_ENDIAN = true;
@@ -77,6 +79,8 @@ export type GrammarFeatures = Record<GrammarField, readonly string[]>;
 
 export interface BinaryAnalysis {
   articleId: number;
+  /** 0 = unresolved article; positive = article-local object ordinal. */
+  objectOrdinal: number;
   grammarId: number;
   frequencyId: number;
   sourceMask: number;
@@ -99,6 +103,9 @@ export interface FrequencyCounts {
 }
 
 export interface IndexHeader {
+  version: number;
+  objectIdentity: string | null;
+  analysisBytes: number;
   articleCount: number;
   wordCount: number;
   analysisCount: number;
@@ -120,14 +127,27 @@ function fail(message: string): never {
 }
 
 function readHeader(data: DataView, bytes: Uint8Array): IndexHeader {
-  if (bytes.length < HEADER_BYTES || String.fromCharCode(...bytes.subarray(0, 4)) !== 'KZIX') {
+  if (bytes.length < HEADER_BYTES_V1 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'KZIX') {
     fail('missing header or magic');
   }
-  if (data.getUint16(4, LITTLE_ENDIAN) !== 1 || data.getUint16(6, LITTLE_ENDIAN) !== HEADER_BYTES) {
+  const version = data.getUint16(4, LITTLE_ENDIAN);
+  const headerBytes = version === 1 ? HEADER_BYTES_V1 : HEADER_BYTES_V2;
+  const analysisBytes = version === 1 ? ANALYSIS_BYTES_V1 : ANALYSIS_BYTES_V2;
+  if (
+    (version !== 1 && version !== 2) ||
+    data.getUint16(6, LITTLE_ENDIAN) !== headerBytes ||
+    bytes.length < headerBytes
+  ) {
     fail('unsupported format version or header size');
   }
   const value = (ordinal: number) => data.getUint32(8 + ordinal * 4, LITTLE_ENDIAN);
   const header: IndexHeader = {
+    version,
+    analysisBytes,
+    objectIdentity:
+      version === 2
+        ? Array.from(bytes.subarray(88, 120), (byte) => byte.toString(16).padStart(2, '0')).join('')
+        : null,
     byteLength: value(0),
     articleCount: value(1),
     wordCount: value(2),
@@ -152,13 +172,13 @@ function readHeader(data: DataView, bytes: Uint8Array): IndexHeader {
     header.frequencyCount > 2 ** 31 ||
     header.checkpointStride === 0 ||
     header.checkpointCount !== Math.ceil(header.wordCount / header.checkpointStride) ||
-    header.checkpointOffset !== HEADER_BYTES ||
+    header.checkpointOffset !== headerBytes ||
     header.wordsOffset !== header.checkpointOffset + 4 * header.checkpointCount ||
     header.grammarOffset < header.wordsOffset ||
     header.frequencyOffset !== header.grammarOffset + GRAMMAR_BYTES * header.grammarCount ||
     header.byteLength !== header.frequencyOffset + FREQUENCY_BYTES * header.frequencyCount ||
     header.analysisCount < header.wordCount ||
-    header.wordCount * 4 + header.analysisCount * ANALYSIS_BYTES >
+    header.wordCount * 4 + header.analysisCount * analysisBytes >
       header.grammarOffset - header.wordsOffset ||
     (header.wordCount === 0 &&
       (header.analysisCount !== 0 || header.wordsOffset !== header.grammarOffset))
@@ -247,7 +267,7 @@ export function openBinaryIndex(
     const analysisCount = data.getUint16(offset + 1, LITTLE_ENDIAN);
     const start = offset + WORD_HEADER_BYTES;
     const analysisOffset = start + length;
-    const next = analysisOffset + analysisCount * ANALYSIS_BYTES;
+    const next = analysisOffset + analysisCount * header.analysisBytes;
     if (!length || !analysisCount || next > header.grammarOffset) fail('invalid word record');
     return {
       offset,
@@ -307,9 +327,10 @@ export function openBinaryIndex(
   function analysisAt(word: BinaryWord, ordinal: number): BinaryAnalysis {
     const record = recordAt(word.offset);
     checkId(ordinal, record.analysisCount, 'analysis ordinal');
-    const offset = record.analysisOffset + ordinal * ANALYSIS_BYTES;
+    const offset = record.analysisOffset + ordinal * header.analysisBytes;
     const analysis = {
       articleId: data.getUint16(offset, LITTLE_ENDIAN),
+      objectOrdinal: header.version === 2 ? data.getUint16(offset + 10, LITTLE_ENDIAN) : 0,
       grammarId: data.getUint16(offset + 2, LITTLE_ENDIAN),
       frequencyId: data.getInt32(offset + 4, LITTLE_ENDIAN),
       sourceMask: data.getUint8(offset + 8),
@@ -320,6 +341,8 @@ export function openBinaryIndex(
     if (analysis.frequencyId !== -1)
       checkId(analysis.frequencyId, header.frequencyCount, 'frequency');
     if (analysis.sourceMask & ~31 || analysis.flags & ~31) fail('unknown source or flag bits');
+    if (analysis.flags & analysisFlags.headword && analysis.objectOrdinal)
+      fail('headword object ordinal must be zero');
     return analysis;
   }
 
@@ -370,7 +393,7 @@ export function openBinaryIndex(
   }
 
   /** Explicit O(file size) verification for tests/builds; not called on open. */
-  function validate(): void {
+  function validate(objectCount?: (articleId: number) => number): void {
     let count = 0;
     let postingCount = 0;
     let offset = header.wordsOffset;
@@ -391,6 +414,8 @@ export function openBinaryIndex(
       }
       const word = asWord(record);
       for (const posting of analyses(word)) {
+        if (objectCount && posting.objectOrdinal > objectCount(posting.articleId))
+          fail('invalid object ordinal');
         if (posting.flags & analysisFlags.frequencyConflict && posting.frequencyId !== -1)
           fail('conflicting frequency is not missing');
         postingCount++;

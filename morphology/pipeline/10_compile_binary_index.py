@@ -20,16 +20,17 @@ from binary_index import (
     ALIAS, EXTERNAL, FREQUENCY_CONFLICT, HEADING, HEADWORD, SOURCES,
     Analysis, WordRecord, write_index,
 )
+from dictionary_objects import object_identity
 from common import PIPELINE, jsonl_writer, read_json, report, sha256, stage
 
 def source_rows(db):
     return db.execute("""
         SELECT a.form, a.article_id, a.id, a.grammar, e.source_id,
                e.frequency_total, e.frequency_antiquitas, e.frequency_aetas_patrum,
-               e.frequency_medium_aevum, e.frequency_recentior_latinitas, e.source_record_id
+               e.frequency_medium_aevum, e.frequency_recentior_latinitas, e.source_record_id, e.object_id
         FROM analysis a INDEXED BY analysis_form
         JOIN evidence e ON e.analysis_id = a.id
-        ORDER BY a.form, a.article_id, a.id, e.id
+        ORDER BY a.form, a.article_id, a.id, e.object_id, e.id
     """)
 
 
@@ -45,7 +46,7 @@ def load_exclusions():
     return by_source
 
 
-def analysis_from_rows(rows, aliases, counts, exclusions, reject):
+def analysis_from_rows(rows, aliases, counts, exclusions, reject, ordinals):
     first = next(rows)
     article_id, grammar = first[1], json.loads(first[3])
     source_mask, flags = 0, ALIAS if article_id in aliases else 0
@@ -84,11 +85,27 @@ def analysis_from_rows(rows, aliases, counts, exclusions, reject):
     if not source_mask:
         counts["excluded_analyses"] += 1
         return None
-    return Analysis(article_id, grammar, frequency, source_mask, flags)
+    ordinal = ordinals.get((article_id, first[11]), 0)
+    if first[11] is not None and not ordinal:
+        raise ValueError(f"Unrecognized object ID: {article_id}, {first[11]}")
+    return Analysis(article_id, grammar, frequency, source_mask, flags, ordinal)
+
+
+def object_ordinals(db):
+    groups = defaultdict(list)
+    for article_id, value in db.execute(
+        "SELECT article_id, metadata FROM dictionary_object ORDER BY article_id, json_extract(metadata, '$.anchorIndex')"
+    ):
+        groups[article_id].append(json.loads(value))
+    ordinals = {(article, obj["id"]): index + 1
+                for article, objects in groups.items() for index, obj in enumerate(objects)}
+    identity = object_identity({article: objects for article, objects in groups.items() if len(objects) > 1})
+    return ordinals, bytes.fromhex(identity)
 
 
 def compile_records(db, counts, exclusions=None, reject=lambda row: None):
     exclusions = exclusions or {}
+    ordinals, _ = object_ordinals(db)
     articles = db.execute("SELECT id, normalized_headword, is_alias FROM article ORDER BY id").fetchall()
     if [row[0] for row in articles] != list(range(len(articles))):
         raise ValueError("Article IDs must be dense and zero-based")
@@ -105,7 +122,7 @@ def compile_records(db, counts, exclusions=None, reject=lambda row: None):
         # also matches. Reuse an existing original heading with unknown grammar.
         for article_id in headwords.get(word, ()):
             for position, analysis in enumerate(analyses):
-                if analysis.article_id == article_id and not analysis.grammar:
+                if analysis.article_id == article_id and not analysis.grammar and analysis.object_ordinal == 0:
                     if analysis.flags & HEADING:
                         analyses[position] = Analysis(article_id, analysis.grammar, analysis.frequency,
                                                       analysis.source_mask, analysis.flags | HEADWORD)
@@ -123,8 +140,8 @@ def compile_records(db, counts, exclusions=None, reject=lambda row: None):
             while head is not None and head < word:
                 yield combine(head, [])
                 head = next(heads, None)
-            analyses = [analysis_from_rows(rows, aliases, counts, exclusions, reject)
-                        for _, rows in groupby(word_rows, key=lambda row: row[2])]
+            analyses = [analysis_from_rows(rows, aliases, counts, exclusions, reject, ordinals)
+                        for _, rows in groupby(word_rows, key=lambda row: (row[2], row[11]))]
             record = combine(word, [analysis for analysis in analyses if analysis is not None])
             if record.analyses:
                 yield record
@@ -151,8 +168,9 @@ def main():
     with sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True) as db, \
             temp.open("wb") as stream, jsonl_writer(out / "exclusions.jsonl.gz") as reject:
         article_count, records = compile_records(db, counts, load_exclusions(), reject)
-        summary = write_index(records, stream, article_count=article_count, article_identity=identity)
-    if (counts["headwords_indexed"] != article_count or counts["source_analyses"] != merged["counts"]["analyses"]
+        _, object_digest = object_ordinals(db)
+        summary = write_index(records, stream, article_count=article_count, article_identity=identity, object_identity=object_digest)
+    if (counts["headwords_indexed"] != article_count or counts["source_analyses"] != merged["counts"]["object_analyses"]
             or summary["analyses"] != counts["source_analyses"] - counts["excluded_analyses"] + counts["added_headword_analyses"]):
         raise ValueError("Compiler lost original headwords or source analyses")
     temp.replace(out / "search.bin")
@@ -162,7 +180,7 @@ def main():
         shutil.copyfileobj(source_stream, target)
     gzip_temp.replace(out / "search.bin.gz")
     report("binary", dict(summary, **counts), input_database_sha256=merged["outputs"]["index.sqlite"]["sha256"],
-           dictionary_raw_sha256=identity.hex(), binary_format_version=1,
+           dictionary_raw_sha256=identity.hex(), binary_format_version=2, object_identity=object_digest.hex(),
            encoder_sha256=sha256(PIPELINE / "binary_index.py"),
            exclusions_sha256=sha256(PIPELINE / "binary_exclusions.json"))
 

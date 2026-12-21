@@ -9,7 +9,8 @@ import re
 from collections import Counter
 from html.parser import HTMLParser
 
-from common import norm
+from common import canonical, norm
+from hashlib import sha256
 
 SECTION = re.compile(r"<br\s*/?>\s*<br\s*/?>", re.I)
 LINE = re.compile(r"<br\s*/?>", re.I)
@@ -148,4 +149,11 @@ def web_metadata(original, articles):
     metadata = {k: original[k] for k in ("keys", "refs", "aliases", "previews", "scopedPreviews")}
     metadata["schemaVersion"] = 3
     metadata["homonyms"] = homonym_metadata(original, articles)
+    metadata["objectIdentity"] = object_identity(metadata["homonyms"])
     return metadata
+
+def object_identity(groups):
+    """Bind the article-local wire ordinals to the ordered metadata IDs."""
+    identities = {str(article): [obj["id"] for obj in objects]
+                  for article, objects in groups.items()}
+    return sha256(canonical(identities).encode("utf-8")).hexdigest()

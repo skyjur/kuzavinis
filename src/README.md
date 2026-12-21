@@ -169,11 +169,30 @@ python morphology/pipeline/11_prepare_web_assets.py --metadata-only --install
 python src/build_web.py --target data
 ```
 
-Search reads these objects directly, even before article HTML has loaded.
-KZIX v1 postings still point to article IDs, not lexical objects. An exact or
-prefix headword displays the separate objects without assigning article-wide
-morphology; an unambiguous numbered original reference can select one object.
-Other inflection matches remain explicitly unassigned. No browser-side
-HTML parsing or grammatical guessing is used to classify homonyms. A future
-pipeline alignment and binary format can retain confirmed object IDs in each
-morphological posting. The unchanged binary and dictionary assets remain compatible.
+KZIX v2 stores a 16-bit object ordinal directly in every analysis posting:
+zero is article-level/unresolved; positive ordinals identify objects in source
+order (the sole object of an unsplit article is ordinal 1). The binary header
+binds that order to the dictionary metadata via an additional SHA-256 identity.
+Exact headwords remain article-level, with independent lexical objects displayed
+from metadata. Morphological evidence is attached only to its encoded object;
+the consumer never infers a homonym from grammar or HTML.
+
+Stage 06 assigns the nullable object ID to each source evidence record. Stage 07
+retains that ID in SQLite; stage 10 groups evidence by article, form, grammar and
+object, keeping source masks and frequencies separate. UniMorph is the first
+audited source for multi-object articles: unique compatible POS plus exact source
+spelling, or a reviewed mapping checked against source genitives. Other sources
+and indistinguishable UniMorph lexemes remain unassigned.
+
+For the initial v1→v2 migration of the existing binary, with the exact source
+snapshot from the lock present in `data/00_sources/unimorph.tsv`:
+
+```sh
+python morphology/pipeline/11_prepare_web_assets.py --upgrade-legacy --install
+python src/build_web.py --target data
+python src/build_web.py --target app
+```
+
+Later complete builds use stages 06–11 directly. The new reader can still open
+v1 data (no object-level morphology); an older v1-only app needs to update before
+opening the new data.

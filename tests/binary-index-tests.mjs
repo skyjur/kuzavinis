@@ -15,7 +15,7 @@ const fixture = execFileSync('python', [
 import sys
 sys.path.insert(0, "morphology/pipeline")
 from binary_index import *
-a = Analysis(0, {"pos":"VERB","tense":"present","person":"3"}, (1228969,68351,398508,727170,34940), SOURCES["latinflexi"] | SOURCES["wiktextract"], EXTERNAL)
+a = Analysis(0, {"pos":"VERB","tense":"present","person":"3"}, (1228969,68351,398508,727170,34940), SOURCES["latinflexi"] | SOURCES["wiktextract"], EXTERNAL, 2)
 b = Analysis(1, {"case":["genitive","dative"], "number":"singular"}, (0,None,0,None,0), SOURCES["latinflexi"], EXTERNAL)
 c = Analysis(0, {}, None, SOURCES["kuzavinis"], HEADWORD)
 words = [WordRecord(w, [c]) for w in ("a", "ab", "abc", "abd", "able", "abluo", "era", "eras")]
@@ -87,6 +87,8 @@ test('multiple articles, grammar masks, nullable and zero corpus frequency', () 
   assert.equal(match.analysisCount, 2);
   const [a, b] = [...index.analyses(match)];
   assert.equal(a.articleId, 0);
+  assert.equal(a.objectOrdinal, 2);
+  assert.equal(b.objectOrdinal, 0);
   assert.equal(b.articleId, 1);
   assert.deepEqual(decodeGrammar(index.grammarAt(a.grammarId)).tense, ['present']);
   assert.deepEqual(decodeGrammar(index.grammarAt(b.grammarId)).case, ['genitive', 'dative']);
@@ -111,7 +113,7 @@ test('header validation, section bounds and lazy posting validation', () => {
   wrongMagic[0] = 0;
   assert.throws(() => openBinaryIndex(wrongMagic), /magic/);
   const wrongVersion = Buffer.from(fixture);
-  wrongVersion.writeUInt16LE(2, 4);
+  wrongVersion.writeUInt16LE(3, 4);
   assert.throws(() => openBinaryIndex(wrongVersion), /version/);
   assert.throws(() => openBinaryIndex(fixture.subarray(0, -1)), /bounds/);
   const wrongArticle = Buffer.from(fixture);
@@ -126,5 +128,21 @@ test('a byte slice of a larger buffer is read without copying', () => {
   const slice = padded.subarray(7, 7 + fixture.length);
   const opened = openBinaryIndex(slice, identity);
   assert.equal(opened.exact('est').word, 'est');
+  opened.validate();
+});
+
+test('reader retains v1 compatibility without pretending it contains object IDs', () => {
+  const legacy = execFileSync('python', [
+    '-c',
+    `
+import sys
+sys.path.insert(0,"morphology/pipeline")
+from binary_index import Analysis, WordRecord, write_index
+write_index([WordRecord("x",[Analysis(0,{})])],sys.stdout.buffer,article_count=1,format_version=1)
+`,
+  ]);
+  const opened = openBinaryIndex(legacy);
+  assert.equal(opened.header.version, 1);
+  assert.equal(opened.analysisAt(opened.exact('x'), 0).objectOrdinal, 0);
   opened.validate();
 });

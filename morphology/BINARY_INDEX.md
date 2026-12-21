@@ -1,4 +1,4 @@
-# KZIX binary index, version 1
+# KZIX binary index, version 2
 
 A static, immutable, little-endian prefix index. One file, no JSON, no markers,
 no padding, no runtime dictionary-sized object graph. The Python encoder is
@@ -12,13 +12,13 @@ are unsigned unless explicitly signed. Sections are contiguous in this order;
 there is no padding, and numbers may be unaligned (use DataView, not an
 unaligned Uint32Array).
 
-### Header (88 bytes)
+### Header (120 bytes)
 
 | Byte offset | Encoding | Meaning |
 | ---: | --- | --- |
 | 0 | 4 ASCII bytes | Magic `KZIX` |
-| 4 | uint16 | Version: 1 |
-| 6 | uint16 | Header size: 88 |
+| 4 | uint16 | Version: 2 |
+| 6 | uint16 | Header size: 120 |
 | 8 | uint32 | Total file size |
 | 12 | uint32 | Article count (at most 65,536) |
 | 16 | uint32 | Distinct word count |
@@ -27,11 +27,12 @@ unaligned Uint32Array).
 | 28 | uint32 | Frequency table count |
 | 32 | uint32 | Checkpoint stride (default 32, must be positive) |
 | 36 | uint32 | Checkpoint count, ceil(word count / stride) |
-| 40 | uint32 | Checkpoint table offset (88) |
+| 40 | uint32 | Checkpoint table offset (120) |
 | 44 | uint32 | Word stream offset |
 | 48 | uint32 | Grammar table offset / end of word stream |
 | 52 | uint32 | Frequency table offset |
 | 56 | 32 bytes | SHA-256 identity of the bound article asset, all zero if unspecified |
+| 88 | 32 bytes | SHA-256 of ordered article-local object IDs from the metadata, all zero if unspecified |
 
 For the Kuzavinis adapter the identity is the raw dictionary SHA-256 from the
 locked asset manifest. A reader can supply the expected identity from the
@@ -56,12 +57,12 @@ and indexes every original headword in addition to the analyzed forms.
 | 0 | uint8 | ASCII word byte length (1–255) |
 | 1 | uint16 | Number of analyses (1–65,535) |
 | 3 | length bytes | Word key, no terminator |
-| 3 + length | 10 bytes each | Consecutive analysis records |
+| 3 + length | 12 bytes each | Consecutive analysis records |
 
-Record size = 3 + word length + 10 * analysis count. The next record begins
+Record size = 3 + word length + 12 * analysis count. The next record begins
 immediately after the last analysis. No start markers or scanning backwards.
 
-### Analysis record (10 bytes)
+### Analysis record (12 bytes)
 
 | Relative byte | Encoding | Meaning |
 | ---: | --- | --- |
@@ -70,6 +71,7 @@ immediately after the last analysis. No start markers or scanning backwards.
 | 4 | int32 | Frequency table row ID; -1 means no frequency |
 | 8 | uint8 | Source bitmask |
 | 9 | uint8 | Analysis flags |
+| 10 | uint16 | Object ordinal: 0 = unresolved article; 1..n = object in source order |
 
 | Bit | Source evidence |
 | ---: | --- |
@@ -95,7 +97,9 @@ Wiktionary lineage).
 The SQLite adapter emits explicit headword records (grammar unknown) if
 original heading evidence does not already provide one. It does not merge
 distinct canonical grammatical readings or invent grammatical information.
-The source mask includes all evidence for the corresponding analysis.
+The source mask and frequency include only evidence for the corresponding object ordinal. Separate unresolved evidence retains ordinal 0. Headword postings always use ordinal 0. An unsplit article has a single implicit object at ordinal 1.
+
+The reader also accepts v1 (88-byte header, 10-byte analysis, implicit ordinal 0); v1 cannot express object-specific morphology.
 The encoder does not reorder analysis records; the adapter supplies a
 deterministic order. Reference edges and dictionary text remain in their
 existing dictionary assets. Full native tags, versions, raw spellings, lemma

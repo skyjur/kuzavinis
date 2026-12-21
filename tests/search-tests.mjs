@@ -313,7 +313,9 @@ test('pipeline lexical objects separate exact headwords without requiring articl
   assert.match(matches[0].homonym.preview.own, /laisvas/);
   assert.match(matches[1].homonym.preview.own, /knyga/);
   assert.match(matches[2].homonym.preview.own, /Liberis/);
-  assert.ok(matches.every((result) => result.features.length === 0));
+  assert.ok(matches[0].features.every((f) => f.startsWith('ADJ;')));
+  assert.ok(matches[1].features.every((f) => f.startsWith('N;')));
+  assert.ok(matches[2].features.every((f) => f.startsWith('PROPN;')));
   const canis = e.search('canis').results.filter((result) => result.key === 'canis');
   assert.deepEqual(
     canis.map((result) => result.homonym.label),
@@ -323,27 +325,40 @@ test('pipeline lexical objects separate exact headwords without requiring articl
   assert.match(canis[1].homonym.preview.own, /žvaigždynas/);
 });
 
-test('article-level inflections are not assigned to a guessed homonym', () => {
-  for (const [query, key] of [
-    ['liberum', 'liber'],
-    ['librum', 'liber'],
-    ['legit', 'lego'],
-    ['ossis', 'os'],
-    ['oris', 'os'],
+test('binary object postings preserve exact source-specific morphology and unresolved evidence', () => {
+  assert.equal(data.searchIndex.header.version, 2);
+  assert.equal(data.searchIndex.header.objectIdentity, data.objectIdentity);
+  data.searchIndex.validate((id) => data.homonyms[id]?.length || 1);
+  for (const [query, key, objectId] of [
+    ['librum', 'liber', '2'],
+    ['oris', 'os', '1'],
+    ['ossis', 'os', '2'],
   ]) {
-    const matches = results(query).filter(
-      (result) => result.key === key && result.kind === 'morphology',
+    const matches = results(query).filter((r) => r.key === key && r.kind === 'morphology');
+    const scoped = matches.find((r) => r.objectId === objectId);
+    assert.ok(scoped, query);
+    assert.equal(scoped.sourceMask, sourceBits.unimorph);
+    assert.equal(scoped.frequencyTotal, null);
+    assert.ok(scoped.features.length, query);
+    assert.ok(
+      matches.some((r) => r.objectId === null && r.uncertainHomonym),
+      query,
     );
-    assert.equal(matches.length, 1, query);
-    assert.equal(matches[0].homonym, undefined, query);
-    assert.ok(matches[0].features.length, query);
-    assert.equal(matches[0].uncertainHomonym, true, query);
   }
-  const edo = results('esse').filter(
-    (result) => result.key === 'edo' && result.kind === 'reference',
+  const liberum = results('liberum').filter((r) => r.key === 'liber');
+  assert.deepEqual(
+    liberum.map((r) => r.objectId),
+    ['1', 'section-3', null],
   );
+  assert.ok(liberum[0].features.every((f) => f.startsWith('ADJ;')));
+  assert.ok(liberum[1].features.every((f) => f.startsWith('PROPN;')));
+  assert.ok(liberum[2].uncertainHomonym);
+  const legit = results('legit').filter((r) => r.key === 'lego');
+  assert.equal(legit.length, 1);
+  assert.equal(legit[0].objectId, null);
+  const edo = results('esse').filter((r) => r.key === 'edo' && r.kind === 'reference');
   assert.equal(edo.length, 1);
-  assert.equal(edo[0].homonym.id, '2');
+  assert.equal(edo[0].objectId, '2');
   assert.deepEqual(edo[0].features, []);
 });
 
@@ -360,9 +375,9 @@ test('source numbering collisions do not reuse object IDs or translation preview
   assert.equal(results('sum').filter((result) => result.key === 'sum').length, 1);
 });
 
-test('old metadata does not cause runtime reconstruction of missing objects', () => {
-  const e = createSearch({ ...data, homonyms: undefined });
-  const matches = e.search('liber').results.filter((result) => result.key === 'liber');
-  assert.equal(matches.length, 1);
-  assert.equal(matches[0].homonym, undefined);
+test('a different object catalog is rejected', () => {
+  assert.throws(
+    () => createSearch({ ...data, objectIdentity: '00'.repeat(32) }),
+    /object identity/,
+  );
 });

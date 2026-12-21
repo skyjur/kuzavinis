@@ -648,12 +648,19 @@ test('homonym search opens the specific original heading and preserves its selec
   await expectArticle(page, 'liber', 'knyga');
 });
 
-test('article-level morphology does not claim a homonym', async ({ page }) => {
+test('confirmed object morphology appears separately from unresolved source evidence', async ({
+  page,
+}) => {
   await openReady(page);
   await search(page, 'librum');
   const unresolved = page
     .locator('#results .result')
     .filter({ has: page.getByText('liber', { exact: true }) });
+  const book = page
+    .locator('#results .result[data-homonym-id="2"]')
+    .filter({ has: page.getByText('2. liber', { exact: true }) });
+  await expect(book).toContainText('librum');
+  await expect(book).toContainText('knyga');
   await expect(unresolved).toContainText('Homonimas nenustatytas');
   await expect(unresolved).not.toHaveAttribute('data-homonym-id', /.+/);
 });

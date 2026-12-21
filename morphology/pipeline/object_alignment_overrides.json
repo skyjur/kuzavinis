@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "unimorph": [
+    {"article_id":17612,"lemma":"liber","pos":"NOUN","object_id":"2","expected_heading":"2. liber, rī m","genitives":["librī"],"reason":"The printed rī ending and source librī distinguish book from the uncontracted līberī paradigm."},
+    {"article_id":17612,"lemma":"Līber","pos":"PROPN","object_id":"section-3","expected_heading":"Līber, ī m","genitives":["Līberī"],"reason":"Explicit proper-name entry, capitalized and uncontracted genitive."},
+    {"article_id":21801,"lemma":"ōs","pos":"NOUN","object_id":"1","expected_heading":"1. ōs, ōris n","genitives":["ōris"],"reason":"Exact printed genitive."},
+    {"article_id":21801,"lemma":"os","pos":"NOUN","object_id":"2","expected_heading":"2. os, ossis n","genitives":["ossis"],"reason":"Exact printed genitive."},
+    {"article_id":18477,"lemma":"malum","pos":"NOUN","object_id":"1","expected_heading":"1. malum, ī n","genitives":["malī"],"reason":"UniMorph preserves distinct vowel quantity in lemma and genitive."},
+    {"article_id":18477,"lemma":"mālum","pos":"NOUN","object_id":"2","expected_heading":"2. mālum, ī n","genitives":["mālī"],"reason":"UniMorph preserves distinct vowel quantity in lemma and genitive."},
+    {"article_id":4872,"lemma":"canis","pos":"NOUN","object_id":"section-1","expected_heading":"canis, is m, f","genitives":["canis"],"reason":"Explicit common noun and exact lower-case lemma."},
+    {"article_id":4872,"lemma":"Canis","pos":"PROPN","object_id":"section-2","expected_heading":"Canis, is m","genitives":["Canis"],"reason":"Explicit proper noun and exact capitalized lemma."}
+  ]
+}

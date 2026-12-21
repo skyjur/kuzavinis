@@ -30,6 +30,26 @@ def main():
                                 canonical(r["tags"]), r["display"], r["sense"], r["context"])
                                for r in read_jsonl(stage("kuzavinis") / "references.jsonl.gz"))
         check("exact_reference_identity", db.execute("SELECT * FROM reference_edge ORDER BY source_article_id, ordinal").fetchall() == expected_refs, True)
+        expected_objects = sorted((obj["article_id"], obj["id"], canonical(obj))
+                                  for obj in read_jsonl(stage("kuzavinis") / "objects.jsonl.gz"))
+        check("exact_object_identity", db.execute("SELECT * FROM dictionary_object ORDER BY article_id, object_id").fetchall() == expected_objects, True)
+        check("valid_object_assignments", scalar("""
+            SELECT COUNT(*) FROM evidence e JOIN analysis a ON a.id=e.analysis_id
+            WHERE e.object_id IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM dictionary_object o WHERE o.article_id=a.article_id AND o.object_id=e.object_id
+            )"""), 0)
+        check("no_unreviewed_source_scope", scalar("""
+            SELECT COUNT(*) FROM evidence
+            WHERE object_id IS NOT NULL AND object_id != '0' AND source_id != 'unimorph'
+            """), 0)
+        check("librum_book_scope", scalar("""
+            SELECT EXISTS(SELECT 1 FROM evidence e JOIN analysis a ON a.id=e.analysis_id
+            WHERE a.form='librum' AND a.article_id=17612 AND e.source_id='unimorph' AND e.object_id='2')
+            """), 1)
+        check("liberum_not_book", scalar("""
+            SELECT COUNT(*) FROM evidence e JOIN analysis a ON a.id=e.analysis_id
+            WHERE a.form='liberum' AND a.article_id=17612 AND e.object_id='2'
+            """), 0)
         check("no_analysis_without_evidence", scalar("SELECT COUNT(*) FROM analysis a WHERE NOT EXISTS (SELECT 1 FROM evidence e WHERE e.analysis_id=a.id)"), 0)
 
         def lookup(form, lemma, grammar):

@@ -83,9 +83,11 @@ def runtime_assets(canonical, original, articles):
  from dictionary_objects import web_metadata
  assert metadata==web_metadata(original, articles), 'Regenerate dictionary metadata from the canonical articles'
  binary=validated_bytes(runtime['search'])
- assert binary[:8]==struct.pack('<4sHH',b'KZIX',1,88)
+ assert binary[:8] in (struct.pack('<4sHH',b'KZIX',1,88),struct.pack('<4sHH',b'KZIX',2,120))
  assert struct.unpack_from('<II',binary,8)==(len(binary),canonical['entryCount'])
  assert binary[56:88].hex()==canonical['dictionary']['rawSha'], 'Binary index belongs to a different dictionary'
+ if binary[:8]==struct.pack('<4sHH',b'KZIX',2,120):
+  assert binary[88:120].hex()==metadata['objectIdentity'], 'Binary index belongs to a different object catalog'
  return runtime
 
 def build_dictionary(runtime=None):

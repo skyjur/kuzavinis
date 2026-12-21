@@ -6,7 +6,7 @@ import unittest
 from collections import Counter
 
 from binary_index import (
-    ANALYSIS, FREQUENCY, GRAMMAR, HEADER, HEADWORD, HEADING, SOURCES,
+    ANALYSIS, ANALYSIS_V1, FREQUENCY, GRAMMAR, HEADER, HEADER_V2_SIZE, HEADWORD, HEADING, SOURCES,
     Analysis, WordRecord, frequency_bytes, grammar_bytes, write_index,
 )
 
@@ -25,14 +25,25 @@ class EncoderTests(unittest.TestCase):
         data, stats = self.build([WordRecord("a", [posting]), WordRecord("ab", [posting])],
                                  checkpoint_stride=1, article_identity=b"x" * 32)
         header = HEADER.unpack_from(data)
-        self.assertEqual(header[:3], (b"KZIX", 1, 88))
+        self.assertEqual(header[:3], (b"KZIX", 2, 120))
         self.assertEqual(stats["grammar_entries"], 2)
         self.assertEqual(stats["frequency_entries"], 1)
         self.assertEqual(stats["words"], 2)
         self.assertEqual(stats["bytes"], len(data))
         self.assertEqual(header[-1], b"x" * 32)
-        self.assertEqual(ANALYSIS.unpack_from(data, 88 + 8 + 4), (1, 1, 0, 4, 1))
+        self.assertEqual(ANALYSIS.unpack_from(data, 120 + 8 + 4), (1, 1, 0, 4, 1, 0))
         self.assertEqual(FREQUENCY.unpack_from(data, len(data) - FREQUENCY.size), (0, -1, 0, -1, 0))
+
+    def test_object_identity_and_legacy_version(self):
+        posting = Analysis(1, {"pos": "NOUN"}, source_mask=SOURCES["unimorph"], object_ordinal=2)
+        data, _ = self.build([WordRecord("a", [posting])], object_identity=b"y" * 32)
+        self.assertEqual(data[88:120], b"y" * 32)
+        self.assertEqual(ANALYSIS.unpack_from(data, 120 + 4 + 4)[-1], 2)
+        legacy, _ = self.build([WordRecord("a", [Analysis(1, {})])], format_version=1)
+        self.assertEqual(HEADER.unpack_from(legacy)[:3], (b"KZIX", 1, 88))
+        self.assertEqual(ANALYSIS_V1.unpack_from(legacy, 88 + 4 + 4)[0], 1)
+        with self.assertRaises(ValueError):
+            self.build([WordRecord("a", [posting])], format_version=1)
 
     def test_missing_and_zero_are_distinct(self):
         self.assertIsNone(frequency_bytes(None))
@@ -59,7 +70,7 @@ class EncoderTests(unittest.TestCase):
     def test_empty_index(self):
         data, stats = self.build([])
         self.assertEqual(stats["words"], 0)
-        self.assertEqual(len(data), HEADER.size + GRAMMAR.size)
+        self.assertEqual(len(data), HEADER_V2_SIZE + GRAMMAR.size)
 
 
 class AdapterTests(unittest.TestCase):

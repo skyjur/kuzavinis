@@ -179,7 +179,11 @@ async function loadAllAssets(
     (raw) => openBinaryIndex(raw, assets.dictionary.rawSha),
     options(assets.search),
   );
-  if (searchIndex.header.articleCount !== metadata.keys.length) {
+  if (
+    searchIndex.header.articleCount !== metadata.keys.length ||
+    (searchIndex.header.version === 2 &&
+      searchIndex.header.objectIdentity !== metadata.objectIdentity)
+  ) {
     throw new Error('Nesutampa žodyno duomenų versijos.');
   }
   const articles = await readJsonAsset<string[]>(

@@ -25,13 +25,13 @@ for exact versions, URLs, source byte sizes and SHA-256 digests.
 | Stage | Outputs in data/ | Purpose |
 | --- | --- | --- |
 | 00 | 00_sources | Locked source snapshots, report |
-| 01 | 01_kuzavinis | All article IDs, original references, heading-derived forms |
+| 01 | 01_kuzavinis | All article IDs, lexical object catalog, original references, heading-derived forms |
 | 02 | 02_latincy | Whitaker/LatinCy generated forms, raw UD tags, unmatched lemmas |
 | 03 | 03_wiktextract | Wiktionary tables and explicit form-of records, rejects |
 | 04 | 04_latinflexi | LatInfLexi paradigms, lexeme/cell IDs, period frequencies, rejects |
 | 04b | 04b_unimorph | UniMorph source records (not the old merged mappings) |
 | 05 | 05_normalized | Canonical grammatical features + original tags, rejects |
-| 06 | 06_aligned | Accepted article IDs + alignment reason, rejects with candidates |
+| 06 | 06_aligned | Accepted article IDs + nullable object IDs and alignment reasons, rejects with candidates |
 | 07 | 07_merged | Relational, indexed SQLite database |
 | 08 | 08_validated | Regression checks and source coverage |
 | 09 | 09_exported | Portable gzip database and checksums |
@@ -134,3 +134,27 @@ artifacts without changing the audit SQLite database or dropping original
 headwords. Stage 11 writes the runtime asset manifest and two payloads, and
 `--install` explicitly copies them to canonical application source. Run
 `python src/build_web.py` to refresh generated deployment files.
+
+## Object-level morphology (KZIX v2)
+
+For a single-object article, every accepted analysis belongs to its implicit
+object `0`. For multi-object articles, stage 06 preserves a nullable
+`object_id` and an explicit `object_alignment_method` on each source record.
+UniMorph is the first audited source for this association. Its exact source
+lemma (quantity and capitalization preserved) and lexical POS may identify
+one compatible source object; a competing object with unknown POS prevents
+automatic assignment. Same-POS cases such as `liber` and `os` need reviewed
+lexeme mappings checked against the actual source genitive sets. All other
+sources remain article-level until their lexeme identities are reviewed.
+
+Stage 07 stores the object catalog and those nullable evidence IDs. Stage 10
+compiles separate analysis postings by object: the source mask and frequency
+belong to that group, not all homonyms combined. KZIX v2 adds a uint16 ordinal
+and verifies the object catalog identity. Neither the browser nor the binary
+compiler guesses a homonym from a surface form.
+
+For the one-time upgrade of a verified installed v1 index using the locked
+UniMorph TSV, stage 11 also supports `--upgrade-legacy --install`. It partitions
+only the verified source evidence and preserves the original grammar/frequency
+tables. It is not a full pipeline rebuild. Subsequent full builds generate v2
+directly from the SQLite evidence.
