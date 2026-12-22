@@ -103,7 +103,7 @@ test('offline first visit without data stays disabled', async ({ page, context }
   await expect(page.getByRole('button', { name: /Atsisiųsti žodyno failus/ })).toBeVisible();
 });
 
-test('compact grammatical readings group alternatives and expand without navigating', async ({
+test('compact grammatical readings group alternatives without an expansion control', async ({
   page,
 }) => {
   await openReady(page);
@@ -111,17 +111,12 @@ test('compact grammatical readings group alternatives and expand without navigat
   const puella = result(page, 'puella');
   const morphology = puella.locator('.result-match .grammar-tag');
   await expect(morphology).toHaveText('gen./dat. sg.; nom./voc. pl.');
-  const toggle = puella.locator('..').locator('.result-grammar-toggle');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(morphology).toContainText('genetivus');
-  await expect(morphology).toContainText('dativus');
-  await expect(morphology).toContainText('nominativus');
-  await expect(morphology).toContainText('vocativus');
+  await expect(morphology).toHaveAttribute('title', /genetivus/);
+  await expect(page.locator('#results .result-grammar-toggle')).toHaveCount(0);
+  await expect(page.locator('#results button[aria-expanded]')).toHaveCount(0);
   await expect(page.locator('#query')).toHaveValue('puellae');
-  await puella.locator('..').getByRole('button', { name: 'Sutrumpinti gramatines formas' }).click();
-  await expect(morphology).toHaveText('gen./dat. sg.; nom./voc. pl.');
+  await puella.click();
+  await expectArticle(page, 'puella', 'merg');
 });
 
 test('all search match types appear in one ranked list without group headings', async ({

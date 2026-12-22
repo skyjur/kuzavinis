@@ -39,11 +39,11 @@ function GrammarLabel({ text, pos, title }: { text: string; pos: string; title?:
     </span>
   );
 }
-function GrammarLabels({ labels, formatPreview, expanded }) {
+function GrammarLabels({ labels, formatPreview }) {
   return (labels || []).map((label, index) => (
     <GrammarLabel
       key={index}
-      text={expanded ? formatPreview(label) : formatCompactLatinLabel(formatPreview(label))}
+      text={formatCompactLatinLabel(formatPreview(label))}
       pos={label.pos}
       title={formatPreview(label)}
     />
@@ -53,12 +53,10 @@ function ReferenceGrammar({
   tags,
   node,
   formatReference,
-  expanded,
 }: {
   tags: string[];
   node?: { grammar?: { pos: string }[] };
   formatReference: (tags: string[]) => string;
-  expanded: boolean;
 }) {
   if (!tags?.length) return null;
   const pos = tags.includes('participium')
@@ -79,26 +77,21 @@ function ReferenceGrammar({
       ? 'V'
       : node?.grammar?.[0]?.pos;
   const full = formatReference(tags);
-  return (
-    <GrammarLabel text={expanded ? full : formatCompactLatinLabel(full)} pos={pos} title={full} />
-  );
+  return <GrammarLabel text={formatCompactLatinLabel(full)} pos={pos} title={full} />;
 }
 function FeatureLabel({
   features,
   formatFeature,
   baseGrammar = [],
-  expanded,
 }: {
   features: string[];
   formatFeature: (feature: string) => string;
   baseGrammar?: BaseGrammarLabel[];
-  expanded: boolean;
 }) {
   if (!features?.length) return null;
   const full = [...new Set(features.map(formatFeature))].join('; ');
   const details = features.map((feature) => formatLatinMatchedFeature(feature, baseGrammar));
-  const compact = formatCompactLatinReadings(details);
-  const text = expanded ? full : compact;
+  const text = formatCompactLatinReadings(details);
   if (!text) {
     return null;
   }
@@ -126,7 +119,6 @@ interface PreviewFormats {
   formatFeature: (feature: string) => string;
   formatReference: (tags: string[]) => string;
   formatPreview: (label: BaseGrammarLabel) => string;
-  expanded: boolean;
 }
 
 /** The result title already identifies the destination. Only show the matched form
@@ -151,25 +143,19 @@ function MatchedForm({
           features={match.features}
           formatFeature={formats.formatFeature}
           baseGrammar={baseGrammar}
-          expanded={formats.expanded}
         />
       ) : (
         <ReferenceGrammar
           tags={match.tags}
           node={{ grammar: baseGrammar }}
           formatReference={formats.formatReference}
-          expanded={formats.expanded}
         />
       )}
       {match.via && (
         <>
           {' '}
           <span className="path-arrow">→</span> <span className="match-word">{match.via}</span>{' '}
-          <ReferenceGrammar
-            tags={match.viaTags}
-            formatReference={formats.formatReference}
-            expanded={formats.expanded}
-          />
+          <ReferenceGrammar tags={match.viaTags} formatReference={formats.formatReference} />
         </>
       )}
       {sense > 0 && (
@@ -201,12 +187,7 @@ function ReferencePath({
   const rootTags = (steps[0]?.tags || []).filter((tag) => !sharedLabels.includes(tag));
   return (
     <div className="result-path">
-      <ReferenceGrammar
-        tags={rootTags}
-        node={path[0]}
-        formatReference={formats.formatReference}
-        expanded={formats.expanded}
-      />
+      <ReferenceGrammar tags={rootTags} node={path[0]} formatReference={formats.formatReference} />
       {path.slice(1).map((node, index) => (
         <React.Fragment key={index}>
           <span className="path-arrow">→</span>
@@ -216,14 +197,9 @@ function ReferencePath({
               tags={steps[index + 1].tags}
               node={node}
               formatReference={formats.formatReference}
-              expanded={formats.expanded}
             />
           ) : (
-            <GrammarLabels
-              labels={node.grammar}
-              formatPreview={formats.formatPreview}
-              expanded={formats.expanded}
-            />
+            <GrammarLabels labels={node.grammar} formatPreview={formats.formatPreview} />
           )}
         </React.Fragment>
       ))}
@@ -300,9 +276,8 @@ function Branch({
   );
 }
 
-function ResultPreview({ r, context, meta, expanded }) {
-  const { data, keys } = context;
-  const formats: PreviewFormats = { ...context.formats, expanded };
+function ResultPreview({ r, context, meta }) {
+  const { data, keys, formats } = context;
   const { row, number } = scopedPreview(r, data);
   const baseGrammar: BaseGrammarLabel[] = row?.grammar || [];
   const match = displayPrefix(r, context);
@@ -314,11 +289,7 @@ function ResultPreview({ r, context, meta, expanded }) {
           {r.homonym?.number > 0 && <sup className="homonym-number">{r.homonym.number}</sup>}
         </span>
         {number > 0 && <span className="result-sense">{number}. reikšmė</span>}
-        <GrammarLabels
-          labels={baseGrammar}
-          formatPreview={formats.formatPreview}
-          expanded={formats.expanded}
-        />
+        <GrammarLabels labels={baseGrammar} formatPreview={formats.formatPreview} />
       </div>
       {r.kind === 'partialReference' ? (
         r.reasons
@@ -342,7 +313,6 @@ function ResultPreview({ r, context, meta, expanded }) {
               features={r.features}
               formatFeature={formats.formatFeature}
               baseGrammar={baseGrammar}
-              expanded={formats.expanded}
             />
           </div>
         )
@@ -367,7 +337,7 @@ interface SearchResultContext {
   draft: string;
   result: SearchResponse;
   norm: (value: unknown) => string;
-  formats: Omit<PreviewFormats, 'expanded'>;
+  formats: PreviewFormats;
 }
 
 function SearchResult({
@@ -385,58 +355,19 @@ function SearchResult({
   onEntry: (id: number, homonym?: string) => void;
   meta: string;
 }) {
-  const [expanded, setExpanded] = React.useState(false);
-  const previewId = React.useId();
   const selected = selectedId === r.id && selectedHomonym === r.homonym?.id;
-  const { row } = scopedPreview(r, context.data);
-  const hasGrammar =
-    r.features.length > 0 ||
-    row?.grammar.length > 0 ||
-    row?.branches.some(
-      (branch) =>
-        branch.steps.some((step) => step.tags.length > 0) ||
-        branch.path.some((node) => node.grammar.length > 0),
-    ) ||
-    r.reasons.some((reason) => 'tags' in reason && reason.tags.length > 0);
   return (
-    <div className="result-item">
-      <button
-        type="button"
-        id={previewId}
-        className={'result' + (selected ? ' selected' : '')}
-        data-entry-id={r.id}
-        data-kind={r.kind}
-        data-homonym-id={r.homonym?.id}
-        aria-current={selected ? 'true' : undefined}
-        onClick={() => onEntry(r.id, r.homonym?.id)}
-      >
-        <ResultPreview r={r} context={context} meta={meta} expanded={expanded} />
-      </button>
-      {hasGrammar && (
-        <button
-          type="button"
-          className="result-grammar-toggle"
-          aria-label={expanded ? 'Sutrumpinti gramatines formas' : 'Išskleisti gramatines formas'}
-          aria-expanded={expanded}
-          aria-controls={previewId}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d={expanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
-          </svg>
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      className={'result' + (selected ? ' selected' : '')}
+      data-entry-id={r.id}
+      data-kind={r.kind}
+      data-homonym-id={r.homonym?.id}
+      aria-current={selected ? 'true' : undefined}
+      onClick={() => onEntry(r.id, r.homonym?.id)}
+    >
+      <ResultPreview r={r} context={context} meta={meta} />
+    </button>
   );
 }
 
