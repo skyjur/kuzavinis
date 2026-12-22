@@ -59,6 +59,14 @@ with an expected immutable article ID and reason. Original reference edges
 remain distinct from morphological evidence; original heading records do not
 borrow the old UniMorph grammar.
 
+The [empty grammar audit](empty-grammar-fix-list.csv) lists articles whose
+original preview has no grammar labels. Where the printed heading makes the
+lexical POS clear, [reviewed article POS entries](pipeline/reviewed_article_pos.json)
+supply that POS to stage 01 so stage 06 can evaluate external forms against it.
+Stage 01 checks the article ID and headword and requires a single lexical object
+without existing grammar labels. Rebuild the morphology index to make newly
+aligned forms searchable.
+
 This is conservative lexical alignment, not manual linguistic validation of
 every paradigm. A matching spelling and POS can still conceal homonyms,
 source errors, unattested generated forms and discrepancies in grammatical
