@@ -16,10 +16,10 @@
   },
   "schemaVersion": 1,
   "search": {
-    "compressedBytes": 11653810,
-    "compressedSha": "361ec2fc2abb70aba93cc5ce8e25a0e6969c805a1174d815d4dc5c6c0b67a2ec",
-    "path": "data/search-index-361ec2fc2abb.bin.gz",
-    "rawBytes": 44391541,
-    "rawSha": "e0306eb6c7255f9862c2bfc3c2a4f75cb22d7d53e40e3df4f67b3ef22dc6aa2f"
+    "compressedBytes": 11900261,
+    "compressedSha": "02d52493f6585c3e4dbb599279b9bd976a021f29040ee7ccc10377080444ebdd",
+    "path": "data/search-index-02d52493f658.bin.gz",
+    "rawBytes": 45358426,
+    "rawSha": "296f7b419b6a4f5c1512873d8b8a759d54f4c10d7cc3610fc96b10a9487eae77"
   }
 }
