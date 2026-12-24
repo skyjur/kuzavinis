@@ -1,10 +1,10 @@
 // Dictionary data is validated and cached independently by the application.
 // This worker installs a complete, versioned HTML/CSS/JavaScript shell.
-const SHELL_CACHE = 'kuzavinis-shell-v0.1.1-d0f77b99cf377dd1';
+const SHELL_CACHE = 'kuzavinis-shell-v0.1.1-86e2ec02f60ab029';
 const SHELL_URL = new URL('./index.html', self.location.href).href;
 const ROOT_URL = new URL('./', self.location.href).href;
 const STATIC_URLS = [
-  './app.js?v=b824cb8bcdb33329',
+  './app.js?v=40a93d482abbe61d',
   './app.css?v=81fbf4b960fb109c',
   './assets/flf-logo.svg',
   './manifest.webmanifest',

@@ -57,7 +57,7 @@ export function startApp(
     beforePop: () => clearTimeout(searchTimer),
     onTravel: () => renderState(),
   });
-  const { nav, push, direction } = browserNavigation;
+  const { nav, push, replace, direction } = browserNavigation;
   let draft = initial.query;
   let result: SearchResponse | null = null;
   let resultLimit = 60;
@@ -173,28 +173,45 @@ export function startApp(
   }
   function openEntry(
     id,
-    { sense = 0, homonym = undefined, fromSearch = false, query = draft } = {},
+    {
+      sense = 0,
+      homonym = undefined,
+      fromSearch = false,
+      query = draft,
+      replaceHistory = false,
+      remember = true,
+      focusResultIndex = null,
+    }: {
+      sense?: number;
+      homonym?: string;
+      fromSearch?: boolean;
+      query?: string;
+      replaceHistory?: boolean;
+      remember?: boolean;
+      focusResultIndex?: number | null;
+    } = {},
   ) {
     if (!Number.isInteger(id) || !keys[id]) return;
     clearTimeout(searchTimer);
-    if (fromSearch) {
+    if (fromSearch && !replaceHistory) {
       if (!commitSearch(query)) capture();
     } else capture();
     const current = nav.current;
-    push(
-      createNavigationState({
-        ...current,
-        entryId: id,
-        sense,
-        homonym,
-        panel: 'article',
-        articleScroll: 0,
-        limit: current.limit || 60,
-      }),
-    );
-    recent.remember(id);
+    const nextState = createNavigationState({
+      ...current,
+      ...(replaceHistory && fromSearch ? { query, indexPrefix: null, grammarTag: null } : {}),
+      entryId: id,
+      sense,
+      homonym,
+      panel: 'article',
+      articleScroll: 0,
+      limit: current.limit || 60,
+    });
+    if (replaceHistory) replace(nextState);
+    else push(nextState);
+    if (remember) recent.remember(id);
     if (mobile()) $input.blur?.();
-    renderState({ focusEntry: true, scrollSense: !!sense || !!homonym });
+    renderState({ focusEntry: true, scrollSense: !!sense || !!homonym, focusResultIndex });
   }
 
   function showResults() {
@@ -279,7 +296,15 @@ export function startApp(
     }
     if (keepScroll) $results.scrollTop = old;
   }
-  function renderState({ focusEntry = false, scrollSense = false } = {}) {
+  function renderState({
+    focusEntry = false,
+    scrollSense = false,
+    focusResultIndex = null,
+  }: {
+    focusEntry?: boolean;
+    scrollSense?: boolean;
+    focusResultIndex?: number | null;
+  } = {}) {
     const s = nav.current;
     draft = s.query;
     resultLimit = s.limit || 60;
@@ -291,7 +316,16 @@ export function startApp(
       $results.scrollTop = s.listScroll || 0;
       $pane.scrollTop = s.articleScroll || 0;
       if (scrollSense || (s.homonym && !s.articleScroll)) scrollToSense(s);
-      if (focusEntry && mobile()) $('entryHeading')?.focus({ preventScroll: true });
+      if (focusResultIndex !== null) {
+        const buttons = $results.querySelectorAll<HTMLButtonElement>('.result');
+        const target = buttons[focusResultIndex];
+        if (target) {
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (focusEntry && mobile()) {
+        $('entryHeading')?.focus({ preventScroll: true });
+      }
     });
   }
   function renderDraft() {
@@ -397,6 +431,66 @@ export function startApp(
     onHistory: openHistory,
     onClearHistory: clearHistory,
   });
+  function selectSearchResult(index: number) {
+    if (!result || index < 0 || index >= result.results.length) return;
+    const item = result.results[index];
+    const current = nav.current;
+    const shouldReplace =
+      current.query === draft &&
+      current.indexPrefix === null &&
+      current.panel === 'article' &&
+      current.entryId !== null;
+    openEntry(item.id, {
+      fromSearch: true,
+      homonym: item.homonym?.id,
+      replaceHistory: shouldReplace,
+      remember: false,
+      focusResultIndex: index,
+    });
+  }
+  function handleSearchArrowKey(e: KeyboardEvent) {
+    if (
+      mobile() ||
+      !draft.trim() ||
+      e.isComposing ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      document.querySelector('dialog[open]')
+    ) {
+      return;
+    }
+    const active = document.activeElement;
+    if (active === $input) {
+      if (e.key !== 'ArrowDown') return;
+      clearTimeout(searchTimer);
+      renderResults();
+      if (!result?.results.length) return;
+      e.preventDefault();
+      selectSearchResult(0);
+      return;
+    }
+    if (!active || !$results.contains(active)) return;
+    const focusedButton = active.closest('.result');
+    if (!focusedButton || !$results.contains(focusedButton)) return;
+    const buttons = Array.from($results.querySelectorAll<HTMLButtonElement>('.result'));
+    const currentIndex = buttons.indexOf(focusedButton as HTMLButtonElement);
+    if (currentIndex === -1) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentIndex + 1 < (result?.results.length ?? 0)) {
+        selectSearchResult(currentIndex + 1);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (currentIndex > 0) {
+        selectSearchResult(currentIndex - 1);
+      } else {
+        $input.focus();
+      }
+    }
+  }
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
@@ -408,6 +502,8 @@ export function startApp(
     } else if (e.altKey && e.key === 'ArrowRight') {
       e.preventDefault();
       direction(1);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      handleSearchArrowKey(e);
     } else if (e.key === 'Escape') hideAbbr();
   });
   for (let sc of [$pane, $results])

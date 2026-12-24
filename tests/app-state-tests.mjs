@@ -86,6 +86,11 @@ test('browser history integration retains navigation and restores previous snaps
   });
   navigation.push(createNavigationState({ query: 'amo', entryId: 0, panel: 'article' }));
   assert.equal(states[1].hash, '#q=amo&entry=amo');
+  navigation.replace(createNavigationState({ query: 'amo', entryId: 1, panel: 'article' }));
+  assert.equal(navigation.nav.index, 1);
+  assert.equal(navigation.nav.current.entryId, 1);
+  assert.equal(states.length, 3);
+  assert.equal(states[2].hash, '#q=amo&entry=puella');
   navigation.direction(-1);
   assert.equal(navigation.nav.current.entryId, null);
   assert.equal(travelCount, 1);
