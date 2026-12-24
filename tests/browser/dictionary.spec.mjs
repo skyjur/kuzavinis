@@ -226,9 +226,14 @@ test('download errors can be retried without re-fetching validated files', async
 test('alphabet and grammar indexes navigate and restore article lists', async ({ page }) => {
   await openReady(page);
   await page.getByRole('button', { name: 'Abėcėlinis indeksas' }).click();
+  await expect(page.locator('#results .alphabet-group').first()).toBeVisible();
+  await expect(page.locator('#results .index-entry')).toHaveCount(0);
   for (const prefix of ['A', 'AB', 'ABS']) {
     await page.locator(`[data-prefix="${prefix}"]`).click();
   }
+  await expect(page.locator('#results .alphabet-group').first()).toBeVisible();
+  await expect(page.locator('#results .index-entry')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Rodyti daugiau (24)' }).click();
   await expect(page.locator('#results .index-entry')).toHaveCount(74);
   await page
     .locator('#results .index-entry')
@@ -245,6 +250,7 @@ test('alphabet and grammar indexes navigate and restore article lists', async ({
   await expect(page.locator('.grammar-category')).toHaveCount(4);
   await page.locator('[data-grammar-tag="@noun:femininum"]').click();
   await expect(page.locator('[data-prefix="A"]')).toBeVisible();
+  await expect(page.locator('#results .index-entry')).toHaveCount(50);
 });
 
 for (const [name, indexUrl, prefix] of [

@@ -42,7 +42,9 @@ export function mountApp(container, { version, license }) {
         results: (
           <>
             <IndexToolbar {...toolbar} />
-            {entries && <IndexEntries {...entries} />}
+            {entries && (
+              <IndexEntries key={`${toolbar.tag ?? ''}:${entries.info.prefix}`} {...entries} />
+            )}
             {categories && <GrammarCategories {...categories} />}
             {waiting && <WaitingForArticles {...waiting} />}
           </>

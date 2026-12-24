@@ -72,6 +72,8 @@ function renderAlphabetPrefix(prefix: string) {
   );
 }
 
+const INDEX_PAGE_SIZE = 50;
+
 export function IndexEntries({
   info,
   onLevel,
@@ -84,14 +86,12 @@ export function IndexEntries({
   dictionaryState: string;
   onRetry: () => void;
 }) {
+  const [visibleCount, setVisibleCount] = React.useState(INDEX_PAGE_SIZE);
+  const visibleEntries = info.entries.slice(0, visibleCount);
+  const remainingCount = info.entries.length - visibleEntries.length;
+
   return (
     <>
-      {info.entries.length > 0 &&
-        (dictionaryState === 'ready' ? (
-          info.entries.map((id) => <ArticleListEntry key={id} id={id} {...entryProps} />)
-        ) : (
-          <WaitingForArticles dictionaryState={dictionaryState} onRetry={onRetry} />
-        ))}
       {info.groups.length > 0 && (
         <div className="alphabet-grid">
           {info.groups.map((group) => (
@@ -109,6 +109,25 @@ export function IndexEntries({
           ))}
         </div>
       )}
+      {visibleEntries.length > 0 &&
+        (dictionaryState === 'ready' ? (
+          <>
+            {visibleEntries.map((id) => (
+              <ArticleListEntry key={id} id={id} {...entryProps} />
+            ))}
+            {remainingCount > 0 && (
+              <Button
+                type="button"
+                variant="fullWidth"
+                onClick={() => setVisibleCount((count) => count + INDEX_PAGE_SIZE)}
+              >
+                Rodyti daugiau ({remainingCount.toLocaleString('lt-LT')})
+              </Button>
+            )}
+          </>
+        ) : (
+          <WaitingForArticles dictionaryState={dictionaryState} onRetry={onRetry} />
+        ))}
     </>
   );
 }
