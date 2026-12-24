@@ -679,3 +679,59 @@ test('website search shows confirmed homonyms and hides unresolved matches', asy
   await expect(abdico.and(page.locator('[data-homonym-id="1"]'))).toBeVisible();
   await expect(abdico.and(page.locator('[data-homonym-id="2"]'))).toBeVisible();
 });
+
+test('desktop search supports arrow-key navigation that opens selected articles', async ({
+  page,
+}, testInfo) => {
+  await openReady(page);
+  const query = page.locator('#query');
+  await query.focus();
+  await query.fill('amare');
+  const first = page.locator('#results .result').nth(0);
+  const second = page.locator('#results .result').nth(1);
+  const third = page.locator('#results .result').nth(2);
+
+  if (testInfo.project.name === 'mobile') {
+    await expect(first).toBeVisible();
+    await query.press('ArrowDown');
+    await expect(first).not.toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('#articlePane')).toBeHidden();
+    return;
+  }
+
+  // Pressing ArrowDown right after typing flushes the debounced search and selects the first result.
+  await query.press('ArrowDown');
+  await expect(first).toHaveAttribute('aria-current', 'true');
+  await expect(first).toBeFocused();
+  await expect(page.locator('#entryHeading')).toHaveText('amare');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(second).toHaveAttribute('aria-current', 'true');
+  await expect(second).toBeFocused();
+  const secondWord = (await second.locator('.word').textContent()).replace(/\d+$/, '');
+  await expect(page.locator('#entryHeading')).toHaveText(secondWord);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(third).toHaveAttribute('aria-current', 'true');
+  await expect(third).toBeFocused();
+  const thirdWord = (await third.locator('.word').textContent()).replace(/\d+$/, '');
+  await expect(page.locator('#entryHeading')).toHaveText(thirdWord);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(second).toHaveAttribute('aria-current', 'true');
+  await expect(second).toBeFocused();
+  await expect(page.locator('#entryHeading')).toHaveText(secondWord);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(first).toHaveAttribute('aria-current', 'true');
+  await expect(first).toBeFocused();
+  await expect(page.locator('#entryHeading')).toHaveText('amare');
+
+  await page.keyboard.press('ArrowUp');
+  await expect(query).toBeFocused();
+
+  // Navigating between results replaces history instead of adding intermediate entries.
+  await page.locator('#back').click();
+  await expect(page.locator('#results .result[aria-current="true"]')).toHaveCount(0);
+  await expect(first).toBeVisible();
+});

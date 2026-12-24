@@ -109,6 +109,16 @@ export function createBrowserNavigation({
       }
     }
   }
+  function replace(s: NavigationState) {
+    nav.update(s);
+    if (browserSync) {
+      try {
+        browser.history.replaceState({ zodynas: sessionId, index: nav.index }, '', hashFor(s));
+      } catch {
+        browserSync = false;
+      }
+    }
+  }
   function direction(delta: number) {
     if (pendingNav || !(delta < 0 ? nav.canBack : nav.canForward)) return;
     beforeTravel();
@@ -150,6 +160,7 @@ export function createBrowserNavigation({
   return {
     nav,
     push,
+    replace,
     direction,
     get pending() {
       return pendingNav;
