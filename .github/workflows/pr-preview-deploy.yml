@@ -1,0 +1,103 @@
+name: Deploy PR preview to Surge
+on:
+  workflow_run:
+    workflows: [PR preview build]
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+  checks: write
+  pull-requests: write
+jobs:
+  deploy-preview:
+    name: Deploy PR preview
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download built preview artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-preview-build
+          path: _preview
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Resolve PR metadata and label preview
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid HEAD_SHA"; exit 1; }
+          PR_NUMBER=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == .base.repo.full_name and .base.ref == \"main\" and .head.sha == \"$HEAD_SHA\") | .number" \
+            | head -n 1)
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No open same-repository PR found for $HEAD_SHA; skipping preview deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid PR_NUMBER"; exit 1; }
+          SHORT_SHA="${HEAD_SHA:0:7}"
+          DOMAIN="kuzavinis-pr-${PR_NUMBER}-${SHORT_SHA}.surge.sh"
+          # Never execute code from the PR; only relabel static metadata using main's script.
+          python src/prepare_preview.py _preview "$PR_NUMBER" --sha "$HEAD_SHA"
+          {
+            echo "skip=false"
+            echo "pr_number=$PR_NUMBER"
+            echo "head_sha=$HEAD_SHA"
+            echo "domain=$DOMAIN"
+            echo "url=https://$DOMAIN/"
+          } >> "$GITHUB_OUTPUT"
+      - name: Deploy preview to Surge.sh
+        if: steps.meta.outputs.skip == 'false'
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+          DOMAIN: ${{ steps.meta.outputs.domain }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SURGE_TOKEN" ]]; then
+            echo "Missing SURGE_TOKEN secret. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          npx --yes surge@0.24.6 --project _preview --domain "$DOMAIN"
+      - name: Verify and link preview in PR
+        if: steps.meta.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+          HEAD_SHA: ${{ steps.meta.outputs.head_sha }}
+          PREVIEW_URL: ${{ steps.meta.outputs.url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          conclusion=failure
+          if curl --retry 5 --retry-all-errors --fail --silent --show-error "${PREVIEW_URL}index.html" -o "$RUNNER_TEMP/preview.html" \
+            && cmp -s "$RUNNER_TEMP/preview.html" _preview/index.html; then
+            conclusion=success
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name="Preview deployment" \
+            -f head_sha="$HEAD_SHA" \
+            -f status=completed \
+            -f conclusion="$conclusion" \
+            -f details_url="$PREVIEW_URL"
+          if [[ "$conclusion" == success ]]; then
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Preview: $PREVIEW_URL (commit $HEAD_SHA)"
+          fi

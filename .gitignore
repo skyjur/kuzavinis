@@ -6,3 +6,5 @@ test-results/
 .browser-site-*/
 
 __pycache__/
+docs/
+

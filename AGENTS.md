@@ -9,7 +9,7 @@ Rules for contributors and AI coding agents. Prefer readable, predictable, maint
 - `src/shared/` — Domain-independent UI/helpers (`Button.tsx`, `dialog.ts`).
 - `src/styles/` — Design tokens (`tokens.css`), layout-wide styles, `index.css` import entry.
 - `src/data/` — Compressed dictionary data and search indexes (do not modify for UI/style changes).
-- `docs/` — **Generated** deployment output (`docs/app.js`, etc.). Do not edit or read it to debug source behavior; it is excluded from ripgrep via `.rgignore`.
+- `docs/` — **Generated and gitignored** deployment output (`docs/app.js`, etc.), built locally via `python3 src/build_web.py` and in CI. Do not commit or edit it directly; it is excluded from ripgrep via `.rgignore`.
 - `morphology/` — Offline morphology & binary index pipeline (`BINARY_INDEX.md`, `README.md`).
 - `tests/` — Node unit tests (`tests/*.mjs`, `tests/*.cjs`) and Playwright browser tests (`tests/browser/`).
 - `tsconfig.core.json` — Strict-mode core domain modules.
