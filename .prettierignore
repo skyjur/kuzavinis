@@ -1,3 +1,10 @@
 docs/
 src/data/
 src/assets/
+
+# Legacy/excluded files kept out of Prettier formatting until migrated separately.
+src/features/indexes/alphabet.ts
+src/features/indexes/source-grammar.ts
+src/features/dictionary/grammar.ts
+src/features/navigation/navigation.ts
+src/features/installation/pwa-install.js
