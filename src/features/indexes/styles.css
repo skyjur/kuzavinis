@@ -86,3 +86,6 @@
   color: var(--accent);
   overflow-wrap: anywhere;
 }
+.alphabet-prefix-lead {
+  font-weight: 400;
+}
