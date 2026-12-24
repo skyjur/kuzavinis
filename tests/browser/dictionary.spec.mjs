@@ -356,10 +356,14 @@ test('offline reload preserves articles, reference expansion and indexes', async
   await page.goto('./#index=ABS');
   await page.reload();
   await expectStage(page, 'ready');
+  await expect(page.locator('.index-entry')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Rodyti daugiau (24)' }).click();
   await expect(page.locator('.index-entry')).toHaveCount(74);
   await page.goto('./#grammar=accusativus&index=');
   await page.reload();
   await expectStage(page, 'ready');
+  await expect(page.locator('.index-entry')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Rodyti daugiau (20)' }).click();
   await expect(page.locator('.index-entry')).toHaveCount(70);
 });
 

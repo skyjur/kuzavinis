@@ -1,5 +1,5 @@
 import { Navigation, type NavigationState } from './navigation.ts';
-import { alphabetKey, type createAlphabetIndex } from '../indexes/alphabet.ts';
+import { alphabetKey, INDEX_PAGE_SIZE, type createAlphabetIndex } from '../indexes/alphabet.ts';
 
 /** Complete navigation snapshot. Named fields make history transitions explicit. */
 export function createNavigationState(overrides: Partial<NavigationState> = {}): NavigationState {
@@ -43,18 +43,20 @@ export function initialNavigation({
     const grammarTag = !q.trim() && p.has('grammar') ? p.get('grammar') : null;
     const rawPrefix = q.trim() ? null : p.get('index');
     const prefix = rawPrefix !== null ? alphabetKey(rawPrefix) : grammarTag !== null ? '' : null;
+    const indexPrefix =
+      prefix !== null &&
+      (grammarTag !== null || prefix === '' || getAlphabet().browse(prefix).total)
+        ? prefix
+        : null;
     initial = createNavigationState({
       query: q,
       entryId: n ?? null,
       sense: Number(p.get('sense')) || 0,
       ...(p.has('homonym') ? { homonym: p.get('homonym') || undefined } : {}),
       panel: n === undefined ? 'results' : 'article',
-      indexPrefix:
-        prefix !== null &&
-        (grammarTag !== null || prefix === '' || getAlphabet().browse(prefix).total)
-          ? prefix
-          : null,
+      indexPrefix,
       grammarTag,
+      ...(indexPrefix !== null ? { limit: INDEX_PAGE_SIZE } : {}),
     });
   } catch {}
   if (boot.changed) initial = createNavigationState({ query: boot.query || '' });

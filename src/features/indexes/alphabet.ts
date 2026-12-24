@@ -3,6 +3,7 @@ export function alphabetKey(word: string){
  return word.normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}]/gu,'').toUpperCase();
 }
 export const ALPHABET_GROUP_LIMIT = 10;
+export const INDEX_PAGE_SIZE = 50;
 export function createAlphabetIndex(keys: string[],limit=ALPHABET_GROUP_LIMIT,ids: number[] | null=null,splitRoot=true){
  const sorted=(ids??keys.map((_,id)=>id)).map(id=>({id,letters:alphabetKey(keys[id])})).sort((a,b)=>a.letters<b.letters?-1:a.letters>b.letters?1:a.id-b.id);
  function browse(prefix=''){

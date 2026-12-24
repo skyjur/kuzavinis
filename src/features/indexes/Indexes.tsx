@@ -72,22 +72,23 @@ function renderAlphabetPrefix(prefix: string) {
   );
 }
 
-const INDEX_PAGE_SIZE = 50;
-
 export function IndexEntries({
   info,
+  limit,
+  onMore,
   onLevel,
   dictionaryState,
   onRetry,
   ...entryProps
 }: EntryProps & {
   info: ReturnType<ReturnType<typeof import('./alphabet.ts').createAlphabetIndex>['browse']>;
+  limit: number;
+  onMore: () => void;
   onLevel: (part: string) => void;
   dictionaryState: string;
   onRetry: () => void;
 }) {
-  const [visibleCount, setVisibleCount] = React.useState(INDEX_PAGE_SIZE);
-  const visibleEntries = info.entries.slice(0, visibleCount);
+  const visibleEntries = info.entries.slice(0, limit);
   const remainingCount = info.entries.length - visibleEntries.length;
 
   return (
@@ -116,11 +117,7 @@ export function IndexEntries({
               <ArticleListEntry key={id} id={id} {...entryProps} />
             ))}
             {remainingCount > 0 && (
-              <Button
-                type="button"
-                variant="fullWidth"
-                onClick={() => setVisibleCount((count) => count + INDEX_PAGE_SIZE)}
-              >
+              <Button type="button" variant="fullWidth" onClick={onMore}>
                 Rodyti daugiau ({remainingCount.toLocaleString('lt-LT')})
               </Button>
             )}

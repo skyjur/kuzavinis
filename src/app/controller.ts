@@ -19,6 +19,7 @@ import { createRecentEntries } from '../features/navigation/recent-entries.ts';
 import { createWordLists } from '../features/word-lists/word-lists.ts';
 import { createWordListView } from '../features/word-lists/word-list-view.ts';
 import { createIndexView } from '../features/indexes/index-view.ts';
+import { INDEX_PAGE_SIZE } from '../features/indexes/alphabet.ts';
 import { createArticleView } from '../features/dictionary/article-view.ts';
 
 import type { mountApp } from './mountApp.tsx';
@@ -224,14 +225,14 @@ export function startApp(
     capture();
     clearTimeout(searchTimer);
     $input.blur?.();
-    push(createNavigationState({ indexPrefix: prefix }));
+    push(createNavigationState({ indexPrefix: prefix, limit: INDEX_PAGE_SIZE }));
     renderState();
   }
   function openGrammar(tag = '', prefix = '') {
     capture();
     clearTimeout(searchTimer);
     $input.blur?.();
-    push(createNavigationState({ indexPrefix: prefix, grammarTag: tag }));
+    push(createNavigationState({ indexPrefix: prefix, grammarTag: tag, limit: INDEX_PAGE_SIZE }));
     renderState();
   }
   function renderResults({ keepScroll = false } = {}) {
@@ -241,7 +242,15 @@ export function startApp(
     if (!draft.trim()) {
       if (!$workspace.classList.contains('show-article') && nav.current.indexPrefix !== null) {
         if (nav.current.indexPrefix === '@saved') wordListView.renderSavedList();
-        else renderIndex(nav.current.indexPrefix, nav.current.grammarTag);
+        else
+          renderIndex(nav.current.indexPrefix, nav.current.grammarTag, {
+            limit: resultLimit,
+            onMore: () => {
+              resultLimit += INDEX_PAGE_SIZE;
+              renderResults({ keepScroll: true });
+              if (nav.current.query === draft) nav.update({ limit: resultLimit });
+            },
+          });
       } else ui.update({ results: null, count: '' });
     } else {
       const context = {
