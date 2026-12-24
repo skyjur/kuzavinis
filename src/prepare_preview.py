@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Label and isolate an already-built PR preview without executing PR code."""
+"""Label an already-built PR preview without executing PR code."""
 
 import argparse
 import hashlib
@@ -18,9 +18,15 @@ def replace_once(text, before, after):
     return text.replace(before, after, 1)
 
 
-def prepare_preview(root, pr_number):
+def prepare_preview(root, pr_number, commit_sha=None, isolate_origin=False):
     if not re.fullmatch(r'[1-9][0-9]*', pr_number):
         raise ValueError('Invalid pull request number')
+
+    short_sha = None
+    if commit_sha is not None:
+        if not re.fullmatch(r'[0-9a-f]{7,40}', commit_sha):
+            raise ValueError('Invalid commit SHA')
+        short_sha = commit_sha[:7]
 
     files = {}
     for name in ('index.html', 'app.js', 'sw.js', 'build-info.json'):
@@ -34,15 +40,17 @@ def prepare_preview(root, pr_number):
         raise ValueError('Preview is missing its application shell')
 
     original_script = files.get('app.js')
-    for name in ('index.html', 'app.js', 'sw.js'):
-        if name not in files:
-            continue
-        files[name] = (
-            files[name]
-            .replace('kuzavinis-shell-', f'preview-{pr_number}-kuzavinis-shell-')
-            .replace('kuzavinis-data-', f'preview-{pr_number}-kuzavinis-data-')
-            .replace('zodynas-v1.', f'preview-{pr_number}.zodynas-v1.')
-        )
+    if isolate_origin:
+        # Only needed when previews share an origin with production (e.g. local serve.py).
+        for name in ('index.html', 'app.js', 'sw.js'):
+            if name not in files:
+                continue
+            files[name] = (
+                files[name]
+                .replace('kuzavinis-shell-', f'preview-{pr_number}-kuzavinis-shell-')
+                .replace('kuzavinis-data-', f'preview-{pr_number}-kuzavinis-data-')
+                .replace('zodynas-v1.', f'preview-{pr_number}.zodynas-v1.')
+            )
 
     if 'build-info.json' in files:
         # Metadata is untrusted PR data, not code. Validate before using it
@@ -60,7 +68,8 @@ def prepare_preview(root, pr_number):
         if info['displayVersion'] != release_label or original_script is None:
             raise ValueError('Preview must start from a canonical generated build')
 
-        preview_label = f'{release_label}-dev.{build_id[:8]}'
+        suffix = short_sha if short_sha is not None else build_id[:8]
+        preview_label = f'{release_label}-dev.{suffix}'
         files['index.html'] = replace_once(
             files['index.html'],
             f'<span class="welcome-version">{release_label}</span>',
@@ -73,6 +82,8 @@ def prepare_preview(root, pr_number):
         )
         info['displayVersion'] = preview_label
         info['pullRequest'] = int(pr_number)
+        if commit_sha is not None:
+            info['commit'] = commit_sha
         files['build-info.json'] = json.dumps(info, indent=2) + '\n'
 
     if original_script is not None:
@@ -85,7 +96,8 @@ def prepare_preview(root, pr_number):
                 files[name], f'app.js?v={previous_hash}', f'app.js?v={preview_hash}'
             )
         if 'build-info.json' in files:
-            cache_name = f'preview-{pr_number}-kuzavinis-shell-{release_label}-{build_id}'
+            cache_prefix = f'preview-{pr_number}-' if isolate_origin else ''
+            cache_name = f'{cache_prefix}kuzavinis-shell-{release_label}-{build_id}'
             # The preview transformation is itself part of the shell identity.
             # An updated publisher must not overwrite an installed offline cache.
             preview_shell_id = resource_hash(
@@ -103,5 +115,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('pr_number')
+    parser.add_argument('--sha', help='Optional PR commit SHA used in the dev label')
+    parser.add_argument(
+        '--isolate-origin',
+        action='store_true',
+        help='Prefix cache and localStorage keys when sharing an origin with production',
+    )
     args = parser.parse_args()
-    prepare_preview(args.root, args.pr_number)
+    prepare_preview(args.root, args.pr_number, commit_sha=args.sha, isolate_origin=args.isolate_origin)

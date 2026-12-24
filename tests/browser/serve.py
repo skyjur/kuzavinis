@@ -24,7 +24,7 @@ def main():
         preview = site / 'pr-999'
         shutil.copytree(ROOT / 'docs', preview)
         subprocess.run(
-            [sys.executable, ROOT / 'src/prepare_preview.py', preview, '999'],
+            [sys.executable, ROOT / 'src/prepare_preview.py', preview, '999', '--isolate-origin'],
             check=True,
         )
         handler = partial(SimpleHTTPRequestHandler, directory=site)

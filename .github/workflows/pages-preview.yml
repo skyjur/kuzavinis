@@ -1,20 +1,14 @@
-name: Publish Pages and PR previews
+name: Publish GitHub Pages release
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [closed]
-  workflow_run:
-    workflows: [PR preview build]
-    types: [completed]
+    paths:
+      - VERSION
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
-  checks: write
   pages: write
   id-token: write
-  pull-requests: write
 concurrency:
   group: pages-publication
   cancel-in-progress: false
@@ -28,47 +22,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
           persist-credentials: false
-      - name: Assemble production and same-repository previews
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build production site
         run: |
-          set -euo pipefail
-          mkdir -p _site
-          cp -a docs/. _site/
-          python src/prepare_release.py _site
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and .base.ref == "main") | [.number,.head.sha] | @tsv' > "$RUNNER_TEMP/previews.tsv"
-          while IFS=$'\t' read -r number sha; do
-            [[ "$number" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
-            # Require the dedicated build workflow to have passed for this exact PR head.
-            # Do not gate previews on the slower comprehensive validation workflow.
-            build_conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr-preview-build.yml/runs?head_sha=$sha&event=pull_request&per_page=1" --jq '.workflow_runs[0].conclusion // ""')
-            [[ "$build_conclusion" == success ]] || continue
-            git fetch --no-tags origin "$sha"
-            mkdir -p "_site/pr-$number"
-            git archive "$sha" docs | tar -x --strip-components=1 -C "_site/pr-$number"
-            # Do not execute code from PRs in this privileged workflow.
-            python src/prepare_preview.py "_site/pr-$number" "$number"
-          done < "$RUNNER_TEMP/previews.tsv"
+          python src/build_web.py
+          python src/prepare_release.py docs
+          node --check docs/sw.js
+          node --check docs/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: docs
       - uses: actions/deploy-pages@v4
         id: deploy
-      - name: Link previews in pull requests
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
-        run: |
-          while IFS=$'\t' read -r number sha; do
-            url="${PAGE_URL%/}/pr-$number/"
-            if [[ ! -f "_site/pr-$number/index.html" ]]; then continue; fi
-            conclusion=failure
-            if curl --retry 5 --retry-all-errors --fail --silent --show-error "$url" -o "$RUNNER_TEMP/preview.html" && cmp -s "$RUNNER_TEMP/preview.html" "_site/pr-$number/index.html"; then conclusion=success; fi
-            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" -f name="Preview deployment" -f head_sha="$sha" -f status=completed -f conclusion="$conclusion" -f details_url="$url"
-            [[ "$conclusion" == success ]] || continue
-            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Preview: $url (commit $sha)" --edit-last --create-if-none
-          done < "$RUNNER_TEMP/previews.tsv"

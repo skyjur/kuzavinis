@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   preview-build:
-    name: Validate preview build
+    name: Build preview artifact
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
@@ -23,7 +23,12 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Rebuild and validate changed deployment targets
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: bash src/check_deployment.sh "$BASE_SHA"
+      - name: Build and check generated output
+        run: bash src/check_deployment.sh
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-preview-build
+          path: docs/
+          retention-days: 7
+          if-no-files-found: error
