@@ -74,24 +74,25 @@ function renderAlphabetPrefix(prefix: string) {
 
 export function IndexEntries({
   info,
+  limit,
+  onMore,
   onLevel,
   dictionaryState,
   onRetry,
   ...entryProps
 }: EntryProps & {
   info: ReturnType<ReturnType<typeof import('./alphabet.ts').createAlphabetIndex>['browse']>;
+  limit: number;
+  onMore: () => void;
   onLevel: (part: string) => void;
   dictionaryState: string;
   onRetry: () => void;
 }) {
+  const visibleEntries = info.entries.slice(0, limit);
+  const remainingCount = info.entries.length - visibleEntries.length;
+
   return (
     <>
-      {info.entries.length > 0 &&
-        (dictionaryState === 'ready' ? (
-          info.entries.map((id) => <ArticleListEntry key={id} id={id} {...entryProps} />)
-        ) : (
-          <WaitingForArticles dictionaryState={dictionaryState} onRetry={onRetry} />
-        ))}
       {info.groups.length > 0 && (
         <div className="alphabet-grid">
           {info.groups.map((group) => (
@@ -109,6 +110,21 @@ export function IndexEntries({
           ))}
         </div>
       )}
+      {visibleEntries.length > 0 &&
+        (dictionaryState === 'ready' ? (
+          <>
+            {visibleEntries.map((id) => (
+              <ArticleListEntry key={id} id={id} {...entryProps} />
+            ))}
+            {remainingCount > 0 && (
+              <Button type="button" variant="fullWidth" onClick={onMore}>
+                Rodyti daugiau ({remainingCount.toLocaleString('lt-LT')})
+              </Button>
+            )}
+          </>
+        ) : (
+          <WaitingForArticles dictionaryState={dictionaryState} onRetry={onRetry} />
+        ))}
     </>
   );
 }

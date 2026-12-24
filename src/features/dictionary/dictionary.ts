@@ -1,5 +1,5 @@
 import { createSearch, type DictionaryData } from '../search/search.ts';
-import { createAlphabetIndex } from '../indexes/alphabet.ts';
+import { ALPHABET_GROUP_LIMIT, createAlphabetIndex } from '../indexes/alphabet.ts';
 import { createSourceGrammarIndex } from '../indexes/source-grammar.ts';
 
 export type DictionaryState = 'loading' | 'ready' | 'error';
@@ -37,7 +37,12 @@ export function createDictionarySession(
   function getGrammarAlphabet(tag: string) {
     const cached = grammarAlphabet.get(tag);
     if (cached) return cached;
-    const index = createAlphabetIndex(keys, 100, getSourceGrammar().ids(tag), false);
+    const index = createAlphabetIndex(
+      keys,
+      ALPHABET_GROUP_LIMIT,
+      getSourceGrammar().ids(tag),
+      false,
+    );
     grammarAlphabet.set(tag, index);
     return index;
   }

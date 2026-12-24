@@ -23,10 +23,11 @@ test('all observed source labels are indexed with exact article membership',()=>
  assert.ok(index.ids('substantivum').length>0);
 });
 test('large category alphabet filters use only tagged articles, small categories list immediately',()=>{
- const ids=index.ids('perfectum'),browse=createAlphabetIndex(keys,100,ids,false);
+ const ids=index.ids('perfectum'),browse=createAlphabetIndex(keys,undefined,ids,false);
  assert.equal(browse.browse('').total,ids.length);
+ assert.equal(browse.browse('').entries.length,ids.length);
  assert.ok(browse.browse('').groups.length>0);
- const small=createAlphabetIndex(keys,100,index.ids('indicativus'),false).browse('');
+ const small=createAlphabetIndex(keys,undefined,index.ids('indicativus'),false).browse('');
  assert.equal(small.total,2);assert.equal(small.groups.length,0);assert.equal(small.entries.length,2);
 });
 

@@ -22,7 +22,11 @@ export function createIndexView({ ui, dictionary, entryProps, goHome, openAlphab
       onGrammar: openGrammar,
     };
   }
-  function renderIndex(prefix, tag = null) {
+  function renderIndex(
+    prefix,
+    tag = null,
+    { limit, onMore }: { limit: number; onMore: () => void },
+  ) {
     if (tag !== null && dictionary.state !== 'ready') {
       ui.index({
         toolbar: indexToolbar(prefix, tag, null),
@@ -53,6 +57,8 @@ export function createIndexView({ ui, dictionary, entryProps, goHome, openAlphab
       entries: {
         ...entryProps(),
         info,
+        limit,
+        onMore,
         dictionaryState: dictionary.state,
         onRetry: loadDictionary,
         onLevel: (part) => (tag === null ? openAlphabet(part) : openGrammar(tag, part)),
