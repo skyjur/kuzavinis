@@ -14,7 +14,7 @@ fi
 
 if ! git diff --quiet "$base" HEAD -- \
     VERSION LICENSE package.json package-lock.json vite.config.mjs tsconfig.json \
-    src ':!src/data/**' ':!src/asset-manifest.json' ':!src/search-asset-manifest.json' \
+    src ':!src/README.md' ':!src/REACT_MIGRATION.md' ':!src/data/**' ':!src/asset-manifest.json' ':!src/search-asset-manifest.json' \
     docs ':!docs/data/**' ':!docs/dictionary-manifest.json'; then
     python src/build_web.py --target app
 fi

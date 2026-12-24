@@ -1,0 +1,6 @@
+# Hide generated deployment bundles, binary/compressed data, assets, and lockfiles
+# from ripgrep searches so results stay focused on canonical sources.
+docs/
+src/data/
+src/assets/
+package-lock.json
