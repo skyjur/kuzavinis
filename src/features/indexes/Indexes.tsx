@@ -55,6 +55,23 @@ export function IndexToolbar({ prefix, tag, info, trail, onHome, onAlphabet, onG
     </div>
   );
 }
+function renderAlphabetPrefix(prefix: string) {
+  const letters = Array.from(prefix);
+  const leading = letters.slice(0, -1).join('');
+  const last = letters[letters.length - 1] ?? '';
+
+  if (!leading) {
+    return last;
+  }
+
+  return (
+    <>
+      <span className="alphabet-prefix-lead">{leading}</span>
+      <span className="alphabet-prefix-last">{last}</span>
+    </>
+  );
+}
+
 export function IndexEntries({
   info,
   onLevel,
@@ -86,7 +103,7 @@ export function IndexEntries({
               key={group.prefix}
               onClick={() => onLevel(group.prefix)}
             >
-              <span className="alphabet-prefix">{group.prefix}</span>
+              <span className="alphabet-prefix">{renderAlphabetPrefix(group.prefix)}</span>
               <span className="alphabet-count">{group.count}</span>
             </button>
           ))}
